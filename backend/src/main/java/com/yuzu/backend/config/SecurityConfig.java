@@ -1,6 +1,7 @@
 package com.yuzu.backend.config;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.crypto.SecretKey;
@@ -35,9 +36,22 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 public class SecurityConfig {
 
     private final SecretKey clave;
+    private final List<String> origenesCors;
 
-    public SecurityConfig(@Value("${yuzu.jwt.secret}") String secreto) {
+    /**
+     * {@code yuzu.cors.origenes} son los orígenes (protocolo + dominio) desde donde el navegador puede
+     * llamar a la API, separados por coma; por defecto los de desarrollo local. En producción se
+     * sobrescribe con una variable de entorno, por ejemplo: {@code https://tudominio.com,https://*.tudominio.com}
+     * (el segundo cubre tanto el subdominio de cada restaurante como el de la consola de plataforma).
+     */
+    public SecurityConfig(@Value("${yuzu.jwt.secret}") String secreto,
+                          @Value("${yuzu.cors.origenes:http://localhost:4200,http://*.localhost:4200,http://localhost:4300}")
+                          String origenesCors) {
         this.clave = new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        this.origenesCors = Arrays.stream(origenesCors.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .toList();
     }
 
     @Bean
@@ -119,8 +133,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOriginPatterns(List.of(
-                "http://localhost:4200", "http://*.localhost:4200", "http://localhost:4300"));
+        cfg.setAllowedOriginPatterns(origenesCors);
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
         // Para que el navegador mande y guarde la cookie httpOnly de la sesión entre orígenes distintos.

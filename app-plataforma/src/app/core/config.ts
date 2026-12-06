@@ -1,2 +1,5 @@
-// Dirección del backend. Cuando publiques el sistema, aquí va la URL real.
-export const API_URL = 'http://localhost:8080';
+import { environment } from '../../environments/environment';
+
+// Dirección del backend. En desarrollo es localhost; en producción, la URL real
+// (ver src/environments/environment.prod.ts).
+export const API_URL = environment.apiUrl;
