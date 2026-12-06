@@ -1,0 +1,24 @@
+{
+	on_demand_tls {
+		ask http://backend:8080/api/dominios/verificar
+	}
+}
+
+api.yuzusato.com {
+	reverse_proxy backend:8080
+}
+
+plataforma.yuzusato.com {
+	reverse_proxy app-plataforma:80
+}
+
+yuzusato.com {
+	reverse_proxy app-cliente:80
+}
+
+*.yuzusato.com {
+	tls {
+		on_demand
+	}
+	reverse_proxy app-cliente:80
+}

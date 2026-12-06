@@ -15,7 +15,7 @@ respuestas van **en español**.
 Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
-preparar el código para desplegar (Railway + dominio propio, ver abajo), usuarios, productos, mesas,
+preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
 Migraciones Flyway: `V2` a `V17` (la última es `V17__seguridad_login.sql`; este módulo no necesitó una
@@ -25,86 +25,101 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 
 ## Estado actual
 
-Última sesión (6 dic 2026): preparar el código para desplegar en Railway (ver justo abajo; **el despliegue
-en sí todavía no se hizo** — faltan los pasos manuales tuyos en Railway y Namecheap, ver la guía). Antes de
+Última sesión (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (ver justo
+abajo; **el despliegue en sí todavía no se hizo** — falta que crees el servidor y sigas la guía). Antes de
 esto (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
 
-**Preparar el despliegue (Railway + yuzusato.com)**
+**Preparar el despliegue en un VPS propio (Docker Compose + Caddy)**
 
-Decidiste (de SUNAT por ahora no se habló más: tu RUC solo está afiliado a recibos por honorarios, ni
-boleta ni factura — eso lo resuelves tú directamente en SUNAT cuando corresponda, antes de retomar ese
-módulo): alojar en **Railway** (recomendado por confiable y con poco mantenimiento manual: despliega solo
-con cada `git push`, MySQL administrado con sus propios backups, HTTPS automático) y ya compraste el
-dominio **yuzusato.com** en Namecheap.
+Primero se probó con Railway (llegamos a tener el backend corriendo de verdad ahí, conectado a su MySQL,
+con Flyway migrando las 17 tablas) pero cambiaste de opinión: tu empresa va a crecer y a tener muchos
+clientes, y quieres control total de tus propios sistemas en vez de depender de los límites de un plan
+(topamos con el límite de dominios personalizados del plan de prueba). **Se te avisó la contraparte real**:
+control total también significa que ahora backups, parches de seguridad, certificados HTTPS y reinicios los
+manejas tú (o yo contigo), ya no los hace una plataforma sola. Decidiste **DigitalOcean**, con esta
+arquitectura en un solo servidor (Droplet):
 
-Lo que se hizo en el código, para que ya pueda desplegarse (nada de esto cambia cómo corres Yuzu en tu PC):
+- **Docker Compose** levanta 5 contenedores: `mysql`, `backend`, `app-cliente`, `app-plataforma` y
+  **Caddy** (que hace de "portero": consigue el HTTPS solo, sin configurar nada a mano, y manda cada
+  dominio al contenedor que le toca).
+- **`backend/Dockerfile`**: compila el jar con Maven (en una imagen) y lo corre con solo el Java Runtime
+  (en otra, más chica) — el `.jar` final no lleva Maven adentro.
+- **`app-cliente/Dockerfile` y `app-plataforma/Dockerfile`**: compilan el Angular (`ng build`) y lo sirven
+  con nginx; se agregó `nginx.conf` a cada uno para que las rutas de Angular (`/mesas`, `/informes`, etc.)
+  no den 404 al refrescar la página.
+- **Un hallazgo importante, investigado antes de escribir nada** (no asumido): el certificado HTTPS para
+  `*.yuzusato.com` (el comodín, para que cada restaurante tenga su subdominio) normalmente necesita un
+  plugin de Caddy que hable con la API de Namecheap — pero reportes reales de otros usuarios muestran que
+  ese plugin específico falla o queda desactualizado seguido. En vez de depender de eso, se usa
+  **"on-demand TLS"**: Caddy le pregunta al backend (`GET /api/dominios/verificar`, nuevo, público) si el
+  subdominio es de un restaurante que existe de verdad, y recién ahí pide su certificado — uno por uno, la
+  primera vez que alguien entra a cada restaurante, sin ningún plugin externo ni credenciales de
+  Namecheap. `api.yuzusato.com` y `plataforma.yuzusato.com` son dominios fijos (no comodín) y consiguen su
+  certificado normal, sin nada especial.
 
-- **Backend**: `server.port` ahora lee la variable de entorno `PORT` (Railway asigna uno distinto cada
-  vez; en tu PC sigue siendo 8080 porque no la tienes puesta). El CORS (qué orígenes puede llamar a la
-  API) ahora sale de `yuzu.cors.origenes` (una lista separada por comas) en vez de estar fijo en el
-  código; el valor por defecto sigue siendo el de desarrollo (`localhost:4200`, `localhost:4300`), así que
-  en tu PC no cambia nada — en Railway se pone `https://yuzusato.com,https://*.yuzusato.com` (el segundo
-  cubre cualquier subdominio: el de cada restaurante y el de plataforma).
-- **Los 2 frontends**: Angular ya trae un mecanismo para esto (`environment.ts` para desarrollo,
-  `environment.prod.ts` para producción) que no se estaba usando — ahora sí. `ng serve` (lo que usas en tu
-  PC) sigue leyendo `localhost` sin que hagas nada; `ng build` (lo que va a correr Railway) ahora arma el
-  archivo con `https://api.yuzusato.com` como `API_URL` (y `yuzusato.com` como `DOMINIO_BASE` en
-  app-cliente) ya metido adentro, confirmado revisando el archivo compilado de verdad, no solo
-  asumiéndolo.
+**Verificado de verdad, no solo escrito:**
+- `mvn clean test` (114 pruebas en verde — 5 nuevas de `ReglasDominioTest`), `ng build` de los 2 frontends.
+- El `Caddyfile` se probó con el binario real de Caddy (`docker run caddy:2-alpine caddy validate`) — esto
+  mismo encontró un error real (`on_demand_tls` ya no acepta `interval`/`burst` en la versión actual), que
+  se corrigió antes de seguir, no se dejó pasar.
+- El `docker-compose.yml` se validó con `docker compose config` (sintaxis y variables de entorno
+  correctas).
+- **Lo que NO se pudo probar aquí:** construir de verdad las imágenes de Docker del backend y los 2
+  frontends (`docker build`) — el entorno donde corro no tiene salida libre a internet para bajar
+  dependencias de Maven ni de npm dentro de un contenedor (sí para otras cosas, pero no para esto). No es
+  un problema de tu VPS real, que sí va a tener internet normal — pero sí significa que la primera vez que
+  corras `docker compose up -d --build` en tu servidor hay que revisarlo juntos por si aparece algo que no
+  vimos aquí.
 
-**Verificado de verdad:** `mvn clean test` (109 pruebas en verde), `ng build` de los 2 frontends — y en
-este caso además se revisó el contenido real de los archivos compilados para confirmar que `yuzusato.com`
-queda adentro (no solo que compila).
+**Qué hacer con Railway, para que no te cobre nada:** entra al proyecto "percepción celebrada" →
+Configuración del proyecto → **Delete Project** (borra los 3 servicios y el MySQL de una vez). Revisa
+Cuenta → Billing: si no pusiste tarjeta, no hay nada que cancelar. No hace falta borrar la cuenta de
+Railway completa.
 
-**Lo que falta — son pasos tuyos, en Railway y en Namecheap, que yo no puedo hacer por ti** (necesitan tu
-cuenta y tus decisiones de pago):
+**Pasos tuyos en DigitalOcean y Namecheap** (no los puedo hacer yo: son tu cuenta y tus decisiones de pago):
 
-1. **En Railway, crear 4 "servicios" dentro de tu proyecto** (desde el mismo repo de GitHub):
-   - Uno para `backend/` — en "Settings" de ese servicio, pon **Root Directory** = `backend`. Railway
-     detecta solo que es Maven/Java y lo arma.
-   - Uno para `app-cliente/` — Root Directory = `app-cliente`, y en "Settings" pon como comando de
-     arranque (Start Command): `npx serve -s dist/app-cliente/browser -l $PORT`.
-   - Uno para `app-plataforma/` — igual, Root Directory = `app-plataforma`, Start Command:
-     `npx serve -s dist/app-plataforma/browser -l $PORT`.
-   - Un servicio de **MySQL** (Railway lo ofrece como plantilla de un clic, "Add MySQL" o parecido).
-2. **Variables de entorno del servicio backend** (Settings > Variables). Los nombres exactos, sin que yo
-   sepa ni escriba los valores reales:
-   - `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`: Railway te deja
-     "referenciar" las del servicio MySQL (su propio autocompletado te las sugiere, normalmente
-     `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`); la URL queda como
-     `jdbc:mysql://<host>:<puerto>/<base>?serverTimezone=UTC`.
-   - `YUZU_JWT_SECRET`: un secreto largo tuyo, distinto del que usas en tu PC (nunca el mismo).
-   - `YUZU_CORS_ORIGENES` = `https://yuzusato.com,https://*.yuzusato.com`
-   - `YUZU_CULQI_PUBLIC_KEY`, `YUZU_CULQI_SECRET_KEY`: las de tu cuenta de Culqi (de prueba por ahora;
-     cuando tengas producción de Culqi, las cambias aquí).
-   - Si quieres que los avisos de vencimiento manden correo de verdad: `SPRING_MAIL_HOST`,
-     `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`,
-     `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`, `YUZU_CORREO_REMITENTE`.
-   - **No pongas `SPRING_PROFILES_ACTIVE=local`** — ese perfil crea un restaurante y un superadmin de
-     prueba con claves débiles (`DatosDemo`), pensado solo para tu PC. Déjalo vacío en Railway.
-3. **Dominios personalizados en Railway** (cada servicio tiene su sección "Networking" o "Domains"):
-   - Backend → `api.yuzusato.com`
-   - app-cliente → `yuzusato.com` **y** `*.yuzusato.com` (los dos: el segundo son los subdominios de cada
-     restaurante)
-   - app-plataforma → `plataforma.yuzusato.com`
-   - Railway te va a mostrar, para cada uno, un registro DNS exacto que agregar (normalmente un CNAME).
-4. **En Namecheap, en el DNS de yuzusato.com, agregar esos registros CNAME** que Railway te mostró — uno
-   por cada dominio del punto 3 (incluido el de `*` para los subdominios). Namecheap tarda de minutos a un
-   par de horas en propagarlos.
-5. **Una vez propagado:** entra a `https://yuzusato.com` (o `https://demo.yuzusato.com`) y a
-   `https://plataforma.yuzusato.com`, confirma que cargan y que el login funciona (con la cookie httpOnly:
-   si no ves la pantalla de login o el login no te deja entrar, lo primero a revisar es que las 3 URLs
-   queden todas en HTTPS — la cookie no se guarda si alguna quedó en `http://`).
-6. **Pendiente ya anotado desde el módulo de Culqi:** en el CulqiPanel de producción, crear los 3 webhooks
-   apuntando a `https://api.yuzusato.com/api/pagos/culqi/webhook` (ya no hace falta ngrok).
+1. **Crear el Droplet**: Ubuntu 24.04 LTS, al menos 2 GB de RAM (con menos puede quedar muy justo para
+   correr 5 contenedores a la vez), la región más cercana a Sudamérica que ofrezcan. Activa el
+   **Cloud Firewall** de DigitalOcean (Networking → Firewalls) dejando entrar solo los puertos 22 (SSH),
+   80 y 443.
+2. **Conéctate por SSH** y entra como root (o con el usuario que hayas creado).
+3. **Instala Docker**: `curl -fsSL https://get.docker.com | sh` (instalador oficial, incluye Docker
+   Compose).
+4. **Trae el código**: necesitas un token de GitHub para clonar (el repo no es público). En GitHub:
+   Settings → Developer settings → Personal access tokens → Fine-grained tokens → crea uno de **solo
+   lectura**, limitado solo al repo `HTken/YUZU`. Luego:
+   ```
+   git clone https://TU_TOKEN@github.com/HTken/YUZU.git
+   cd YUZU
+   ```
+5. **Crea tu archivo de variables reales**: `cp .env.example .env` y después `nano .env` — rellena cada
+   línea (contraseña de MySQL, tu `YUZU_JWT_SECRET` largo y random, tus claves de Culqi). Nunca me digas a
+   mí estos valores ni los subas a GitHub (`.env` ya está en `.gitignore`).
+6. **Levanta todo**: `docker compose up -d --build` (la primera vez tarda varios minutos, compila los 3
+   proyectos). Revisa que los 5 contenedores queden "Up": `docker compose ps`. Si el backend no arranca,
+   `docker compose logs backend --tail=80` para ver el error.
+7. **DNS en Namecheap** (Domain List → Manage → Advanced DNS de yuzusato.com): agrega **4 registros tipo
+   A**, los 4 apuntando a la **misma IP** de tu Droplet (la ves en el panel de DigitalOcean):
+   - `@` (el dominio solo, yuzusato.com)
+   - `*` (todos los subdominios de restaurantes)
+   - `api`
+   - `plataforma`
+8. **Espera que propague** (minutos a un par de horas) y entra a `https://yuzusato.com`,
+   `https://demo.yuzusato.com` (o el subdominio de un restaurante real que ya tengas) y
+   `https://plataforma.yuzusato.com` — Caddy debería conseguir el candado solo, sin que hagas nada más.
+9. **Pendiente ya anotado desde el módulo de Culqi:** en el CulqiPanel de producción, crear los 3 webhooks
+   apuntando a `https://api.yuzusato.com/api/pagos/culqi/webhook`.
 
-Archivos modificados — `backend/`: `application.properties` (puerto), `config/SecurityConfig.java` (CORS).
-`app-cliente/`: nuevos `src/environments/environment.ts` y `environment.prod.ts`, modificados
-`angular.json` y `core/config.ts`. `app-plataforma/`: igual.
+Archivos modificados o creados — `backend/`: `application.properties` (puerto), `config/SecurityConfig.java`
+(CORS + nueva ruta pública), nuevos `Dockerfile`, `.dockerignore`, `restaurante/ReglasDominio.java`,
+`restaurante/DominioController.java`, `ReglasDominioTest.java`. `app-cliente/` y `app-plataforma/`: nuevos
+`src/environments/environment.ts` y `environment.prod.ts`, `Dockerfile`, `nginx.conf`, `.dockerignore`,
+modificados `angular.json` y `core/config.ts`. Raíz del repo: nuevos `docker-compose.yml`, `Caddyfile`,
+`.env.example`, y `.gitignore` actualizado.
 
 **Exportar informes a CSV**
 

@@ -6,6 +6,8 @@ application-local.properties
 **/application-local.properties
 .env
 .env.*
+# Esta sí se sube: solo trae los nombres de las variables, sin ningún valor real.
+!.env.example
 *.pem
 *.key
 # Puede traer claves en "env". Si la tuya no las trae y quieres subirla, quita esta línea.

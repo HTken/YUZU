@@ -65,6 +65,8 @@ public class SecurityConfig {
                         "/api/plataforma/auth/login", "/api/plataforma/auth/logout", "/error").permitAll()
                 // Lo que llama Culqi, no el navegador: no manda ningún token (ver CulqiWebhookController).
                 .requestMatchers("/api/pagos/culqi/webhook").permitAll()
+                // Lo llama Caddy (el reverse proxy), no el navegador: ver DominioController.
+                .requestMatchers("/api/dominios/verificar").permitAll()
                 .requestMatchers("/api/plataforma/**").hasRole("SUPERADMIN")
                 .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                 .requestMatchers("/api/pagos/**").hasRole("ADMIN")

@@ -1,0 +1,69 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: yuzu_saas
+      MYSQL_USER: yuzu_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [interna]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yuzu_saas?serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: yuzu_app
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      YUZU_JWT_SECRET: ${YUZU_JWT_SECRET}
+      YUZU_CORS_ORIGENES: https://yuzusato.com,https://*.yuzusato.com
+      YUZU_DOMINIO_BASE: yuzusato.com
+      YUZU_CULQI_PUBLIC_KEY: ${YUZU_CULQI_PUBLIC_KEY}
+      YUZU_CULQI_SECRET_KEY: ${YUZU_CULQI_SECRET_KEY}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      YUZU_CORREO_REMITENTE: ${YUZU_CORREO_REMITENTE}
+    networks: [interna]
+
+  app-cliente:
+    build: ./app-cliente
+    restart: unless-stopped
+    networks: [interna]
+
+  app-plataforma:
+    build: ./app-plataforma
+    restart: unless-stopped
+    networks: [interna]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - app-cliente
+      - app-plataforma
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
