@@ -55,6 +55,21 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'llevar',
+        canActivate: [soloRoles('ADMIN', 'CAJERO', 'MOZO')],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./pages/llevar/llevar').then((m) => m.Llevar),
+          },
+          {
+            path: ':pedidoId',
+            loadComponent: () => import('./pages/salon/pedido').then((m) => m.PedidoMesa),
+          },
+        ],
+      },
+      {
         path: 'clientes',
         canActivate: [soloRoles('ADMIN', 'CAJERO', 'MOZO')],
         loadComponent: () => import('./pages/clientes/clientes').then((m) => m.Clientes),

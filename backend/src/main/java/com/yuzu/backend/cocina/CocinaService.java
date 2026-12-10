@@ -21,6 +21,7 @@ import com.yuzu.backend.mesa.Salon;
 import com.yuzu.backend.mesa.SalonRepository;
 import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoItem;
+import com.yuzu.backend.pedido.ReglasEntrega;
 import com.yuzu.backend.pedido.PedidoItemRepository;
 import com.yuzu.backend.pedido.PedidoRepository;
 
@@ -147,8 +148,9 @@ public class CocinaService {
                     return new TicketCocinaDto(
                             e.getKey(),
                             primero.getPedidoId(),
-                            mesa == null ? "—" : mesa.getNombre(),
-                            mesa == null ? "" : nombresDeSalon.getOrDefault(mesa.getSalonId(), ""),
+                            nombre(pedido, mesa),
+                            pedido != null && pedido.esSinMesa() ? textoOVacio(pedido.getContactoNombre())
+                                    : mesa == null ? "" : nombresDeSalon.getOrDefault(mesa.getSalonId(), ""),
                             pedido == null ? "" : pedido.getMozo(),
                             Tiempo.iso(primero.getEnviadoEn()),
                             platos.stream()
@@ -161,7 +163,7 @@ public class CocinaService {
                 .map(p -> {
                     Pedido pedido = pedidosPorId.get(p.getPedidoId());
                     Mesa mesa = pedido == null ? null : mesasPorId.get(pedido.getMesaId());
-                    return new ListoCocinaDto(p.getId(), p.getPedidoId(), mesa == null ? "—" : mesa.getNombre(),
+                    return new ListoCocinaDto(p.getId(), p.getPedidoId(), nombre(pedido, mesa),
                             p.getNombre(), p.getCantidad(), p.getNota(), Tiempo.iso(p.getListoEn()));
                 })
                 .toList();
@@ -170,13 +172,25 @@ public class CocinaService {
                 .map(p -> {
                     Pedido pedido = pedidosPorId.get(p.getPedidoId());
                     Mesa mesa = pedido == null ? null : mesasPorId.get(pedido.getMesaId());
-                    return new AnuladoCocinaDto(p.getId(), p.getPedidoId(), mesa == null ? "—" : mesa.getNombre(),
+                    return new AnuladoCocinaDto(p.getId(), p.getPedidoId(), nombre(pedido, mesa),
                             p.getNombre(), p.getCantidad(), p.getNota(), p.getListoEn() != null,
                             Tiempo.iso(p.getAnuladoEn()));
                 })
                 .toList();
 
         return new CocinaDto(tickets, listosDto, anuladosDto);
+    }
+
+    /** La mesa, o "Para llevar N.° 12" / "Delivery N.° 12". */
+    private static String nombre(Pedido pedido, Mesa mesa) {
+        if (pedido == null) {
+            return "—";
+        }
+        return ReglasEntrega.etiqueta(pedido, mesa == null ? null : mesa.getNombre());
+    }
+
+    private static String textoOVacio(String texto) {
+        return texto == null ? "" : texto;
     }
 
     private static String clave(PedidoItem plato) {

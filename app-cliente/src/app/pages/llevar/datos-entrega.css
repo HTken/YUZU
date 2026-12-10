@@ -1,0 +1,40 @@
+/* Ventana de datos de entrega. La base (ventana, campos, botones) viene de pedido.css. */
+
+dialog {
+  width: min(560px, 94vw);
+}
+
+.campos-entrega {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0 12px;
+}
+
+input:disabled {
+  background: #f4f6f3;
+  color: var(--texto-suave);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.cliente-entrega {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: -6px 0 14px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--borde);
+  border-radius: 10px;
+}
+
+.cliente-entrega > .enlace:only-child {
+  padding-left: 0;
+}
+
+.botones {
+  flex-wrap: wrap;
+}

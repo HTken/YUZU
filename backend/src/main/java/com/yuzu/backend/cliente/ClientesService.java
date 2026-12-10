@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
+import com.yuzu.backend.pedido.ReglasEntrega;
 import com.yuzu.backend.usuario.UsuarioRepository;
 
 /**
@@ -192,7 +193,8 @@ public class ClientesService {
         List<ClienteDetalleDto.VisitaDto> visitas = consultas.visitas(restauranteId, cliente.getId(), MAXIMO_VISITAS)
                 .stream()
                 .map(v -> new ClienteDetalleDto.VisitaDto(v.pedidoId(), v.ticket(), Tiempo.iso(v.fecha()),
-                        v.mesa() == null ? "—" : v.mesa(), v.total(), v.puntosGanados(), v.puntosCanjeados()))
+                        ReglasEntrega.etiqueta(v.tipo(), v.numeroOrden(), v.mesa()), v.total(), v.puntosGanados(),
+                        v.puntosCanjeados()))
                 .toList();
         List<ClienteDetalleDto.FavoritoDto> favoritos = consultas.favoritos(restauranteId, cliente.getId(),
                         MAXIMO_FAVORITOS)

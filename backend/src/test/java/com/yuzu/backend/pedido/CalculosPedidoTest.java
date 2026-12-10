@@ -122,6 +122,22 @@ class CalculosPedidoTest {
     }
 
     @Test
+    void elEnvioSeSumaAlTotalYNoTieneDescuento() {
+        // 60 con 10 % a la cuenta = 54, más S/ 5 de envío = 59.
+        CalculosPedido.Totales t = CalculosPedido.totales(List.of(item("30.00", 2)), CalculosPedido.PORCENTAJE,
+                new BigDecimal("10"), new BigDecimal("5.00"));
+        assertThat(t.subtotal()).isEqualByComparingTo("60.00");
+        assertThat(t.descuentoCuenta()).isEqualByComparingTo("6.00");
+        assertThat(t.envio()).isEqualByComparingTo("5.00");
+        assertThat(t.total()).isEqualByComparingTo("59.00");
+    }
+
+    @Test
+    void sinEnvioElEnvioEsCero() {
+        assertThat(CalculosPedido.totales(List.of(item("10.00", 1)), null, null).envio()).isEqualByComparingTo("0");
+    }
+
+    @Test
     void baseCuentaEsLoQueQuedaDespuesDeLosPlatos() {
         PedidoItem plato = conDescuento(item("25.00", 2), CalculosPedido.MONTO, "10");
         assertThat(CalculosPedido.baseCuenta(List.of(plato, item("5.00", 1)))).isEqualByComparingTo("45.00");

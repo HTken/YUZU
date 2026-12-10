@@ -19,6 +19,7 @@ import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.mesa.Mesa;
 import com.yuzu.backend.mesa.MesaRepository;
 import com.yuzu.backend.pedido.Pedido;
+import com.yuzu.backend.pedido.ReglasEntrega;
 import com.yuzu.backend.pedido.PedidoRepository;
 import com.yuzu.backend.usuario.UsuarioRepository;
 
@@ -197,7 +198,7 @@ public class CajaService {
             }
             detalle.add(new VentaDto(
                     venta.getId(), venta.getNumeroTicket(),
-                    nombresDeMesa.getOrDefault(venta.getMesaId(), "—"),
+                    ReglasEntrega.etiqueta(venta, nombresDeMesa.get(venta.getMesaId())),
                     venta.getMozo(), venta.getCobradoPor(), Tiempo.iso(venta.getCerradoEn()),
                     venta.getTotalCobrado(), pagosDeLaVenta, venta.getDescuentoTotal(),
                     venta.getPropina(), venta.getPropinaMetodo()));
@@ -207,7 +208,7 @@ public class CajaService {
         for (Pedido venta : anuladas) {
             detalleAnuladas.add(new VentaAnuladaDto(
                     venta.getId(), venta.getNumeroTicket(),
-                    nombresDeMesa.getOrDefault(venta.getMesaId(), "—"),
+                    ReglasEntrega.etiqueta(venta, nombresDeMesa.get(venta.getMesaId())),
                     venta.getTotalCobrado(), Tiempo.iso(venta.getCerradoEn()),
                     venta.getAnuladoCobroPor(), Tiempo.iso(venta.getAnuladoCobroEn()),
                     venta.getMotivoAnulacion()));

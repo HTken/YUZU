@@ -1,0 +1,198 @@
+<header class="cabecera">
+  <div>
+    <h1>Para llevar y delivery</h1>
+    <p class="descripcion">Cada pedido tiene su número del día para llamarlo. Se actualiza solo.</p>
+  </div>
+  <div class="acciones-cabecera">
+    <button type="button" class="secundario" (click)="cargar(true)">Actualizar</button>
+    <button type="button" class="secundario" (click)="nuevo('PARA_LLEVAR')">Nuevo para llevar</button>
+    <button type="button" class="primario" (click)="nuevo('DELIVERY')">Nuevo delivery</button>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="mensaje error" role="alert">{{ error() }}</p>
+}
+@if (aviso()) {
+  <p class="mensaje ok" role="status">{{ aviso() }}</p>
+}
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando los pedidos…</p>
+} @else {
+  <div class="tablero">
+    @for (col of columnas(); track col.etapa) {
+      <section class="columna" [class.entregados]="col.etapa === 'ENTREGADO'" [attr.aria-labelledby]="'col-' + col.etapa">
+        <h2 [id]="'col-' + col.etapa">
+          {{ col.titulo }} <span class="cuenta-col">{{ col.pedidos.length }}</span>
+        </h2>
+        @if (col.pedidos.length === 0) {
+          <p class="vacio">{{ col.vacio }}</p>
+        }
+        @for (p of col.pedidos; track p.id) {
+          <article class="pedido-llevar" [class.delivery]="p.tipo === 'DELIVERY'" [attr.aria-label]="p.etiqueta">
+            <div class="pl-cabeza">
+              <span class="pl-tipo">{{ p.tipo === 'DELIVERY' ? 'Delivery' : 'Para llevar' }}</span>
+              <strong class="pl-numero">N.° {{ p.entrega.numeroOrden }}</strong>
+            </div>
+            <p class="pl-nombre">
+              {{ p.entrega.contactoNombre }}
+              @if (p.entrega.contactoTelefono) {
+                · <a [href]="'tel:' + p.entrega.contactoTelefono">{{ p.entrega.contactoTelefono }}</a>
+              }
+            </p>
+            @if (p.entrega.direccion) {
+              <p class="pl-direccion">
+                {{ p.entrega.direccion }}
+                @if (p.entrega.referencia) {
+                  <small>{{ p.entrega.referencia }}</small>
+                }
+              </p>
+            }
+            @if (p.entrega.nota) {
+              <p class="pl-nota">{{ p.entrega.nota }}</p>
+            }
+
+            <p class="pl-total">
+              <strong>{{ soles(p.total) }}</strong>
+              @if (pagado(p)) {
+                <span class="pl-pago pagado">Pagado</span>
+              } @else {
+                <span class="pl-pago">Por cobrar</span>
+              }
+            </p>
+            @if (vuelto(p); as v) {
+              <p class="pl-vuelto">Paga con {{ soles(p.entrega.pagaCon ?? 0) }} · llevar vuelto {{ soles(v) }}</p>
+            }
+
+            <p class="pl-detalle">
+              @if (col.etapa === 'ENTREGADO') {
+                Entregado a las {{ hora(p.entrega.entregadoEn ?? p.abiertoEn) }}
+              } @else {
+                {{ p.productos }} {{ p.productos === 1 ? 'producto' : 'productos' }} · {{ tiempo(p) }}
+              }
+              @if (p.entrega.repartidor) {
+                · Lleva {{ p.entrega.repartidor }}
+              }
+            </p>
+            @if (col.etapa === 'EN_PREPARACION') {
+              @if (p.productos === 0) {
+                <span class="pl-aviso">Sin productos todavía</span>
+              } @else if (p.pendientes > 0) {
+                <span class="pl-aviso">{{ p.pendientes }} sin enviar a cocina</span>
+              } @else if (p.enCocina > 0) {
+                <span class="pl-cocina">{{ p.listos }} listos en cocina, faltan {{ p.enCocina }}</span>
+              } @else {
+                <span class="pl-cocina listo">Cocina terminó</span>
+              }
+            }
+
+            <div class="pl-acciones">
+              @if (col.etapa !== 'ENTREGADO') {
+                <a class="secundario chico" [routerLink]="['/llevar', p.id]">
+                  {{ pagado(p) ? 'Ver' : 'Abrir' }}<span class="oculto"> {{ p.etiqueta }}</span>
+                </a>
+              }
+              @switch (col.etapa) {
+                @case ('EN_PREPARACION') {
+                  <button
+                    type="button"
+                    class="primario chico"
+                    [disabled]="ocupado() === p.id || p.productos === 0"
+                    (click)="pasar(p, 'LISTO', p.etiqueta + ' está listo.')"
+                  >
+                    Listo
+                  </button>
+                }
+                @case ('LISTO') {
+                  @if (p.tipo === 'DELIVERY') {
+                    <button type="button" class="primario chico" [disabled]="ocupado() === p.id" (click)="abrirRepartidor(p)">
+                      Mandar con repartidor
+                    </button>
+                  } @else if (pagado(p)) {
+                    <button
+                      type="button"
+                      class="primario chico"
+                      [disabled]="ocupado() === p.id"
+                      (click)="pasar(p, 'ENTREGADO', p.etiqueta + ' se entregó.')"
+                    >
+                      Entregado
+                    </button>
+                  } @else {
+                    <a class="primario chico" [routerLink]="['/llevar', p.id]">Cobrar y entregar</a>
+                  }
+                  <button
+                    type="button"
+                    class="enlace-chico"
+                    [disabled]="ocupado() === p.id"
+                    (click)="pasar(p, 'EN_PREPARACION', p.etiqueta + ' volvió a preparación.')"
+                  >
+                    Volver a preparación
+                  </button>
+                }
+                @case ('EN_CAMINO') {
+                  @if (pagado(p)) {
+                    <button
+                      type="button"
+                      class="primario chico"
+                      [disabled]="ocupado() === p.id"
+                      (click)="pasar(p, 'ENTREGADO', p.etiqueta + ' se entregó.')"
+                    >
+                      Entregado
+                    </button>
+                  } @else {
+                    <a class="primario chico" [routerLink]="['/llevar', p.id]">Cobrar y entregar</a>
+                  }
+                  <button
+                    type="button"
+                    class="enlace-chico"
+                    [disabled]="ocupado() === p.id"
+                    (click)="pasar(p, 'LISTO', p.etiqueta + ' volvió sin entregarse.')"
+                  >
+                    Volvió sin entregar
+                  </button>
+                }
+              }
+            </div>
+          </article>
+        }
+      </section>
+    }
+  </div>
+}
+
+<dialog #dlgRepartidor aria-labelledby="titulo-repartidor">
+  <form (submit)="confirmarRepartidor($event)" novalidate>
+    @if (enviando(); as p) {
+      <h2 id="titulo-repartidor">Mandar {{ p.etiqueta }}</h2>
+      <p class="ayuda-dialogo">{{ p.entrega.contactoNombre }} · {{ p.entrega.direccion }}</p>
+      @if (errorRepartidor()) {
+        <p class="mensaje error" role="alert">{{ errorRepartidor() }}</p>
+      }
+      <div class="campo">
+        <label for="r-nombre">¿Quién lo lleva?</label>
+        <input
+          id="r-nombre"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          [value]="repartidor()"
+          (input)="escribirRepartidor($any($event.target).value)"
+        />
+        @if (repartidores().length > 0) {
+          <div class="sugeridos" role="group" aria-label="Repartidores recientes">
+            @for (r of repartidores(); track r) {
+              <button type="button" class="chip-repartidor" (click)="usarRepartidor(r)">{{ r }}</button>
+            }
+          </div>
+        }
+      </div>
+      <div class="botones">
+        <button type="button" class="secundario" (click)="cancelarRepartidor()">Cancelar</button>
+        <button type="submit" class="primario">Salió</button>
+      </div>
+    }
+  </form>
+</dialog>
+
+<app-datos-entrega (guardado)="alCrear($event)" />

@@ -1,0 +1,235 @@
+/* Tablero de para llevar y delivery. La base (cabecera, botones, avisos, ventana) viene de caja.css. */
+
+.acciones-cabecera {
+  flex-wrap: wrap;
+}
+
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(230px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.columna {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #edf1ea;
+}
+
+.columna h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.cuenta-col {
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.columna .vacio {
+  margin: 4px 2px;
+  font-size: 0.9rem;
+}
+
+.pedido-llevar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-left: 4px solid var(--hoja);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.pedido-llevar.delivery {
+  border-left-color: var(--yuzu);
+}
+
+.columna.entregados .pedido-llevar {
+  opacity: 0.75;
+}
+
+.pl-cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pl-tipo {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pl-numero {
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.pl-nombre,
+.pl-direccion,
+.pl-nota,
+.pl-total,
+.pl-vuelto,
+.pl-detalle {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pl-nombre {
+  font-weight: 700;
+}
+
+.pl-nombre a {
+  color: var(--hoja);
+}
+
+.pl-direccion small {
+  display: block;
+  color: var(--texto-suave);
+}
+
+.pl-nota {
+  color: #5c4500;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.pl-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-pago {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff6d6;
+  color: #5c4500;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pl-pago.pagado {
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.pl-vuelto {
+  color: #5c4500;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pl-detalle {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.pl-aviso,
+.pl-cocina {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--yuzu);
+  color: var(--hoja);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pl-cocina {
+  background: #edf0ec;
+  color: var(--texto-suave);
+}
+
+.pl-cocina.listo {
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.pl-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chico {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+a.primario,
+a.secundario {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.enlace-chico {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sugeridos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chip-repartidor {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .tablero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tablero {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,7 +1,31 @@
 <header class="cabecera">
   <div>
-    <a routerLink="/mesas" class="volver">Mesas</a>
-    <h1>{{ mesa()?.nombre ?? 'Mesa' }}</h1>
+    <a [routerLink]="volverA" class="volver">{{ sinMesa ? 'Para llevar y delivery' : 'Mesas' }}</a>
+    <h1>{{ titulo() }}</h1>
+    @if (sinMesa) {
+      @if (pedido(); as p) {
+        @if (p.entrega; as e) {
+          <p class="descripcion">
+            {{ e.contactoNombre }}
+            @if (e.contactoTelefono) {
+              · <a [href]="'tel:' + e.contactoTelefono">{{ e.contactoTelefono }}</a>
+            }
+            · Atiende {{ p.mozo }} · {{ tiempo(p) }}
+          </p>
+          @if (e.direccion) {
+            <p class="descripcion entrega-direccion">
+              {{ e.direccion }}
+              @if (e.referencia) {
+                · {{ e.referencia }}
+              }
+            </p>
+          }
+          @if (e.nota) {
+            <p class="aviso-unida">{{ e.nota }}</p>
+          }
+        }
+      }
+    }
     @if (mesa(); as m) {
       <p class="descripcion">
         {{ m.salon }} · {{ m.capacidad }} {{ m.capacidad === 1 ? 'persona' : 'personas' }}
@@ -29,6 +53,15 @@
       }
     }
   </div>
+  @if (sinMesa && pedido()) {
+    <div class="acciones-mesa">
+      @if (!soloLectura()) {
+        <button type="button" class="secundario" [disabled]="ocupado()" (click)="editarEntrega()">Datos de entrega</button>
+      }
+      <button type="button" class="secundario" [disabled]="ocupado()" (click)="imprimirNota()">Imprimir nota</button>
+      <button type="button" class="secundario" [disabled]="ocupado()" (click)="actualizar()">Actualizar</button>
+    </div>
+  }
   @if (mesa()) {
     <div class="acciones-mesa">
       @if (pedido()) {
@@ -41,14 +74,15 @@
 </header>
 
 @if (cargando()) {
-  <p class="aviso-estado">Cargando la mesa…</p>
+  <p class="aviso-estado">{{ sinMesa ? 'Cargando el pedido…' : 'Cargando la mesa…' }}</p>
 } @else if (errorCarga()) {
   <div class="aviso-estado con-error" role="alert">
     <p>{{ errorCarga() }}</p>
     <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
   </div>
 } @else {
-  <div class="pantalla">
+  <div class="pantalla" [class.solo-cuenta]="soloLectura()">
+    @if (!soloLectura()) {
     <section class="carta" aria-label="Carta">
       <div class="busqueda">
         <label class="oculto" for="buscar">Buscar un producto</label>
@@ -106,9 +140,17 @@
         </ul>
       }
     </section>
+    }
 
-    <section class="cuenta" aria-label="Cuenta de la mesa">
+    <section class="cuenta" aria-label="Cuenta">
       <h2>Cuenta</h2>
+
+      @if (soloLectura()) {
+        <p class="aviso-cobrado" role="status">
+          Este pedido ya está cobrado. Su avance (listo, en camino, entregado) se maneja en
+          <a routerLink="/llevar">Para llevar y delivery</a>.
+        </p>
+      }
 
       @if (pedido(); as p) {
         <div class="cliente-cuenta">
@@ -206,13 +248,13 @@
                       Servido<span class="oculto"> {{ i.nombre }}</span>
                     </button>
                   }
-                  @if ((i.estado === 'ENVIADO' || i.estado === 'LISTO' || i.estado === 'SERVIDO') && esAdmin()) {
+                  @if ((i.estado === 'ENVIADO' || i.estado === 'LISTO' || i.estado === 'SERVIDO') && esAdmin() && !soloLectura()) {
                     <button type="button" class="enlace peligro" (click)="pedirAnularItem(i)">
                       Anular<span class="oculto"> {{ i.nombre }}</span>
                     </button>
                   }
                 }
-                @if (esAdmin() && i.estado !== 'ANULADO') {
+                @if (esAdmin() && i.estado !== 'ANULADO' && !soloLectura()) {
                   <button type="button" class="enlace" [disabled]="ocupado()" (click)="abrirDescuentoItem(i)">
                     {{ i.descuentoTipo ? 'Cambiar descuento' : 'Descuento' }}<span class="oculto"> de {{ i.nombre }}</span>
                   </button>
@@ -223,7 +265,7 @@
         </ul>
       }
 
-      @if (hayDescuentos()) {
+      @if (hayDescuentos() || envio() > 0) {
         <dl class="desglose">
           <div>
             <dt>Subtotal</dt>
@@ -248,6 +290,12 @@
               </div>
             }
           }
+          @if (envio() > 0) {
+            <div>
+              <dt>Envío</dt>
+              <dd>{{ soles(envio()) }}</dd>
+            </div>
+          }
         </dl>
       }
 
@@ -256,6 +304,7 @@
         <strong>{{ soles(total()) }}</strong>
       </p>
 
+      @if (!soloLectura()) {
       @if (pedido() && esAdmin() && subtotal() > 0) {
         <button type="button" class="secundario ancho descuento-cuenta" [disabled]="ocupado()" (click)="abrirDescuentoCuenta()">
           {{ pedido()?.descuentoTipo ? 'Cambiar el descuento a la cuenta' : 'Descuento a toda la cuenta' }}
@@ -305,6 +354,7 @@
           <p class="nota-cobro">El cobro lo hace el cajero o el administrador.</p>
         }
       }
+      }
     </section>
   </div>
 }
@@ -342,7 +392,7 @@
       <h2 id="titulo-cobro">Cobrar {{ mesa()?.nombre ?? 'la cuenta' }}</h2>
     }
 
-    @if (descuentosCobro() > 0 || descuentoPuntos() > 0) {
+    @if (descuentosCobro() > 0 || descuentoPuntos() > 0 || (!parte() && envio() > 0)) {
       <dl class="desglose cobro-desglose">
         <div>
           <dt>Consumo</dt>
@@ -358,6 +408,12 @@
           <div>
             <dt>Canje de {{ puntosCanje() }} puntos</dt>
             <dd>−{{ soles(descuentoPuntos()) }}</dd>
+          </div>
+        }
+        @if (!parte() && envio() > 0) {
+          <div>
+            <dt>Envío</dt>
+            <dd>{{ soles(envio()) }}</dd>
           </div>
         }
       </dl>
@@ -774,3 +830,4 @@
 <app-mesas-cuenta (listo)="alCambiarMesa($event)" />
 <app-cobro-separado (elegido)="alElegirParte($event)" />
 <app-elegir-cliente (elegido)="alElegirCliente($event)" />
+<app-datos-entrega (guardado)="alGuardarEntrega($event)" />

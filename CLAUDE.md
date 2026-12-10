@@ -16,25 +16,95 @@ Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro a
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
-mesa y juntar mesas, clientes frecuentes con puntos,
+mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V20` (la última es `V20__clientes.sql`; la próxima será `V21__...`).
+Migraciones Flyway: `V2` a `V21` (la última es `V21__para_llevar.sql`; la próxima será `V22__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (10 dic 2026): **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba
-cargando), y antes el mismo día **Mejora 2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 —
-descuentos y propinas** (las tres justo abajo). Antes de esto
+Última sesión (10 dic 2026): **Mejora 4 — pedidos para llevar y delivery**, y antes el mismo día **Mejora 3 —
+clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora 2 — dividir la
+cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las cuatro justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 4: pedidos para llevar y delivery (sin mesa)**
+
+Decisiones del dueño: el **costo de envío se escribe en cada pedido**; se cobra **cuando se quiera** (antes o
+al entregar), con "paga con S/ X" para que el repartidor lleve el vuelto; una **pantalla con estados**; y los
+pedidos los toman **mozo, cajero y administrador** (cobrar sigue siendo del cajero y del administrador).
+
+- **Menú nuevo "Para llevar"** (administrador, cajero y mozo): un tablero con 4 columnas — **En preparación →
+  Listos → En camino (solo delivery) → Entregados hoy** — que se actualiza solo cada 15 segundos. Cada pedido
+  tiene su **número del día** para llamarlo ("Para llevar N.° 3", "Delivery N.° 4"); el número vuelve a 1 cada
+  día (hora de Lima). La tarjeta muestra a nombre de quién, teléfono (se puede tocar para llamar), dirección y
+  referencia, la nota, el total, "Pagado" o "Por cobrar", "Paga con S/ 100 · llevar vuelto S/ 59.50", cuánto
+  lleva en cocina y quién lo lleva.
+- **"Nuevo para llevar" / "Nuevo delivery"**: una ventana pide el nombre (para llamarlo); en delivery también
+  el teléfono y la dirección (obligatorios), referencia, costo de envío y "paga con"; una nota opcional ("recoge
+  a las 8 pm"); y se puede elegir un **cliente frecuente** (llena el nombre y el celular). Luego se abre la
+  pantalla del pedido para agregar los productos: es **la misma pantalla de las mesas** (carta, notas, enviar a
+  cocina, descuentos, cliente, cobro con propina, puntos y partes iguales), sin "Mover", "Juntar" ni "Cobrar por
+  separado" (estos pedidos se cobran completos). Arriba tiene "Datos de entrega" (para corregirlos) e
+  **"Imprimir nota"**: una nota de entrega para que viaje con el pedido (a quién, dirección, platos, total, "POR
+  COBRAR" o "PAGADO" y el vuelto a llevar), que se puede imprimir aunque todavía no se haya cobrado.
+- **Etapas**: "Listo" → (delivery) "Mandar con repartidor" (pide el nombre; recuerda los últimos 5 en ese
+  equipo) → "Entregado". Se puede volver un paso atrás ("Volver a preparación", "Volvió sin entregar"). Para
+  marcarlo **entregado tiene que estar cobrado**; si no, el botón dice "Cobrar y entregar" y lleva al cobro: al
+  cobrar un pedido que ya estaba listo o en camino, **queda entregado solo**. Si se cobra antes (al pedir), sigue
+  su camino normal y al final se marca "Entregado".
+- **El envío** suma al total de la cuenta y no tiene descuentos; sale como "Envío" en la cuenta, en el cobro, en
+  el ticket y en la nota. No da puntos al cliente frecuente. Cuenta como venta en Caja e Informes (es dinero del
+  local). Ya cobrado, el envío no se puede cambiar.
+- **En cobro**: si el cliente avisó con cuánto paga, el "efectivo recibido" ya viene escrito y se ve el vuelto.
+- **Cocina** muestra estos pedidos como "Para llevar N.° 3" / "Delivery N.° 4" con el nombre del cliente debajo
+  (en vez de mesa y salón). **Caja** e historial de clientes también los nombran así. El **mapa de mesas no los
+  muestra** (no ocupan mesa). El **ticket** de un delivery lleva cliente, teléfono, dirección, referencia y la
+  línea de envío.
+- Backend: `V21__para_llevar.sql` (`pedidos.mesa_id` pasa a aceptar vacío; columnas `tipo` (MESA, PARA_LLEVAR,
+  DELIVERY), `numero_orden`, `etapa`, datos de contacto y dirección, `costo_envio`, `paga_con`, `repartidor`,
+  `nota_entrega` y las horas de listo/en camino/entregado; tabla `contador_ordenes` para el número del día, que
+  nunca se repite aunque dos personas creen pedidos a la vez). Endpoints nuevos (regla de `/api/pedidos/**`:
+  ADMIN, CAJERO, MOZO): `GET /api/pedidos/llevar` (tablero), `POST /api/pedidos/llevar` (crear),
+  `PUT /api/pedidos/{id}/entrega` (datos de entrega), `POST /api/pedidos/{id}/etapa` (`{"etapa", "repartidor"}`).
+  `PedidoDto` trae `tipo`, `etiqueta` y `entrega`. `CalculosPedido.Totales` ganó `envio`. Lógica pura:
+  `pedido/ReglasEntrega.java` (datos, etapas y etiquetas).
+
+**Verificado de verdad:** `mvn clean test` (**202 pruebas en verde**, 16 nuevas: `ReglasEntregaTest` y 2 de
+envío en `CalculosPedidoTest`; la migración V21 corrió en un MySQL 8 real con Testcontainers, incluido el
+cambio de `mesa_id` con su clave foránea), `ng build` de los 2 frontends sin errores. **Probado en un
+navegador** (Playwright) con backend y base temporales (ya borrados): "Para llevar N.° 1" de Rosa (lomo +
+chicha, S/ 42) cobrado al pedir → Listo → Entregado; "Delivery N.° 2" de Carlos (avisó que faltaban teléfono y
+dirección; ceviche S/ 35.50 + envío S/ 5 = S/ 40.50, paga con S/ 100) → la nota de entrega dijo "POR COBRAR ·
+llevar vuelto S/ 59.50" → Listo → salió con Pepe → "Cobrar y entregar": el efectivo recibido ya decía 100 y el
+vuelto 59.50 → quedó entregado solo; la caja los nombró "Para llevar N.° 1" y "Delivery N.° 2"; el ticket
+reimpreso trajo los datos de entrega y el envío; el mapa siguió con las 4 mesas libres; en celular (390 px) el
+tablero se ve en una columna sin scroll de lado. Por la API: el MOZO crea pedidos y los marca listos; marcar
+entregado sin cobrar, mandar "en camino" un para llevar, mover un para llevar a una mesa, cobrarlo por separado
+o ponerle envío responden con su aviso en español; la cocina mostró "Para llevar N.° 1 | Rosa" y "Delivery N.°
+2 | Carlos"; el número siguiente fue el 4. **No probado:** en tu PC.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V21__para_llevar.sql`; nuevos
+`pedido/ReglasEntrega.java`, `pedido/ContadorOrdenes.java`, `pedido/EntregaRequest.java`,
+`pedido/EtapaRequest.java`, `pedido/EntregaDto.java`, `pedido/PedidoLlevarDto.java` y la prueba
+`ReglasEntregaTest`; modificados `pedido/Pedido.java`, `pedido/PedidoDto.java`, `pedido/PedidoRepository.java`,
+`pedido/PedidosService.java`, `pedido/PedidoController.java`, `pedido/CalculosPedido.java`,
+`caja/CobroService.java`, `caja/CajaService.java`, `caja/TicketService.java`, `caja/TicketVentaDto.java`,
+`cocina/CocinaService.java`, `cliente/ClientesConsultas.java`, `cliente/ClientesService.java`,
+`cliente/VisitaClienteFila.java` y la prueba `CalculosPedidoTest`. `app-cliente/`: nuevos
+`pages/llevar/llevar.ts/.html/.css` (tablero) y `pages/llevar/datos-entrega.ts/.html/.css`; modificados
+`core/pedidos.api.ts`, `core/caja.api.ts`, `core/ticket.ts` (envío, datos de entrega y la nota de entrega),
+`pages/salon/pedido.ts`, `pages/salon/pedido.html`, `pages/salon/pedido-division.css` (estilos nuevos al
+final, de este mismo módulo), `pages/shell/shell.html` (menú Para llevar), `app.routes.ts`. Ningún `.css`
+existente de antes se tocó. `app-plataforma/`: sin cambios (se confirmó que sigue compilando).
 
 **Mejora 3: clientes frecuentes (datos, historial de consumo y puntos)**
 
@@ -609,11 +679,14 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 4 (pedidos para llevar y delivery, sin mesa), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 5 (pantallas en tiempo real: cocina, mozos y caja se actualizan solas), ver "Pendientes
+  propuestos" abajo.
 
 ## Cómo correrlo
 
-- Backend: `cd backend`, `mvn clean compile`, y arrancar con el perfil `local`. En el log debe aparecer
+- Backend: `cd backend`, `mvn clean compile`, y arrancar con el perfil `local`. **Ojo:** `mvn` se corre
+  **dentro de la carpeta `backend`** (si se corre en la carpeta principal del repo dice "there is no POM in this
+  directory"). Después de cada `git pull` que traiga cambios del backend hay que volver a compilar y reiniciarlo. En el log debe aparecer
   `now at version vN` con la última migración. Necesita MySQL 8 corriendo en Docker.
 - Frontends: `ng serve` dentro de `app-cliente` (4200) y de `app-plataforma` (4300).
 - Las claves (Culqi, contraseña de MySQL, secreto del JWT) están en `backend/src/main/resources/application-local.properties`.
@@ -624,7 +697,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V21__...`). Nunca se edita una migración ya aplicada.
+  (`V22__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -659,7 +732,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 1. ~~Descuentos y propinas al cobrar.~~ **Hecho (10 dic 2026).**
 2. ~~Dividir cuenta, mover un pedido a otra mesa y juntar mesas.~~ **Hecho (10 dic 2026).**
 3. ~~Clientes frecuentes (datos, historial de consumo, puntos).~~ **Hecho (10 dic 2026).**
-4. Pedidos para llevar y delivery (sin mesa).
+4. ~~Pedidos para llevar y delivery (sin mesa).~~ **Hecho (10 dic 2026).**
 5. Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).
 6. Reservas de mesas.
 7. Carta digital con QR para los comensales.

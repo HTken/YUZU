@@ -1,6 +1,9 @@
 package com.yuzu.backend.pedido;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,6 +55,9 @@ public class PedidosService {
     private final UsuarioRepository usuarios;
     private final MesaUnidaRepository mesasUnidas;
     private final ClienteRepository clientes;
+    private final ContadorOrdenes contador;
+
+    private static final ZoneId LIMA = ZoneId.of("America/Lima");
 
     public PedidosService(PedidoRepository pedidos,
                           PedidoItemRepository items,
@@ -61,7 +67,8 @@ public class PedidosService {
                           CategoriaRepository categorias,
                           UsuarioRepository usuarios,
                           MesaUnidaRepository mesasUnidas,
-                          ClienteRepository clientes) {
+                          ClienteRepository clientes,
+                          ContadorOrdenes contador) {
         this.pedidos = pedidos;
         this.items = items;
         this.mesas = mesas;
@@ -71,6 +78,7 @@ public class PedidosService {
         this.usuarios = usuarios;
         this.mesasUnidas = mesasUnidas;
         this.clientes = clientes;
+        this.contador = contador;
     }
 
     // ------------------------------------------------------------------ consultas
@@ -80,7 +88,10 @@ public class PedidosService {
     public List<PedidoResumenDto> abiertos() {
         Long restauranteId = SesionActual.restauranteId();
 
-        List<Pedido> abiertos = pedidos.findByRestauranteIdAndEstado(restauranteId, ABIERTO);
+        // Solo las de mesa: los pedidos para llevar y delivery no ocupan mesas (tienen su propio tablero).
+        List<Pedido> abiertos = pedidos.findByRestauranteIdAndEstado(restauranteId, ABIERTO).stream()
+                .filter(p -> !p.esSinMesa())
+                .toList();
         if (abiertos.isEmpty()) {
             return List.of();
         }
@@ -289,6 +300,152 @@ public class PedidosService {
         return armar(pedido);
     }
 
+    // ------------------------------------------------- para llevar y delivery
+    // Mozo, cajero y administrador (ver SecurityConfig). Son cuentas sin mesa, con un número de orden del día y una
+    // etapa (en preparación, listo, en camino, entregado) aparte de su estado de cobro.
+
+    /** Crea un pedido para llevar o delivery, vacío, con sus datos de entrega y su número de orden del día. */
+    @Transactional
+    public PedidoDto crearSinMesa(EntregaRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        String tipo = ReglasEntrega.tipo(request.tipo());
+        ReglasEntrega.Datos datos = ReglasEntrega.datos(tipo, request.contactoNombre(), request.contactoTelefono(),
+                request.direccion(), request.referencia(), request.costoEnvio(), request.pagaCon(), request.nota());
+
+        Pedido pedido = new Pedido();
+        pedido.setRestauranteId(restauranteId);
+        pedido.setTipo(tipo);
+        pedido.setMozo(nombreDeQuienAtiende(restauranteId));
+        pedido.setAbiertoEn(ahora());
+        pedido.setEtapa(Pedido.EN_PREPARACION);
+        pedido.setNumeroOrden(contador.siguiente(restauranteId, LocalDate.now(LIMA)));
+        aplicarEntrega(pedido, datos);
+        if (request.clienteId() != null) {
+            clientes.findByIdAndRestauranteId(request.clienteId(), restauranteId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+            pedido.setClienteId(request.clienteId());
+        }
+        return armar(pedidos.save(pedido));
+    }
+
+    /**
+     * Cambia los datos de entrega (nombre, teléfono, dirección, envío, "paga con", nota) mientras no se haya
+     * entregado. El costo de envío solo se puede cambiar mientras no se haya cobrado.
+     */
+    @Transactional
+    public PedidoDto editarEntrega(Long pedidoId, EntregaRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = sinMesaBloqueado(pedidoId, restauranteId);
+        if (Pedido.ENTREGADO.equals(pedido.getEtapa())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya se entregó");
+        }
+        ReglasEntrega.Datos datos = ReglasEntrega.datos(pedido.getTipo(), request.contactoNombre(),
+                request.contactoTelefono(), request.direccion(), request.referencia(), request.costoEnvio(),
+                request.pagaCon(), request.nota());
+        if (!ABIERTO.equals(pedido.getEstado()) && datos.costoEnvio().compareTo(pedido.getCostoEnvio()) != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El pedido ya se cobró: el costo de envío ya no se puede cambiar");
+        }
+        aplicarEntrega(pedido, datos);
+        pedidos.save(pedido);
+        return armar(pedido);
+    }
+
+    /** Pasa el pedido a otra etapa (ver ReglasEntrega.etapa). */
+    @Transactional
+    public PedidoLlevarDto cambiarEtapa(Long pedidoId, EtapaRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = sinMesaBloqueado(pedidoId, restauranteId);
+        String nueva = ReglasEntrega.etapa(pedido.getTipo(), pedido.getEstado(), pedido.getEtapa(), request.etapa(),
+                request.repartidor());
+        LocalDateTime ahora = ahora();
+        switch (nueva) {
+            case Pedido.EN_PREPARACION -> pedido.setListoEn(null);
+            case Pedido.LISTO -> {
+                if (Pedido.EN_CAMINO.equals(pedido.getEtapa())) {
+                    // Vuelve del "en camino": todavía no salió.
+                    pedido.setEnCaminoEn(null);
+                    pedido.setRepartidor(null);
+                } else {
+                    pedido.setListoEn(ahora);
+                }
+            }
+            case Pedido.EN_CAMINO -> {
+                pedido.setEnCaminoEn(ahora);
+                pedido.setRepartidor(ReglasEntrega.limpiar(request.repartidor()));
+            }
+            case Pedido.ENTREGADO -> pedido.setEntregadoEn(ahora);
+            default -> {
+            }
+        }
+        pedido.setEtapa(nueva);
+        pedidos.save(pedido);
+        return llevarDto(pedido, items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId()));
+    }
+
+    /**
+     * El tablero: los pedidos para llevar y delivery que faltan entregar (cobrados o no, de cualquier día) y los
+     * entregados hoy (hora de Lima). Los anulados no salen.
+     */
+    @Transactional(readOnly = true)
+    public List<PedidoLlevarDto> sinMesa() {
+        Long restauranteId = SesionActual.restauranteId();
+        LocalDateTime inicioDelDia = LocalDate.now(LIMA).atStartOfDay(LIMA).withZoneSameInstant(ZoneOffset.UTC)
+                .toLocalDateTime();
+        List<Pedido> lista = pedidos.sinMesaDelTablero(restauranteId, inicioDelDia);
+        if (lista.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<PedidoItem>> porPedido = items.findByRestauranteIdAndPedidoIdIn(restauranteId,
+                        lista.stream().map(Pedido::getId).toList()).stream()
+                .collect(Collectors.groupingBy(PedidoItem::getPedidoId));
+        return lista.stream().map(p -> llevarDto(p, porPedido.getOrDefault(p.getId(), List.of()))).toList();
+    }
+
+    private Pedido sinMesaBloqueado(Long pedidoId, Long restauranteId) {
+        Pedido pedido = pedidos.bloquearPorId(pedidoId, restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        if (!pedido.esSinMesa()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido es de una mesa");
+        }
+        if (ANULADO.equals(pedido.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido está anulado");
+        }
+        return pedido;
+    }
+
+    private static void aplicarEntrega(Pedido pedido, ReglasEntrega.Datos datos) {
+        pedido.setContactoNombre(datos.nombre());
+        pedido.setContactoTelefono(datos.telefono());
+        pedido.setDireccion(datos.direccion());
+        pedido.setReferencia(datos.referencia());
+        pedido.setCostoEnvio(datos.costoEnvio());
+        pedido.setPagaCon(datos.pagaCon());
+        pedido.setNotaEntrega(datos.nota());
+    }
+
+    private PedidoLlevarDto llevarDto(Pedido p, List<PedidoItem> lista) {
+        BigDecimal total = Pedido.PAGADO.equals(p.getEstado()) && p.getTotalCobrado() != null ? p.getTotalCobrado()
+                : CalculosPedido.totales(p, lista).total();
+        String cliente = p.getClienteId() == null ? null
+                : clientes.findByIdAndRestauranteId(p.getClienteId(), p.getRestauranteId())
+                        .map(c -> c.getNombre())
+                        .orElse(null);
+        return new PedidoLlevarDto(p.getId(), p.getTipo(), ReglasEntrega.etiqueta(p, null), p.getEstado(), p.getMozo(),
+                iso(p.getAbiertoEn()), entrega(p), cliente, total, unidades(lista), pendientes(lista),
+                cuantos(lista, ENVIADO), cuantos(lista, LISTO));
+    }
+
+    /** Los datos de entrega, o null si es una cuenta de mesa. */
+    private static EntregaDto entrega(Pedido p) {
+        if (!p.esSinMesa()) {
+            return null;
+        }
+        return new EntregaDto(p.getNumeroOrden(), p.getEtapa(), p.getContactoNombre(), p.getContactoTelefono(),
+                p.getDireccion(), p.getReferencia(), p.getCostoEnvio(), p.getPagaCon(), p.getRepartidor(),
+                p.getNotaEntrega(), iso(p.getListoEn()), iso(p.getEnCaminoEn()), iso(p.getEntregadoEn()));
+    }
+
     // ------------------------------------------------------- mover y juntar mesas
     // Mozo, cajero y administrador (ver SecurityConfig). Primero se bloquea la cuenta y luego la mesa de destino, para
     // que nadie abra una cuenta en esa mesa (ni la junte con otra) mientras tanto.
@@ -298,6 +455,7 @@ public class PedidosService {
     public PedidoDto mover(Long pedidoId, Long mesaId) {
         Long restauranteId = SesionActual.restauranteId();
         Pedido pedido = abierto(pedidoId);
+        exigirDeMesa(pedido);
         Mesa destino = mesaBloqueada(mesaId, restauranteId);
 
         ReglasMesas.exigirMover(pedido.getId(), pedido.getMesaId(), destinoDe(destino, restauranteId));
@@ -314,6 +472,7 @@ public class PedidosService {
     public PedidoDto juntar(Long pedidoId, Long mesaId) {
         Long restauranteId = SesionActual.restauranteId();
         Pedido pedido = abierto(pedidoId);
+        exigirDeMesa(pedido);
         Mesa destino = mesaBloqueada(mesaId, restauranteId);
         ReglasMesas.Destino estado = destinoDe(destino, restauranteId);
 
@@ -375,6 +534,12 @@ public class PedidosService {
                         "Esa mesa no está unida a esta cuenta"));
         mesasUnidas.delete(unida);
         return armar(pedido);
+    }
+
+    private static void exigirDeMesa(Pedido pedido) {
+        if (pedido.esSinMesa()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Los pedidos para llevar y delivery no usan mesa");
+        }
     }
 
     private Mesa mesaBloqueada(Long mesaId, Long restauranteId) {
@@ -602,7 +767,8 @@ public class PedidosService {
     private PedidoDto armar(Pedido pedido) {
         Long restauranteId = pedido.getRestauranteId();
 
-        Mesa mesa = mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId).orElse(null);
+        Mesa mesa = pedido.getMesaId() == null ? null
+                : mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId).orElse(null);
         Salon salon = mesa == null ? null
                 : salones.findByIdAndRestauranteId(mesa.getSalonId(), restauranteId).orElse(null);
 
@@ -622,6 +788,9 @@ public class PedidosService {
                 pedido.getEstado(),
                 pedido.getMozo(),
                 iso(pedido.getAbiertoEn()),
+                pedido.getTipo(),
+                ReglasEntrega.etiqueta(pedido, mesa == null ? null : mesa.getNombre()),
+                entrega(pedido),
                 unidas,
                 pedido.getClienteId() == null ? null
                         : clientes.findByIdAndRestauranteId(pedido.getClienteId(), restauranteId)

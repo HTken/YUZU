@@ -30,6 +30,66 @@ export interface ItemPedido {
   descuentoPor: string | null;
 }
 
+/** MESA (en el salón), PARA_LLEVAR o DELIVERY. */
+export type TipoPedido = 'MESA' | 'PARA_LLEVAR' | 'DELIVERY';
+
+/** Etapa de un pedido para llevar o delivery. EN_CAMINO es solo de delivery. */
+export type EtapaEntrega = 'EN_PREPARACION' | 'LISTO' | 'EN_CAMINO' | 'ENTREGADO';
+
+/** Los datos de un pedido para llevar o delivery. Las fechas en hora UTC (2026-11-18T07:05:12Z), o null. */
+export interface Entrega {
+  /** El número para llamar el pedido; empieza en 1 cada día. */
+  numeroOrden: number;
+  etapa: EtapaEntrega;
+  contactoNombre: string;
+  contactoTelefono: string | null;
+  direccion: string | null;
+  referencia: string | null;
+  /** Suma al total de la cuenta. */
+  costoEnvio: number;
+  /** Si paga en efectivo al recibir: con cuánto paga. */
+  pagaCon: number | null;
+  repartidor: string | null;
+  nota: string | null;
+  listoEn: string | null;
+  enCaminoEn: string | null;
+  entregadoEn: string | null;
+}
+
+/** Un pedido para llevar o delivery en el tablero. */
+export interface PedidoLlevar {
+  id: number;
+  tipo: TipoPedido;
+  /** "Para llevar N.° 12" o "Delivery N.° 13". */
+  etiqueta: string;
+  /** ABIERTO (por cobrar) o PAGADO. */
+  estado: string;
+  mozo: string;
+  abiertoEn: string;
+  entrega: Entrega;
+  /** El nombre del cliente frecuente, o null. */
+  cliente: string | null;
+  /** Lo que cuesta (con envío y descuentos), o lo cobrado si ya se pagó. */
+  total: number;
+  productos: number;
+  pendientes: number;
+  enCocina: number;
+  listos: number;
+}
+
+/** Crear un pedido para llevar o delivery (con tipo), o cambiar sus datos de entrega (sin tipo). */
+export interface EntregaRequest {
+  tipo?: TipoPedido;
+  contactoNombre: string;
+  contactoTelefono: string | null;
+  direccion: string | null;
+  referencia: string | null;
+  costoEnvio: number;
+  pagaCon: number | null;
+  nota: string | null;
+  clienteId?: number | null;
+}
+
 /** Una mesa unida a la cuenta, además de la principal. */
 export interface MesaUnida {
   id: number;
@@ -38,14 +98,19 @@ export interface MesaUnida {
 
 export interface Pedido {
   id: number;
-  /** La mesa principal de la cuenta. */
-  mesaId: number;
+  /** La mesa principal de la cuenta; null en para llevar y delivery. */
+  mesaId: number | null;
   mesa: string;
   salon: string;
   estado: string;
   mozo: string;
   /** Fecha en formato 2026-11-18T07:05:12Z (hora UTC). */
   abiertoEn: string;
+  tipo: TipoPedido;
+  /** Cómo se llama en pantalla: "Mesa 1" o "Delivery N.° 12". */
+  etiqueta: string;
+  /** Datos de entrega (null en los de mesa). */
+  entrega: Entrega | null;
   /** Las otras mesas que ocupa la cuenta (vacío si es una sola). */
   mesasUnidas: MesaUnida[];
   /** El cliente frecuente de la cuenta, o null. */
@@ -61,7 +126,7 @@ export interface Pedido {
   descuentoValor: number | null;
   descuentoMotivo: string | null;
   descuentoPor: string | null;
-  /** Lo que se cobra: subtotal menos todos los descuentos. */
+  /** Lo que se cobra: subtotal menos todos los descuentos, más el envío si es delivery. */
   total: number;
   /** Cuántos productos faltan por enviar a cocina. */
   pendientes: number;
@@ -107,7 +172,15 @@ export interface ItemActualizar {
  * una pantalla nunca se rompa por un dato que falta: se toma como "no hay".
  */
 export function normalizarPedido(p: Pedido): Pedido {
-  return { ...p, mesasUnidas: p.mesasUnidas ?? [], items: p.items ?? [], cliente: p.cliente ?? null };
+  return {
+    ...p,
+    mesasUnidas: p.mesasUnidas ?? [],
+    items: p.items ?? [],
+    cliente: p.cliente ?? null,
+    tipo: p.tipo ?? 'MESA',
+    etiqueta: p.etiqueta ?? p.mesa,
+    entrega: p.entrega ?? null,
+  };
 }
 
 export function normalizarResumen(p: PedidoResumen): PedidoResumen {
@@ -165,6 +238,25 @@ export class PedidosApi {
 
   anularItem(pedidoId: number, itemId: number): Observable<Pedido> {
     return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/anular`, {}).pipe(map(normalizarPedido));
+  }
+
+  /** El tablero de para llevar y delivery: lo que falta entregar y lo entregado hoy. */
+  sinMesa(): Observable<PedidoLlevar[]> {
+    return this.http.get<PedidoLlevar[]>(`${this.url}/llevar`);
+  }
+
+  /** Crea un pedido para llevar o delivery, vacío, con su número de orden del día. */
+  crearSinMesa(datos: EntregaRequest): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.url}/llevar`, datos).pipe(map(normalizarPedido));
+  }
+
+  editarEntrega(pedidoId: number, datos: EntregaRequest): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/entrega`, datos).pipe(map(normalizarPedido));
+  }
+
+  /** Pasa el pedido a otra etapa. El repartidor solo hace falta para mandarlo "en camino". */
+  cambiarEtapa(pedidoId: number, etapa: EtapaEntrega, repartidor: string | null = null): Observable<PedidoLlevar> {
+    return this.http.post<PedidoLlevar>(`${this.url}/${pedidoId}/etapa`, { etapa, repartidor });
   }
 
   /** Pasa la cuenta a otra mesa libre. Las mesas que tenía unidas siguen unidas. */

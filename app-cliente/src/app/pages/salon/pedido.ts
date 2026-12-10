@@ -29,7 +29,8 @@ import {
   PedidosApi,
   TipoDescuento,
 } from '../../core/pedidos.api';
-import { imprimirTicket } from '../../core/ticket';
+import { imprimirNotaEntrega, imprimirTicket } from '../../core/ticket';
+import { DatosEntrega } from '../llevar/datos-entrega';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
 import { ElegirCliente } from './elegir-cliente';
 import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
@@ -83,7 +84,7 @@ interface Confirmacion {
 /** Toma de pedido de una mesa: la carta a la izquierda y la cuenta a la derecha. */
 @Component({
   selector: 'app-pedido-mesa',
-  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente],
+  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente, DatosEntrega],
   templateUrl: './pedido.html',
   styleUrls: ['./pedido.css', './pedido-descuentos.css', './pedido-division.css', './pedido-clientes.css'],
 })
@@ -107,6 +108,12 @@ export class PedidoMesa implements OnInit {
   private readonly clientesApi = inject(ClientesApi);
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
+  /** En /llevar/:pedidoId la pantalla es de un pedido para llevar o delivery (sin mesa). */
+  private readonly pedidoIdRuta = Number(this.route.snapshot.paramMap.get('pedidoId'));
+  protected readonly sinMesa = this.route.snapshot.paramMap.has('pedidoId');
+  /** A dónde se vuelve: el mapa de mesas o el tablero de para llevar. */
+  protected readonly volverA = this.sinMesa ? '/llevar' : '/mesas';
+  private readonly ventanaEntrega = viewChild.required(DatosEntrega);
 
   protected readonly soles = soles;
   protected readonly ticketNumero = ticketNumero;
@@ -147,12 +154,20 @@ export class PedidoMesa implements OnInit {
   /** Todo lo descontado (platos + cuenta). */
   protected readonly descuentos = computed(() => (centavos(this.descuentoItems()) + centavos(this.descuentoCuenta())) / 100);
   protected readonly hayDescuentos = computed(() => this.descuentos() > 0 || !!this.pedido()?.descuentoTipo);
+  /** El envío del delivery (0 si no hay). */
+  protected readonly envio = computed(() => this.pedido()?.entrega?.costoEnvio ?? 0);
+  /** Un pedido para llevar ya cobrado: se ve, pero ya no se agrega ni se cobra nada (su avance va en el tablero). */
+  protected readonly soloLectura = computed(() => this.sinMesa && !!this.pedido() && this.pedido()?.estado !== 'ABIERTO');
+  /** El nombre de la pantalla: la mesa, o "Delivery N.° 12". */
+  protected readonly titulo = computed(() =>
+    this.sinMesa ? (this.pedido()?.etiqueta ?? 'Pedido') : (this.mesa()?.nombre ?? 'Mesa'),
+  );
   /** La cuenta quedó en 0 por un descuento del 100 % (una cortesía): se cierra sin pagos. */
   protected readonly cuentaEsCortesia = computed(() => this.subtotal() > 0 && centavos(this.total()) === 0);
   /** Esta pantalla es de una mesa unida a la cuenta de otra (la principal). */
   protected readonly esMesaUnida = computed(() => {
     const p = this.pedido();
-    return !!p && p.mesaId !== this.mesaId;
+    return !this.sinMesa && !!p && p.mesaId !== this.mesaId;
   });
   /**
    * Cobrar por separado tiene sentido si hay algo ya enviado a cocina para cobrar y no es todo lo de la cuenta (para
@@ -162,7 +177,8 @@ export class PedidoMesa implements OnInit {
     const vivos = this.lineas().filter((i) => i.estado !== 'ANULADO');
     const unidades = vivos.reduce((s, i) => s + i.cantidad, 0);
     const cobrables = vivos.filter((i) => i.estado !== 'PENDIENTE').reduce((s, i) => s + i.cantidad, 0);
-    return this.puedeCobrar() && cobrables > 0 && unidades > 1;
+    // Los pedidos para llevar y delivery se cobran completos.
+    return !this.sinMesa && this.puedeCobrar() && cobrables > 0 && unidades > 1;
   });
   protected readonly pendientes = computed(() => this.pedido()?.pendientes ?? 0);
   /** Platos que cocina ya dejó listos y que el mozo tiene que llevar a la mesa. */
@@ -271,7 +287,13 @@ export class PedidoMesa implements OnInit {
 
   /** Los puntos que ganará el cliente con este cobro. */
   protected readonly puntosQueGana = computed(() =>
-    this.clienteCobro() ? puntosGanados(this.totalCobro(), this.programa()) : 0,
+    // El envío no da puntos (en una parte no hay envío).
+    this.clienteCobro()
+      ? puntosGanados(
+          Math.max(0, (centavos(this.totalCobro()) - centavos(this.parte() ? 0 : this.envio())) / 100),
+          this.programa(),
+        )
+      : 0,
   );
 
   /** Partes iguales: entre cuántas personas se divide (0 = no se divide). Cada persona es un pago. */
@@ -452,9 +474,10 @@ export class PedidoMesa implements OnInit {
   });
 
   ngOnInit(): void {
-    if (!Number.isInteger(this.mesaId) || this.mesaId <= 0) {
+    const id = this.sinMesa ? this.pedidoIdRuta : this.mesaId;
+    if (!Number.isInteger(id) || id <= 0) {
       this.cargando.set(false);
-      this.errorCarga.set('Esa mesa no existe.');
+      this.errorCarga.set(this.sinMesa ? 'Ese pedido no existe.' : 'Esa mesa no existe.');
       return;
     }
     this.cargar();
@@ -472,10 +495,10 @@ export class PedidoMesa implements OnInit {
     this.errorCarga.set('');
 
     forkJoin({
-      mesas: this.mesasApi.mesas(),
+      mesas: this.sinMesa ? of([]) : this.mesasApi.mesas(),
       categorias: this.catalogo.categorias(),
       productos: this.catalogo.productos(),
-      pedido: this.pedidoDeLaMesa(),
+      pedido: this.pedidoDeLaPantalla(),
     }).subscribe({
       next: ({ mesas, categorias, productos, pedido }) => {
         const mesa = mesas.find((m) => m.id === this.mesaId && m.activo) ?? null;
@@ -484,15 +507,31 @@ export class PedidoMesa implements OnInit {
         this.productos.set(productos);
         this.pedido.set(pedido);
         this.cargando.set(false);
-        if (!mesa) {
-          this.errorCarga.set('No encontramos esa mesa. Puede que se haya desactivado.');
+        if (this.sinMesa ? !pedido || pedido.tipo === 'MESA' : !mesa) {
+          this.errorCarga.set(
+            this.sinMesa
+              ? 'No encontramos ese pedido.'
+              : 'No encontramos esa mesa. Puede que se haya desactivado.',
+          );
         }
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);
-        this.errorCarga.set(this.textoError(e, 'No se pudo cargar la mesa. Revisa tu conexión e inténtalo de nuevo.'));
+        this.errorCarga.set(
+          this.textoError(
+            e,
+            this.sinMesa
+              ? 'No se pudo cargar el pedido. Revisa tu conexión e inténtalo de nuevo.'
+              : 'No se pudo cargar la mesa. Revisa tu conexión e inténtalo de nuevo.',
+          ),
+        );
       },
     });
+  }
+
+  /** El pedido de esta pantalla: el pedido para llevar de la ruta, o la cuenta abierta de la mesa. */
+  private pedidoDeLaPantalla(): Observable<Pedido | null> {
+    return this.sinMesa ? this.api.obtener(this.pedidoIdRuta) : this.pedidoDeLaMesa();
   }
 
   /** La cuenta abierta de esta mesa, o null si está libre. */
@@ -512,7 +551,7 @@ export class PedidoMesa implements OnInit {
   protected actualizar(): void {
     this.limpiarMensajes();
     this.ocupado.set(true);
-    this.pedidoDeLaMesa().subscribe({
+    this.pedidoDeLaPantalla().subscribe({
       next: (pedido) => {
         this.pedido.set(pedido);
         this.ocupado.set(false);
@@ -559,6 +598,10 @@ export class PedidoMesa implements OnInit {
     this.ocupado.set(true);
 
     const actual = this.pedido();
+    if (!actual && this.sinMesa) {
+      this.ocupado.set(false);
+      return;
+    }
     const idPedido$: Observable<number> = actual
       ? of(actual.id)
       : this.api.abrir(this.mesaId).pipe(map((p) => p.id));
@@ -807,7 +850,8 @@ export class PedidoMesa implements OnInit {
     this.puntosTexto.set('');
     this.lineasPago.set(this.esCortesia() ? [] : [{ metodo: 'EFECTIVO', monto: this.totalCobro().toFixed(2) }]);
     this.personas.set(0);
-    this.efectivoRecibido.set('');
+    // Si el cliente avisó con cuánto paga (delivery), ya va escrito para calcular el vuelto.
+    this.efectivoRecibido.set(this.parte() ? '' : (this.pedido()?.entrega?.pagaCon?.toFixed(2) ?? ''));
     this.errorCobro.set('');
     this.modoPropina.set('NINGUNA');
     this.porcentajePropina.set(0);
@@ -971,7 +1015,30 @@ export class PedidoMesa implements OnInit {
       this.actualizar();
       this.aviso.set(`Se cobró la parte (ticket ${ticketNumero(t.ticket)}). El resto sigue en la cuenta.`);
     } else {
-      void this.router.navigateByUrl('/mesas');
+      void this.router.navigateByUrl(this.volverA);
+    }
+  }
+
+  // ------------------------------------------------- para llevar y delivery
+
+  protected editarEntrega(): void {
+    const p = this.pedido();
+    if (p) {
+      this.limpiarMensajes();
+      this.ventanaEntrega().abrirEditar(p);
+    }
+  }
+
+  protected alGuardarEntrega(pedido: Pedido): void {
+    this.pedido.set(pedido);
+    this.aviso.set('Se guardaron los datos de entrega.');
+  }
+
+  /** La nota que viaja con el pedido (sobre todo con el repartidor), aunque todavía no se haya cobrado. */
+  protected imprimirNota(): void {
+    const p = this.pedido();
+    if (p) {
+      imprimirNotaEntrega(p, this.auth.sesion()?.restaurante ?? '');
     }
   }
 
@@ -1150,7 +1217,7 @@ export class PedidoMesa implements OnInit {
         }
         this.ocupado.set(true);
         this.api.anular(actual.id).subscribe({
-          next: () => void this.router.navigateByUrl('/mesas'),
+          next: () => void this.router.navigateByUrl(this.volverA),
           error: (e: HttpErrorResponse) => this.fallo(e),
         });
       },

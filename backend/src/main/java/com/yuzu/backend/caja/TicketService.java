@@ -22,6 +22,7 @@ import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoItem;
 import com.yuzu.backend.pedido.PedidoItemRepository;
 import com.yuzu.backend.pedido.PedidoRepository;
+import com.yuzu.backend.pedido.ReglasEntrega;
 
 /**
  * Arma el ticket de una venta cobrada, para imprimirlo al cobrar o volver a imprimirlo después. Solo lectura.
@@ -70,9 +71,9 @@ public class TicketService {
                     CalculosPedido.importe(item), item.getNota(), CalculosPedido.descuentoItem(item)));
         }
         // Una cuenta cobrada ya no cambia, así que los descuentos se calculan igual que al cobrar. Lo descontado y
-        // el total salen de lo guardado al cobrar; el subtotal es lo cobrado más lo descontado.
+        // el total salen de lo guardado al cobrar; el subtotal es lo cobrado más lo descontado, sin el envío.
         BigDecimal descuentos = pedido.getDescuentoTotal();
-        BigDecimal subtotal = pedido.getTotalCobrado().add(descuentos);
+        BigDecimal subtotal = pedido.getTotalCobrado().add(descuentos).subtract(pedido.getCostoEnvio());
 
         List<PagoDto> pagosDeLaVenta = pagos.findByRestauranteIdAndPedidoIdIn(restauranteId, List.of(pedido.getId()))
                 .stream()
@@ -85,14 +86,14 @@ public class TicketService {
                         .map(Cliente::getNombre)
                         .orElse(null);
 
-        String mesa = mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId)
-                .map(Mesa::getNombre)
-                .orElse("—");
+        String mesa = ReglasEntrega.etiqueta(pedido, pedido.getMesaId() == null ? null
+                : mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId).map(Mesa::getNombre).orElse(null));
 
         return new TicketVentaDto(
                 negocio.datos(restauranteId), pedido.getNumeroTicket(), mesa, pedido.getMozo(), pedido.getCobradoPor(),
                 Tiempo.iso(pedido.getCerradoEn()), lineas, subtotal, descuentos, pedido.getTotalCobrado(),
                 pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo(), cliente, pedido.getPuntosGanados(),
-                pedido.getPuntosCanjeados(), pedido.getDescuentoPuntos());
+                pedido.getPuntosCanjeados(), pedido.getDescuentoPuntos(), pedido.getTipo(), pedido.getCostoEnvio(),
+                pedido.getContactoNombre(), pedido.getContactoTelefono(), pedido.getDireccion(), pedido.getReferencia());
     }
 }

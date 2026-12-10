@@ -1,5 +1,6 @@
 package com.yuzu.backend.pedido;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +37,20 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     /** Último número de ticket usado por el restaurante (0 si todavía no hay ninguno). */
     @Query("select coalesce(max(p.numeroTicket), 0) from Pedido p where p.restauranteId = :restauranteId")
     int ultimoTicket(@Param("restauranteId") Long restauranteId);
+
+    /**
+     * El tablero de pedidos para llevar y delivery: los que faltan entregar (cobrados o no, de cualquier día) y los
+     * entregados desde esa hora (UTC). Los anulados no salen. Del más antiguo al más nuevo.
+     */
+    @Query("""
+            select p from Pedido p
+            where p.restauranteId = :restauranteId
+              and p.tipo <> 'MESA'
+              and p.estado in ('ABIERTO', 'PAGADO')
+              and (p.etapa <> 'ENTREGADO' or p.entregadoEn >= :desde)
+            order by p.abiertoEn asc
+            """)
+    List<Pedido> sinMesaDelTablero(@Param("restauranteId") Long restauranteId, @Param("desde") LocalDateTime desde);
 
     /**
      * La cuenta, bloqueada hasta que termine la operación. Se usa para cobrar y para modificar la cuenta,

@@ -27,6 +27,7 @@ import com.yuzu.backend.pedido.PedidoItem;
 import com.yuzu.backend.pedido.PedidoItemRepository;
 import com.yuzu.backend.pedido.PedidoRepository;
 import com.yuzu.backend.pedido.PedidosService;
+import com.yuzu.backend.pedido.ReglasEntrega;
 import com.yuzu.backend.usuario.UsuarioRepository;
 
 /**
@@ -113,6 +114,10 @@ public class CobroService {
         Turno turno = cajaAbierta(restauranteId);
         Pedido cuenta = cuentaAbierta(pedidoId, restauranteId);
 
+        if (cuenta.esSinMesa()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Los pedidos para llevar y delivery se cobran completos");
+        }
         List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, cuenta.getId());
         ReglasDivision.exigirDescuentoDeCuentaDivisible(cuenta.getDescuentoTipo(), cuenta.getDescuentoValor());
         Map<Long, Integer> elegidas = ReglasDivision.validar(lista, request.items().stream()
@@ -183,9 +188,12 @@ public class CobroService {
             return totales.total().subtract(descuento);
         }
 
-        /** Los puntos que gana con lo que paga (sin propina y sin lo pagado con puntos). */
-        int ganados(BigDecimal pagado) {
-            return cliente == null || !programa.activo() ? 0 : CalculosPuntos.ganados(pagado, programa.solesPorPunto());
+        /** Los puntos que gana con lo que paga (sin propina, sin envío y sin lo pagado con puntos). */
+        int ganados(BigDecimal pagado, BigDecimal envio) {
+            if (cliente == null || !programa.activo()) {
+                return 0;
+            }
+            return CalculosPuntos.ganados(pagado.subtract(envio).max(BigDecimal.ZERO), programa.solesPorPunto());
         }
     }
 
@@ -243,7 +251,7 @@ public class CobroService {
         var ahora = Tiempo.ahora();
         BigDecimal aPagar = deLaVenta.aPagar(totales);
         Cliente cliente = deLaVenta.cliente();
-        int ganados = deLaVenta.ganados(aPagar);
+        int ganados = deLaVenta.ganados(aPagar, totales.envio());
 
         pedido.setEstado(Pedido.PAGADO);
         pedido.setCerradoEn(ahora);
@@ -258,6 +266,11 @@ public class CobroService {
         pedido.setDescuentoPuntos(deLaVenta.descuento());
         pedido.setPuntosGanados(ganados);
         pedido.setCobradoPor(Operador.nombre(usuarios, restauranteId));
+        // Para llevar o delivery que ya estaba listo o en camino: se paga al recibirlo, así que queda entregado.
+        if (pedido.esSinMesa() && ReglasEntrega.seEntregaAlCobrar(pedido.getEtapa())) {
+            pedido.setEtapa(Pedido.ENTREGADO);
+            pedido.setEntregadoEn(ahora);
+        }
         pedidos.save(pedido);
 
         if (cliente != null) {

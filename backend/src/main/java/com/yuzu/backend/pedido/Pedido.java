@@ -25,6 +25,17 @@ public class Pedido {
     /** Se juntó con la cuenta de otra mesa: sus platos pasaron a esa cuenta. No es venta ni anulación. */
     public static final String UNIDA = "UNIDA";
 
+    // Tipos de pedido: en una mesa, para llevar o delivery.
+    public static final String MESA = "MESA";
+    public static final String PARA_LLEVAR = "PARA_LLEVAR";
+    public static final String DELIVERY = "DELIVERY";
+
+    // Etapas de un pedido para llevar o delivery (los de mesa no tienen etapa).
+    public static final String EN_PREPARACION = "EN_PREPARACION";
+    public static final String LISTO = "LISTO";
+    public static final String EN_CAMINO = "EN_CAMINO";
+    public static final String ENTREGADO = "ENTREGADO";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,8 +43,13 @@ public class Pedido {
     @Column(name = "restaurante_id", nullable = false)
     private Long restauranteId;
 
-    @Column(name = "mesa_id", nullable = false)
+    /** La mesa (principal) de la cuenta. Los pedidos para llevar y delivery no tienen mesa. */
+    @Column(name = "mesa_id")
     private Long mesaId;
+
+    /** MESA, PARA_LLEVAR o DELIVERY. */
+    @Column(nullable = false, length = 15)
+    private String tipo = MESA;
 
     /** ABIERTO, PAGADO, ANULADO o UNIDA. Solo la cuenta ABIERTA ocupa la mesa. */
     @Column(nullable = false, length = 20)
@@ -122,4 +138,55 @@ public class Pedido {
     /** Lo que descontaron esos puntos (también está sumado en descuentoTotal). */
     @Column(name = "descuento_puntos", nullable = false, precision = 10, scale = 2)
     private BigDecimal descuentoPuntos = BigDecimal.ZERO;
+
+    // Para llevar y delivery.
+
+    /** El número para llamar el pedido; empieza en 1 cada día. */
+    @Column(name = "numero_orden")
+    private Integer numeroOrden;
+
+    /** EN_PREPARACION, LISTO, EN_CAMINO (solo delivery) o ENTREGADO; null en los de mesa. */
+    @Column(length = 20)
+    private String etapa;
+
+    @Column(name = "contacto_nombre", length = 120)
+    private String contactoNombre;
+
+    @Column(name = "contacto_telefono", length = 15)
+    private String contactoTelefono;
+
+    @Column(length = 200)
+    private String direccion;
+
+    @Column(length = 200)
+    private String referencia;
+
+    /** Lo que cobra el delivery por el envío. Suma al total de la cuenta. */
+    @Column(name = "costo_envio", nullable = false, precision = 10, scale = 2)
+    private BigDecimal costoEnvio = BigDecimal.ZERO;
+
+    /** Si paga en efectivo al recibir: con cuánto paga, para llevar el vuelto. */
+    @Column(name = "paga_con", precision = 10, scale = 2)
+    private BigDecimal pagaCon;
+
+    @Column(length = 120)
+    private String repartidor;
+
+    /** Por ejemplo "Recoge a las 8 pm" o "Tocar el timbre 2 veces". */
+    @Column(name = "nota_entrega", length = 200)
+    private String notaEntrega;
+
+    @Column(name = "listo_en")
+    private LocalDateTime listoEn;
+
+    @Column(name = "en_camino_en")
+    private LocalDateTime enCaminoEn;
+
+    @Column(name = "entregado_en")
+    private LocalDateTime entregadoEn;
+
+    /** Es para llevar o delivery (no es de una mesa). */
+    public boolean esSinMesa() {
+        return !MESA.equals(tipo);
+    }
 }

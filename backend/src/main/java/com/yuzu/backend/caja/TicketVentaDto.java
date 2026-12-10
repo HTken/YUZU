@@ -11,7 +11,8 @@ import com.yuzu.backend.negocio.NegocioDto;
  * subtotal = la suma de los importes de las líneas (sin descuentos); descuentos = todo lo descontado (platos +
  * cuenta + canje de puntos); total = lo cobrado. La propina va aparte del total, con su método (null si no hubo).
  * cliente: el nombre del cliente frecuente (o null), con los puntos que ganó y canjeó, y lo que descontaron esos
- * puntos (ya incluido en descuentos).
+ * puntos (ya incluido en descuentos). tipo: MESA, PARA_LLEVAR o DELIVERY (en mesa va la etiqueta: "Delivery N.° 12");
+ * costoEnvio va dentro del total; contacto, teléfono, dirección y referencia son los de entrega (null en mesa).
  */
 public record TicketVentaDto(
         NegocioDto negocio,
@@ -30,5 +31,11 @@ public record TicketVentaDto(
         String cliente,
         int puntosGanados,
         int puntosCanjeados,
-        BigDecimal descuentoPuntos) {
+        BigDecimal descuentoPuntos,
+        String tipo,
+        BigDecimal costoEnvio,
+        String contacto,
+        String telefono,
+        String direccion,
+        String referencia) {
 }

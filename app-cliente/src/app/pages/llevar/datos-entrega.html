@@ -1,0 +1,156 @@
+<dialog #dlg aria-labelledby="titulo-entrega">
+  <form (submit)="guardar($event)" novalidate>
+    <h2 id="titulo-entrega">
+      @if (editando()) {
+        Datos de entrega
+      } @else {
+        {{ esDelivery() ? 'Nuevo delivery' : 'Nuevo pedido para llevar' }}
+      }
+    </h2>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    @if (!editando()) {
+      <div class="cliente-entrega">
+        @if (cliente(); as c) {
+          <span>
+            Cliente frecuente: <strong>{{ c.nombre }}</strong> · {{ c.puntos }} puntos
+          </span>
+          <button type="button" class="enlace peligro" (click)="quitarCliente()">Quitar</button>
+        } @else {
+          <button type="button" class="enlace" (click)="elegirCliente()">+ Cliente frecuente (DNI)</button>
+        }
+      </div>
+    }
+
+    <div class="campos-entrega">
+      <div class="campo">
+        <label for="e-nombre">{{ esDelivery() ? 'A nombre de' : 'Nombre (para llamarlo)' }}</label>
+        <input
+          id="e-nombre"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          [value]="nombre()"
+          [attr.aria-invalid]="!!mostrarError('nombre')"
+          (input)="escribir('nombre', $any($event.target).value)"
+        />
+        @if (mostrarError('nombre')) {
+          <small class="aviso">{{ mostrarError('nombre') }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="e-telefono">Teléfono{{ esDelivery() ? '' : ' (opcional)' }}</label>
+        <input
+          id="e-telefono"
+          type="text"
+          inputmode="tel"
+          maxlength="20"
+          autocomplete="off"
+          [value]="telefono()"
+          [attr.aria-invalid]="!!mostrarError('telefono')"
+          (input)="escribir('telefono', $any($event.target).value)"
+        />
+        @if (mostrarError('telefono')) {
+          <small class="aviso">{{ mostrarError('telefono') }}</small>
+        }
+      </div>
+    </div>
+
+    @if (esDelivery()) {
+      <div class="campo">
+        <label for="e-direccion">Dirección</label>
+        <input
+          id="e-direccion"
+          type="text"
+          maxlength="200"
+          autocomplete="off"
+          [value]="direccion()"
+          [attr.aria-invalid]="!!mostrarError('direccion')"
+          (input)="escribir('direccion', $any($event.target).value)"
+        />
+        @if (mostrarError('direccion')) {
+          <small class="aviso">{{ mostrarError('direccion') }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="e-referencia">Referencia (opcional)</label>
+        <input
+          id="e-referencia"
+          type="text"
+          maxlength="200"
+          autocomplete="off"
+          placeholder="Ej.: frente al parque, puerta azul"
+          [value]="referencia()"
+          (input)="escribir('referencia', $any($event.target).value)"
+        />
+      </div>
+    }
+
+    <div class="campos-entrega">
+      @if (esDelivery()) {
+        <div class="campo">
+          <label for="e-envio">Costo de envío (S/)</label>
+          <input
+            id="e-envio"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            [disabled]="envioFijo()"
+            [value]="envio()"
+            [attr.aria-invalid]="!!mostrarError('envio')"
+            (input)="escribir('envio', $any($event.target).value)"
+          />
+          @if (mostrarError('envio')) {
+            <small class="aviso">{{ mostrarError('envio') }}</small>
+          } @else if (envioFijo()) {
+            <small class="ayuda">Ya se cobró: el envío no se cambia.</small>
+          }
+        </div>
+      }
+      <div class="campo">
+        <label for="e-paga">Paga con (S/, opcional)</label>
+        <input
+          id="e-paga"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="Ej.: 100"
+          [value]="pagaCon()"
+          [attr.aria-invalid]="!!mostrarError('pagaCon')"
+          (input)="escribir('pagaCon', $any($event.target).value)"
+        />
+        @if (mostrarError('pagaCon')) {
+          <small class="aviso">{{ mostrarError('pagaCon') }}</small>
+        } @else {
+          <small class="ayuda">Si paga en efectivo al recibir: así se sabe qué vuelto llevar.</small>
+        }
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="e-nota">Nota (opcional)</label>
+      <input
+        id="e-nota"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        [placeholder]="esDelivery() ? 'Ej.: tocar el timbre 2 veces' : 'Ej.: recoge a las 8 pm'"
+        [value]="nota()"
+        (input)="escribir('nota', $any($event.target).value)"
+      />
+    </div>
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        {{ ocupado() ? 'Guardando…' : editando() ? 'Guardar' : 'Crear y agregar productos' }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<app-elegir-cliente (elegido)="alElegirCliente($event)" />

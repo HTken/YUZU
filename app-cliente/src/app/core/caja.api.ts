@@ -111,6 +111,14 @@ export interface TicketVenta {
   puntosCanjeados: number;
   /** Lo que descontaron los puntos canjeados (ya incluido en descuentos). */
   descuentoPuntos: number;
+  /** MESA, PARA_LLEVAR o DELIVERY. En "mesa" va la etiqueta ("Delivery N.° 12"). */
+  tipo?: string;
+  /** El envío del delivery (va dentro del total). */
+  costoEnvio?: number;
+  contacto?: string | null;
+  telefono?: string | null;
+  direccion?: string | null;
+  referencia?: string | null;
 }
 
 export interface Movimiento {

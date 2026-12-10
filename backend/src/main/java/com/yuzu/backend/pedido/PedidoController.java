@@ -87,6 +87,29 @@ public class PedidoController {
         return servicio.anularItem(id, itemId);
     }
 
+    // Para llevar y delivery: mozo, cajero y administrador.
+
+    @GetMapping("/llevar")
+    public List<PedidoLlevarDto> sinMesa() {
+        return servicio.sinMesa();
+    }
+
+    @PostMapping("/llevar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PedidoDto crearSinMesa(@Valid @RequestBody EntregaRequest request) {
+        return servicio.crearSinMesa(request);
+    }
+
+    @PutMapping("/{id}/entrega")
+    public PedidoDto editarEntrega(@PathVariable Long id, @Valid @RequestBody EntregaRequest request) {
+        return servicio.editarEntrega(id, request);
+    }
+
+    @PostMapping("/{id}/etapa")
+    public PedidoLlevarDto cambiarEtapa(@PathVariable Long id, @Valid @RequestBody EtapaRequest request) {
+        return servicio.cambiarEtapa(id, request);
+    }
+
     // Mover la cuenta y juntar mesas: mozo, cajero y administrador.
 
     @PostMapping("/{id}/mover")

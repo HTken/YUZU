@@ -24,10 +24,11 @@ public final class CalculosPedido {
     }
 
     /**
-     * Las cuentas de un pedido. subtotal = lo pedido sin descuentos; total = lo que se cobra.
-     * descuentoItems + descuentoCuenta = todo lo descontado.
+     * Las cuentas de un pedido. subtotal = lo pedido sin descuentos; total = lo que se cobra (con el envío, si es
+     * delivery). descuentoItems + descuentoCuenta = todo lo descontado. El envío no tiene descuento.
      */
-    public record Totales(BigDecimal subtotal, BigDecimal descuentoItems, BigDecimal descuentoCuenta, BigDecimal total) {
+    public record Totales(BigDecimal subtotal, BigDecimal descuentoItems, BigDecimal descuentoCuenta, BigDecimal envio,
+                          BigDecimal total) {
 
         public BigDecimal descuentos() {
             return descuentoItems.add(descuentoCuenta);
@@ -72,8 +73,13 @@ public final class CalculosPedido {
         return dinero(base);
     }
 
-    /** Subtotal, descuentos y total de la cuenta. Lo anulado no suma. */
+    /** Subtotal, descuentos y total de la cuenta, sin envío. Lo anulado no suma. */
     public static Totales totales(List<PedidoItem> items, String tipoCuenta, BigDecimal valorCuenta) {
+        return totales(items, tipoCuenta, valorCuenta, BigDecimal.ZERO);
+    }
+
+    /** Subtotal, descuentos y total de la cuenta, más el envío (que no tiene descuento). Lo anulado no suma. */
+    public static Totales totales(List<PedidoItem> items, String tipoCuenta, BigDecimal valorCuenta, BigDecimal envio) {
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal descuentoItems = BigDecimal.ZERO;
         for (PedidoItem item : items) {
@@ -85,13 +91,14 @@ public final class CalculosPedido {
         }
         BigDecimal base = subtotal.subtract(descuentoItems);
         BigDecimal descuentoCuenta = descuento(base, tipoCuenta, valorCuenta);
-        return new Totales(dinero(subtotal), dinero(descuentoItems), descuentoCuenta,
-                dinero(base.subtract(descuentoCuenta)));
+        BigDecimal costoEnvio = envio == null || envio.signum() < 0 ? BigDecimal.ZERO : envio;
+        return new Totales(dinero(subtotal), dinero(descuentoItems), descuentoCuenta, dinero(costoEnvio),
+                dinero(base.subtract(descuentoCuenta).add(costoEnvio)));
     }
 
-    /** Los totales de un pedido con su propio descuento de cuenta. */
+    /** Los totales de un pedido con su propio descuento de cuenta y su envío. */
     public static Totales totales(Pedido pedido, List<PedidoItem> items) {
-        return totales(items, pedido.getDescuentoTipo(), pedido.getDescuentoValor());
+        return totales(items, pedido.getDescuentoTipo(), pedido.getDescuentoValor(), pedido.getCostoEnvio());
     }
 
     private static BigDecimal dinero(BigDecimal valor) {

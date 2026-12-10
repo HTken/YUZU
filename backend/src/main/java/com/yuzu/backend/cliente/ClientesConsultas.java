@@ -45,7 +45,8 @@ public class ClientesConsultas {
     public List<VisitaClienteFila> visitas(Long restauranteId, Long clienteId, int maximo) {
         return em.createQuery("""
                 select new com.yuzu.backend.cliente.VisitaClienteFila(
-                    p.id, p.numeroTicket, p.cerradoEn, m.nombre, p.totalCobrado, p.puntosGanados, p.puntosCanjeados)
+                    p.id, p.numeroTicket, p.cerradoEn, m.nombre, p.totalCobrado, p.puntosGanados, p.puntosCanjeados,
+                    p.tipo, p.numeroOrden)
                 from Pedido p
                 left join Mesa m on m.id = p.mesaId and m.restauranteId = p.restauranteId
                 where p.restauranteId = :restauranteId

@@ -85,3 +85,28 @@
     justify-content: flex-start;
   }
 }
+
+/* ---------- Para llevar y delivery ---------- */
+
+.entrega-direccion {
+  margin-top: 2px;
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.pantalla.solo-cuenta {
+  grid-template-columns: minmax(0, 560px);
+}
+
+.aviso-cobrado {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.aviso-cobrado a {
+  color: var(--hoja);
+  font-weight: 700;
+}

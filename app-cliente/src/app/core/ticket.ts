@@ -1,6 +1,7 @@
 import { TicketVenta, etiquetaMetodo } from './caja.api';
 import { AnchoTicket, Negocio } from './negocio.api';
-import { ticketNumero } from './formato';
+import { centavos, ticketNumero } from './formato';
+import { Pedido } from './pedidos.api';
 
 /** Lo que cambia entre el ticket que se imprime al cobrar y los demás. */
 export interface OpcionesTicket {
@@ -155,7 +156,13 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   if (fecha) {
     partes.push(`<div>Fecha: ${fecha}</div>`);
   }
-  partes.push(`<div class="dato">Mesa: ${escaparHtml(ticket.mesa)}</div>`);
+  if (!ticket.tipo || ticket.tipo === 'MESA') {
+    partes.push(`<div class="dato">Mesa: ${escaparHtml(ticket.mesa)}</div>`);
+  } else {
+    // Para llevar o delivery: la etiqueta ("Delivery N.° 12") y a quién se entrega.
+    partes.push(`<div class="dato fuerte">${escaparHtml(ticket.mesa)}</div>`);
+    partes.push(...datosEntrega(ticket.contacto, ticket.telefono, ticket.direccion, ticket.referencia));
+  }
   partes.push(`<div class="dato">Atendió: ${escaparHtml(ticket.mozo)}</div>`);
   partes.push(`<div class="dato">Cobró: ${escaparHtml(ticket.cobradoPor)}</div>`);
   if (ticket.cliente) {
@@ -167,8 +174,11 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   partes.push('<hr class="raya">');
 
   const descuentoPuntos = ticket.descuentoPuntos ?? 0;
-  if (ticket.descuentos > 0) {
+  const envio = ticket.costoEnvio ?? 0;
+  if (ticket.descuentos > 0 || envio > 0) {
     partes.push(`<div class="fila"><span>Subtotal</span><span>S/ ${monto(ticket.subtotal)}</span></div>`);
+  }
+  if (ticket.descuentos > 0) {
     const otros = ticket.descuentos - descuentoPuntos;
     if (otros > 0.004) {
       partes.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(otros)}</span></div>`);
@@ -178,6 +188,9 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
         `<div class="fila"><span>Canje de ${ticket.puntosCanjeados} puntos</span><span>-S/ ${monto(descuentoPuntos)}</span></div>`,
       );
     }
+  }
+  if (envio > 0) {
+    partes.push(`<div class="fila"><span>Envío</span><span>S/ ${monto(envio)}</span></div>`);
   }
   partes.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(ticket.total)}</span></div>`);
   for (const pago of ticket.pagos) {
@@ -207,6 +220,116 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
     `<title>Ticket ${numero}</title><style>${estilos(ancho)}</style></head>` +
     `<body>${partes.join('')}</body></html>`
   );
+}
+
+/** Las líneas de a quién se entrega: nombre, teléfono, dirección y referencia (las que haya). */
+function datosEntrega(
+  contacto: string | null | undefined,
+  telefono: string | null | undefined,
+  direccion: string | null | undefined,
+  referencia: string | null | undefined,
+): string[] {
+  const filas: string[] = [];
+  if (contacto) {
+    filas.push(`<div class="dato">Cliente: ${escaparHtml(contacto)}</div>`);
+  }
+  if (telefono) {
+    filas.push(`<div class="dato">Tel.: ${escaparHtml(telefono)}</div>`);
+  }
+  if (direccion) {
+    filas.push(`<div class="dato fuerte">${escaparHtml(direccion)}</div>`);
+  }
+  if (referencia) {
+    filas.push(`<div class="dato">Ref.: ${escaparHtml(referencia)}</div>`);
+  }
+  return filas;
+}
+
+/**
+ * La nota de entrega de un pedido para llevar o delivery, para que viaje con el pedido (sobre todo con el
+ * repartidor): a quién, dónde, qué lleva, cuánto es y, si paga en efectivo al recibir, el vuelto que debe llevar.
+ * Se arma con lo que hay en pantalla, así que sirve también para un pedido que todavía no se cobró. No es un ticket
+ * de venta (no tiene número de ticket).
+ */
+export function construirNotaEntregaHtml(pedido: Pedido, restaurante: string, ancho: AnchoTicket = 80): string {
+  const entrega = pedido.entrega;
+  const partes: string[] = [];
+  partes.push('<div class="prueba">NOTA DE ENTREGA</div>');
+  partes.push(`<div class="centro"><div class="nombre">${escaparHtml(restaurante)}</div></div>`);
+  partes.push('<hr class="raya">');
+  partes.push(`<div class="fuerte">${escaparHtml(pedido.etiqueta)}</div>`);
+  const fecha = fechaTicket(new Date().toISOString());
+  if (fecha) {
+    partes.push(`<div>Fecha: ${fecha}</div>`);
+  }
+  if (entrega) {
+    partes.push(...datosEntrega(entrega.contactoNombre, entrega.contactoTelefono, entrega.direccion, entrega.referencia));
+    if (entrega.nota) {
+      partes.push(`<div class="dato">Nota: ${escaparHtml(entrega.nota)}</div>`);
+    }
+    if (entrega.repartidor) {
+      partes.push(`<div class="dato">Lleva: ${escaparHtml(entrega.repartidor)}</div>`);
+    }
+  }
+  partes.push('<hr class="raya">');
+
+  const filas = pedido.items
+    .filter((i) => i.estado !== 'ANULADO')
+    .map((i) => {
+      const detalle: string[] = [];
+      if (i.nota) {
+        detalle.push(escaparHtml(i.nota));
+      }
+      if (i.descuento > 0) {
+        detalle.push(`Desc. -${monto(i.descuento)}`);
+      }
+      const extra = detalle.length > 0 ? `<div class="detalle">${detalle.join(' · ')}</div>` : '';
+      return (
+        `<tr><td class="cant">${i.cantidad}</td><td class="plato">${escaparHtml(i.nombre)}${extra}</td>` +
+        `<td class="imp">${monto(i.subtotal)}</td></tr>`
+      );
+    });
+  partes.push(
+    `<table><thead><tr><th class="cant">Cant.</th><th>Descripción</th><th class="imp">Importe</th></tr></thead>` +
+      `<tbody>${filas.join('')}</tbody></table>`,
+  );
+  partes.push('<hr class="raya">');
+
+  const envio = entrega?.costoEnvio ?? 0;
+  const descuentos = (centavos(pedido.descuentoItems) + centavos(pedido.descuentoCuenta)) / 100;
+  partes.push(`<div class="fila"><span>Subtotal</span><span>S/ ${monto(pedido.subtotal)}</span></div>`);
+  if (descuentos > 0) {
+    partes.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(descuentos)}</span></div>`);
+  }
+  if (envio > 0) {
+    partes.push(`<div class="fila"><span>Envío</span><span>S/ ${monto(envio)}</span></div>`);
+  }
+  partes.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(pedido.total)}</span></div>`);
+  if (pedido.estado === 'PAGADO') {
+    partes.push('<div class="fila fuerte"><span>PAGADO</span><span></span></div>');
+  } else {
+    partes.push('<div class="fila fuerte"><span>POR COBRAR</span><span></span></div>');
+    const pagaCon = entrega?.pagaCon ?? null;
+    if (pagaCon !== null && centavos(pagaCon) >= centavos(pedido.total)) {
+      partes.push(`<div class="fila"><span>Paga con</span><span>S/ ${monto(pagaCon)}</span></div>`);
+      partes.push(
+        `<div class="fila fuerte"><span>Llevar vuelto</span><span>S/ ${monto((centavos(pagaCon) - centavos(pedido.total)) / 100)}</span></div>`,
+      );
+    }
+  }
+  partes.push('<hr class="raya">');
+  partes.push('<div class="aviso">Nota interna del local · no es comprobante de pago</div>');
+
+  return (
+    `<!doctype html><html lang="es"><head><meta charset="utf-8">` +
+    `<title>${escaparHtml(pedido.etiqueta)}</title><style>${estilos(ancho)}</style></head>` +
+    `<body>${partes.join('')}</body></html>`
+  );
+}
+
+/** Abre el cuadro de impresión con la nota de entrega del pedido. */
+export function imprimirNotaEntrega(pedido: Pedido, restaurante: string): void {
+  imprimirHtml(construirNotaEntregaHtml(pedido, restaurante, 80), 80);
 }
 
 /** Un ticket de ejemplo con los datos del negocio tal como están escritos (aunque todavía no se hayan guardado). */
@@ -242,7 +365,11 @@ export function ticketDePrueba(negocio: Negocio): TicketVenta {
  * papel y al largo justo del ticket, para que la impresora de rollo no deje papel en blanco.
  */
 export function imprimirTicket(ticket: TicketVenta, opciones: OpcionesTicket = {}): void {
-  const ancho = anchoPapel(ticket.negocio);
+  imprimirHtml(construirTicketHtml(ticket, opciones), anchoPapel(ticket.negocio));
+}
+
+/** Imprime un documento HTML desde un marco fuera de la pantalla, ajustando la hoja al papel de rollo. */
+function imprimirHtml(html: string, ancho: AnchoTicket): void {
   const marco = document.createElement('iframe');
   marco.setAttribute('aria-hidden', 'true');
   marco.setAttribute('tabindex', '-1');
@@ -274,6 +401,6 @@ export function imprimirTicket(ticket: TicketVenta, opciones: OpcionesTicket = {
     ventana.print();
   };
 
-  marco.srcdoc = construirTicketHtml(ticket, opciones);
+  marco.srcdoc = html;
   document.body.appendChild(marco);
 }
