@@ -16,6 +16,7 @@ import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.inventario.ConsumoProducto;
 import com.yuzu.backend.inventario.ConsumoService;
+import com.yuzu.backend.pedido.CalculosPedido;
 import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoItem;
 import com.yuzu.backend.pedido.PedidoItemRepository;
@@ -75,11 +76,21 @@ public class CobroService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Hay productos sin enviar a cocina. Envíalos o quítalos antes de cobrar.");
         }
-        BigDecimal total = PedidosService.total(lista);
-        if (total.signum() <= 0) {
+        // Con los descuentos ya aplicados. Una cuenta puede quedar en 0 si se le dio el 100 % (una cortesía), pero
+        // tiene que tener algo pedido.
+        CalculosPedido.Totales totales = CalculosPedido.totales(pedido, lista);
+        BigDecimal total = totales.total();
+        if (totales.subtotal().signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La cuenta no tiene nada que cobrar. Si no se va a cobrar, anúlala.");
         }
+        if (total.signum() > 0 && request.pagos().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Indica cómo se paga la cuenta");
+        }
+
+        // La propina va aparte: no puede pasar del consumo de la mesa y necesita su método de pago.
+        ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
+                totales.subtotal());
 
         // 3) Los pagos deben sumar exactamente el total.
         Map<String, BigDecimal> porMetodo = new LinkedHashMap<>();
@@ -96,7 +107,7 @@ public class CobroService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Los pagos suman S/ " + suma.setScale(2).toPlainString() + " y la cuenta es de S/ "
                             + total.setScale(2).toPlainString()
-                            + ". Si alguien agregó o anuló productos, vuelve a abrir la cuenta.");
+                            + ". Si alguien agregó o anuló productos o cambió un descuento, vuelve a abrir la cuenta.");
         }
 
         // 4) Se cobra.
@@ -108,6 +119,9 @@ public class CobroService {
         pedido.setTurnoId(turno.getId());
         pedido.setNumeroTicket(ticket);
         pedido.setTotalCobrado(total);
+        pedido.setDescuentoTotal(totales.descuentos());
+        pedido.setPropina(propina.monto());
+        pedido.setPropinaMetodo(propina.metodo());
         pedido.setCobradoPor(Operador.nombre(usuarios, restauranteId));
         pedidos.save(pedido);
 
@@ -132,6 +146,6 @@ public class CobroService {
                 .toList();
         consumo.descontarVenta(restauranteId, pedido.getId(), ticket, pedido.getCobradoPor(), vendidos);
 
-        return new CobroDto(pedido.getId(), ticket, total, Tiempo.iso(ahora));
+        return new CobroDto(pedido.getId(), ticket, total, propina.monto(), Tiempo.iso(ahora));
     }
 }

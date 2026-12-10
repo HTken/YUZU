@@ -15,6 +15,7 @@ import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.mesa.Mesa;
 import com.yuzu.backend.mesa.MesaRepository;
 import com.yuzu.backend.negocio.NegocioService;
+import com.yuzu.backend.pedido.CalculosPedido;
 import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoItem;
 import com.yuzu.backend.pedido.PedidoItemRepository;
@@ -54,15 +55,19 @@ public class TicketService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada"));
         ReglasTicket.exigirCobrada(pedido.getEstado());
 
+        List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
         List<LineaTicketDto> lineas = new ArrayList<>();
-        for (PedidoItem item : items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId())) {
+        for (PedidoItem item : lista) {
             if (PedidoItem.ANULADO.equals(item.getEstado())) {
                 continue;
             }
-            BigDecimal importe = item.getPrecioUnitario().multiply(BigDecimal.valueOf(item.getCantidad()));
-            lineas.add(new LineaTicketDto(item.getNombre(), item.getCantidad(), item.getPrecioUnitario(), importe,
-                    item.getNota()));
+            lineas.add(new LineaTicketDto(item.getNombre(), item.getCantidad(), item.getPrecioUnitario(),
+                    CalculosPedido.importe(item), item.getNota(), CalculosPedido.descuentoItem(item)));
         }
+        // Una cuenta cobrada ya no cambia, así que los descuentos se calculan igual que al cobrar. Lo descontado y
+        // el total salen de lo guardado al cobrar; el subtotal es lo cobrado más lo descontado.
+        BigDecimal descuentos = pedido.getDescuentoTotal();
+        BigDecimal subtotal = pedido.getTotalCobrado().add(descuentos);
 
         List<PagoDto> pagosDeLaVenta = pagos.findByRestauranteIdAndPedidoIdIn(restauranteId, List.of(pedido.getId()))
                 .stream()
@@ -76,6 +81,7 @@ public class TicketService {
 
         return new TicketVentaDto(
                 negocio.datos(restauranteId), pedido.getNumeroTicket(), mesa, pedido.getMozo(), pedido.getCobradoPor(),
-                Tiempo.iso(pedido.getCerradoEn()), lineas, pedido.getTotalCobrado(), pagosDeLaVenta);
+                Tiempo.iso(pedido.getCerradoEn()), lineas, subtotal, descuentos, pedido.getTotalCobrado(),
+                pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo());
     }
 }

@@ -117,6 +117,9 @@ function lineas(ticket: TicketVenta): string {
     if (l.nota) {
       detalle.push(escaparHtml(l.nota));
     }
+    if (l.descuento > 0) {
+      detalle.push(`Desc. -${monto(l.descuento)}`);
+    }
     const extra = detalle.length > 0 ? `<div class="detalle">${detalle.join(' · ')}</div>` : '';
     return (
       `<tr><td class="cant">${l.cantidad}</td>` +
@@ -160,9 +163,18 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   partes.push(lineas(ticket));
   partes.push('<hr class="raya">');
 
+  if (ticket.descuentos > 0) {
+    partes.push(`<div class="fila"><span>Subtotal</span><span>S/ ${monto(ticket.subtotal)}</span></div>`);
+    partes.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(ticket.descuentos)}</span></div>`);
+  }
   partes.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(ticket.total)}</span></div>`);
   for (const pago of ticket.pagos) {
     partes.push(`<div class="fila"><span>${escaparHtml(etiquetaMetodo(pago.metodo))}</span><span>S/ ${monto(pago.monto)}</span></div>`);
+  }
+  if (ticket.propina > 0) {
+    // La propina va aparte del total: no es parte de lo consumido.
+    const metodo = ticket.propinaMetodo ? ` (${escaparHtml(etiquetaMetodo(ticket.propinaMetodo))})` : '';
+    partes.push(`<div class="fila"><span>Propina${metodo}</span><span>S/ ${monto(ticket.propina)}</span></div>`);
   }
   if (opciones.vuelto != null && opciones.vuelto > 0) {
     partes.push(`<div class="fila fuerte"><span>Vuelto</span><span>S/ ${monto(opciones.vuelto)}</span></div>`);
@@ -192,12 +204,16 @@ export function ticketDePrueba(negocio: Negocio): TicketVenta {
     cobradoPor: 'Nombre del cajero',
     cobradoEn: new Date().toISOString(),
     lineas: [
-      { nombre: 'Lomo saltado', cantidad: 1, precioUnitario: 32, importe: 32, nota: 'Sin cebolla' },
-      { nombre: 'Chicha morada (jarra)', cantidad: 1, precioUnitario: 12, importe: 12, nota: null },
-      { nombre: 'Inca Kola 500 ml', cantidad: 2, precioUnitario: 5, importe: 10, nota: null },
+      { nombre: 'Lomo saltado', cantidad: 1, precioUnitario: 32, importe: 32, nota: 'Sin cebolla', descuento: 0 },
+      { nombre: 'Chicha morada (jarra)', cantidad: 1, precioUnitario: 12, importe: 12, nota: null, descuento: 0 },
+      { nombre: 'Inca Kola 500 ml', cantidad: 2, precioUnitario: 5, importe: 10, nota: null, descuento: 0 },
     ],
+    subtotal: 54,
+    descuentos: 0,
     total: 54,
     pagos: [{ metodo: 'EFECTIVO', monto: 54 }],
+    propina: 0,
+    propinaMetodo: null,
   };
 }
 

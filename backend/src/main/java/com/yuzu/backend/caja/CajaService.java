@@ -141,6 +141,7 @@ public class CajaService {
         turno.setCerradaEn(Tiempo.ahora());
         turno.setTotalVentas(resumen.totalVentas());
         turno.setNumVentas(resumen.ventas());
+        turno.setTotalPropinas(resumen.propinas());
         turno.setEfectivoEsperado(resumen.efectivoEsperado());
         turno.setEfectivoContado(contado);
         turno.setDiferencia(contado.subtract(resumen.efectivoEsperado()));
@@ -176,7 +177,10 @@ public class CajaService {
         }
 
         Map<String, BigDecimal> porMetodo = new HashMap<>();
+        Map<String, BigDecimal> propinasPorMetodo = new HashMap<>();
         BigDecimal totalVentas = BigDecimal.ZERO;
+        BigDecimal descuentos = BigDecimal.ZERO;
+        BigDecimal propinas = BigDecimal.ZERO;
         List<VentaDto> detalle = new ArrayList<>();
         for (Pedido venta : ventas) {
             List<PagoDto> pagosDeLaVenta = pagosPorPedido.getOrDefault(venta.getId(), List.of()).stream()
@@ -186,11 +190,17 @@ public class CajaService {
                 porMetodo.merge(pago.metodo(), pago.monto(), BigDecimal::add);
             }
             totalVentas = totalVentas.add(venta.getTotalCobrado());
+            descuentos = descuentos.add(venta.getDescuentoTotal());
+            if (venta.getPropina().signum() > 0 && venta.getPropinaMetodo() != null) {
+                propinas = propinas.add(venta.getPropina());
+                propinasPorMetodo.merge(venta.getPropinaMetodo(), venta.getPropina(), BigDecimal::add);
+            }
             detalle.add(new VentaDto(
                     venta.getId(), venta.getNumeroTicket(),
                     nombresDeMesa.getOrDefault(venta.getMesaId(), "—"),
                     venta.getMozo(), venta.getCobradoPor(), Tiempo.iso(venta.getCerradoEn()),
-                    venta.getTotalCobrado(), pagosDeLaVenta));
+                    venta.getTotalCobrado(), pagosDeLaVenta, venta.getDescuentoTotal(),
+                    venta.getPropina(), venta.getPropinaMetodo()));
         }
 
         List<VentaAnuladaDto> detalleAnuladas = new ArrayList<>();
@@ -206,20 +216,26 @@ public class CajaService {
         List<TotalMetodoDto> totalesPorMetodo = METODOS.stream()
                 .map(m -> new TotalMetodoDto(m, porMetodo.getOrDefault(m, BigDecimal.ZERO)))
                 .toList();
+        List<TotalMetodoDto> totalesPropinas = METODOS.stream()
+                .map(m -> new TotalMetodoDto(m, propinasPorMetodo.getOrDefault(m, BigDecimal.ZERO)))
+                .toList();
 
         List<Movimiento> lista = movimientos.findByRestauranteIdAndTurnoIdOrderByIdDesc(restauranteId, turno.getId());
         BigDecimal ingresos = sumar(lista, Movimiento.INGRESO);
         BigDecimal egresos = sumar(lista, Movimiento.EGRESO);
 
+        // Las propinas en efectivo también están en el cajón.
         BigDecimal efectivoEsperado = turno.getMontoInicial()
                 .add(porMetodo.getOrDefault(PagoPedido.EFECTIVO, BigDecimal.ZERO))
+                .add(propinasPorMetodo.getOrDefault(PagoPedido.EFECTIVO, BigDecimal.ZERO))
                 .add(ingresos)
                 .subtract(egresos);
 
         int cuentasAbiertas = (int) pedidos.countByRestauranteIdAndEstado(restauranteId, Pedido.ABIERTO);
 
         return new ResumenTurnoDto(
-                TurnoDto.desde(turno), ventas.size(), totalVentas, totalesPorMetodo, ingresos, egresos,
+                TurnoDto.desde(turno), ventas.size(), totalVentas, totalesPorMetodo, descuentos, propinas,
+                totalesPropinas, ingresos, egresos,
                 efectivoEsperado, cuentasAbiertas, detalle, detalleAnuladas,
                 lista.stream().map(MovimientoDto::desde).toList());
     }

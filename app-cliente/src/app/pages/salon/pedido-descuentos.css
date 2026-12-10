@@ -1,0 +1,147 @@
+/* Descuentos y propinas en la cuenta de la mesa (va aparte de pedido.css). */
+
+/* ---------- En la cuenta ---------- */
+
+.linea-descuento {
+  display: block;
+  margin-top: 2px;
+  color: var(--hoja);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.desglose {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--borde);
+  font-size: 0.95rem;
+}
+
+.desglose div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.desglose dt {
+  color: var(--texto-suave);
+}
+
+.desglose dt small {
+  display: block;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.desglose dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.descuento-cuenta {
+  margin-bottom: 10px;
+}
+
+/* ---------- Ventana de cobro ---------- */
+
+.cobro-desglose {
+  margin: 0 0 10px;
+  padding: 0;
+  border-top: 0;
+}
+
+.propina {
+  margin: 4px 0 16px;
+  padding: 12px 14px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+}
+
+.propina legend {
+  padding: 0 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.chips-propina,
+.chips-descuento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chips-propina .chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.propina-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.propina-resumen {
+  margin: 10px 0 0;
+  color: var(--hoja);
+}
+
+.propina-resumen strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.propina-cobrada {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+/* ---------- Ventana de descuento ---------- */
+
+.descuento-base {
+  margin: -8px 0 14px;
+}
+
+.chip.chico {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+}
+
+.chips-descuento.motivos {
+  margin: 8px 0 0;
+}
+
+.vista-descuento {
+  display: block;
+  margin-top: 6px;
+  color: var(--hoja);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.botones-descuento {
+  flex-wrap: wrap;
+}
+
+.quitar-descuento {
+  margin-right: auto;
+  color: var(--error);
+}
+
+@media (max-width: 480px) {
+  .botones-descuento .quitar-descuento {
+    width: 100%;
+    margin-right: 0;
+  }
+}

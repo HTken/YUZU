@@ -10,7 +10,8 @@
       <div class="devolver" aria-live="polite">
         @if (efectivo() > 0) {
           <p>
-            <strong>Del cajón sale {{ soles(efectivo()) }}</strong> en efectivo: devuélvelo al cliente.
+            <strong>Del cajón sale {{ soles(efectivo()) }}</strong> en
+            efectivo{{ incluyePropinaEfectivo() ? ' (con la propina)' : '' }}: devuélvelo al cliente.
           </p>
         }
         @if (otrosPagos().length > 0) {
@@ -20,6 +21,12 @@
               {{ etiquetaMetodo(p.metodo) }} {{ soles(p.monto) }}{{ ultimo ? '' : ', ' }}
             }
             hay que devolverlo por ese mismo medio: el sistema no lo hace.
+          </p>
+        }
+        @if (propinaOtroMedio(); as pv) {
+          <p>
+            La propina de {{ soles(pv.propina) }} ({{ etiquetaMetodo(pv.propinaMetodo ?? '') }}) también se devuelve
+            por ese medio.
           </p>
         }
       </div>

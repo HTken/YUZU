@@ -67,6 +67,18 @@ final class ReglasAnulacion {
     }
 
     /**
+     * Todo el efectivo de la venta: lo pagado en efectivo más la propina si se dejó en efectivo. Al anular la venta
+     * la propina también se devuelve, así que todo eso sale del cajón.
+     */
+    static BigDecimal efectivoDeLaVenta(List<PagoPedido> pagos, BigDecimal propina, String metodoPropina) {
+        BigDecimal efectivo = efectivoDeLaVenta(pagos);
+        if (propina != null && PagoPedido.EFECTIVO.equals(metodoPropina)) {
+            efectivo = efectivo.add(propina);
+        }
+        return efectivo;
+    }
+
+    /**
      * El efectivo que se devuelve sale del cajón, así que tiene que estar ahí (igual que en un egreso).
      * "esperado" es lo que debe haber ahora, incluyendo esa venta.
      */

@@ -48,7 +48,7 @@
       <div class="tarjeta destacada">
         <span class="tarjeta-titulo">Efectivo que debe haber</span>
         <strong class="tarjeta-valor">{{ soles(r.efectivoEsperado) }}</strong>
-        <small>Inicial + ventas en efectivo + ingresos − egresos</small>
+        <small>Inicial + ventas y propinas en efectivo + ingresos − egresos</small>
       </div>
       <div class="tarjeta">
         <span class="tarjeta-titulo">Ventas del turno</span>
@@ -58,7 +58,15 @@
           @if (r.ventasAnuladas.length > 0) {
             · {{ r.ventasAnuladas.length }} {{ r.ventasAnuladas.length === 1 ? 'anulada' : 'anuladas' }}
           }
+          @if (r.descuentos > 0) {
+            · {{ soles(r.descuentos) }} en descuentos
+          }
         </small>
+      </div>
+      <div class="tarjeta">
+        <span class="tarjeta-titulo">Propinas</span>
+        <strong class="tarjeta-valor">{{ soles(r.propinas) }}</strong>
+        <small>Aparte de las ventas</small>
       </div>
       <div class="tarjeta">
         <span class="tarjeta-titulo">Ingresos</span>
@@ -83,6 +91,21 @@
         }
       </ul>
     </section>
+
+    @if (r.propinas > 0) {
+      <section class="bloque" aria-labelledby="t-propinas">
+        <h2 id="t-propinas">Propinas por método de pago</h2>
+        <ul class="metodos">
+          @for (m of r.propinasPorMetodo; track m.metodo) {
+            <li>
+              <span>{{ etiquetaMetodo(m.metodo) }}</span>
+              <strong>{{ soles(m.monto) }}</strong>
+            </li>
+          }
+        </ul>
+        <p class="nota-tabla">Las propinas en efectivo ya están sumadas en el efectivo que debe haber en el cajón.</p>
+      </section>
+    }
 
     <section class="bloque" aria-labelledby="t-ventas">
       <h2 id="t-ventas">Cuentas cobradas</h2>
@@ -112,7 +135,20 @@
                   <td>{{ v.mozo }}</td>
                   <td>{{ v.cobradoPor }}</td>
                   <td>{{ pagosTexto(v) }}</td>
-                  <td class="derecha numero">{{ soles(v.total) }}</td>
+                  <td class="derecha numero">
+                    {{ soles(v.total) }}
+                    @if (v.descuento > 0) {
+                      <small class="extra-venta">Desc. −{{ soles(v.descuento) }}</small>
+                    }
+                    @if (v.propina > 0) {
+                      <small class="extra-venta propina">
+                        + propina {{ soles(v.propina) }}
+                        @if (v.propinaMetodo) {
+                          ({{ etiquetaMetodo(v.propinaMetodo) }})
+                        }
+                      </small>
+                    }
+                  </td>
                   <td class="derecha accion">
                     <div class="acciones-fila">
                       <button
@@ -286,6 +322,9 @@
                   <td class="derecha numero">
                     {{ soles(t.totalVentas ?? 0) }}
                     <small class="persona">{{ t.numVentas ?? 0 }} cuentas</small>
+                    @if ((t.totalPropinas ?? 0) > 0) {
+                      <small class="extra-venta propina">+ propinas {{ soles(t.totalPropinas ?? 0) }}</small>
+                    }
                   </td>
                   <td class="derecha numero">{{ soles(t.efectivoEsperado ?? 0) }}</td>
                   <td class="derecha numero">{{ soles(t.efectivoContado ?? 0) }}</td>

@@ -1,6 +1,5 @@
 package com.yuzu.backend.pedido;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
@@ -86,7 +85,7 @@ public class PedidosService {
                     List<PedidoItem> lista = porPedido.getOrDefault(p.getId(), List.of());
                     return new PedidoResumenDto(
                             p.getId(), p.getMesaId(), p.getMozo(), iso(p.getAbiertoEn()),
-                            total(lista), unidades(lista), pendientes(lista),
+                            CalculosPedido.totales(p, lista).total(), unidades(lista), pendientes(lista),
                             cuantos(lista, ENVIADO), cuantos(lista, LISTO));
                 })
                 .toList();
@@ -165,6 +164,8 @@ public class PedidosService {
                 .filter(i -> PENDIENTE.equals(i.getEstado()))
                 .filter(i -> i.getProductoId().equals(producto.getId()))
                 .filter(i -> Objects.equals(i.getNota(), nota))
+                // A una línea con descuento no se le suman unidades: el descuento se dio para esa cantidad.
+                .filter(i -> i.getDescuentoTipo() == null)
                 .findFirst()
                 .orElse(null);
 
@@ -262,6 +263,71 @@ public class PedidosService {
                     "Solo se anulan los productos que ya se enviaron a cocina. Los demás se pueden quitar directamente.");
         }
         anularPlato(item, ahora());
+        items.save(item);
+        return armar(pedido);
+    }
+
+    // ---------------------------------------------------------------- descuentos
+    // Solo el administrador (ver SecurityConfig). Se guarda la regla (porcentaje o monto), no el monto: el monto se
+    // calcula siempre con lo que hay en la cuenta (CalculosPedido). Solo en cuentas abiertas.
+
+    /** Descuento a toda la cuenta, sobre lo que queda después de los descuentos de cada plato. Reemplaza al anterior. */
+    @Transactional
+    public PedidoDto descuentoCuenta(Long pedidoId, DescuentoRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
+
+        ReglasDescuento.Descuento d = ReglasDescuento.validar(request.tipo(), request.valor(), request.motivo(),
+                CalculosPedido.baseCuenta(lista));
+        pedido.setDescuentoTipo(d.tipo());
+        pedido.setDescuentoValor(d.valor());
+        pedido.setDescuentoMotivo(d.motivo());
+        pedido.setDescuentoPor(nombreDeQuienAtiende(restauranteId));
+        pedidos.save(pedido);
+        return armar(pedido);
+    }
+
+    @Transactional
+    public PedidoDto quitarDescuentoCuenta(Long pedidoId) {
+        Pedido pedido = abierto(pedidoId);
+        pedido.setDescuentoTipo(null);
+        pedido.setDescuentoValor(null);
+        pedido.setDescuentoMotivo(null);
+        pedido.setDescuentoPor(null);
+        pedidos.save(pedido);
+        return armar(pedido);
+    }
+
+    /** Descuento a un plato, sobre su precio por cantidad. Reemplaza al anterior. */
+    @Transactional
+    public PedidoDto descuentoItem(Long pedidoId, Long itemId, DescuentoRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        PedidoItem item = item(itemId, pedido.getId(), restauranteId);
+        if (ANULADO.equals(item.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este producto está anulado: no se cobra");
+        }
+
+        ReglasDescuento.Descuento d = ReglasDescuento.validar(request.tipo(), request.valor(), request.motivo(),
+                CalculosPedido.importe(item));
+        item.setDescuentoTipo(d.tipo());
+        item.setDescuentoValor(d.valor());
+        item.setDescuentoMotivo(d.motivo());
+        item.setDescuentoPor(nombreDeQuienAtiende(restauranteId));
+        items.save(item);
+        return armar(pedido);
+    }
+
+    @Transactional
+    public PedidoDto quitarDescuentoItem(Long pedidoId, Long itemId) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        PedidoItem item = item(itemId, pedido.getId(), restauranteId);
+        item.setDescuentoTipo(null);
+        item.setDescuentoValor(null);
+        item.setDescuentoMotivo(null);
+        item.setDescuentoPor(null);
         items.save(item);
         return armar(pedido);
     }
@@ -385,6 +451,7 @@ public class PedidosService {
                 : salones.findByIdAndRestauranteId(mesa.getSalonId(), restauranteId).orElse(null);
 
         List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
+        CalculosPedido.Totales totales = CalculosPedido.totales(pedido, lista);
 
         return new PedidoDto(
                 pedido.getId(),
@@ -395,16 +462,15 @@ public class PedidosService {
                 pedido.getMozo(),
                 iso(pedido.getAbiertoEn()),
                 lista.stream().map(ItemDto::desde).toList(),
-                total(lista),
+                totales.subtotal(),
+                totales.descuentoItems(),
+                totales.descuentoCuenta(),
+                pedido.getDescuentoTipo(),
+                pedido.getDescuentoValor(),
+                pedido.getDescuentoMotivo(),
+                pedido.getDescuentoPor(),
+                totales.total(),
                 pendientes(lista));
-    }
-
-    /** Suma de lo pedido, sin contar lo anulado. */
-    public static BigDecimal total(List<PedidoItem> lista) {
-        return lista.stream()
-                .filter(i -> !ANULADO.equals(i.getEstado()))
-                .map(i -> i.getPrecioUnitario().multiply(BigDecimal.valueOf(i.getCantidad())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static int unidades(List<PedidoItem> lista) {

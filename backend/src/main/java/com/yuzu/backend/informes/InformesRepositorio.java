@@ -39,6 +39,25 @@ public class InformesRepositorio {
                 .getResultList();
     }
 
+    /**
+     * Lo descontado y las propinas de las cuentas cobradas en el periodo. Las ventas anuladas no cuentan (igual que en
+     * el total). Lo descontado ya está restado del total; las propinas van aparte del total.
+     */
+    public ExtrasFila extras(Long restauranteId, LocalDateTime desde, LocalDateTime hasta) {
+        return em.createQuery("""
+                select new com.yuzu.backend.informes.ExtrasFila(sum(p.descuentoTotal), sum(p.propina))
+                from Pedido p
+                where p.restauranteId = :restauranteId
+                  and p.estado = :estado
+                  and p.cerradoEn >= :desde and p.cerradoEn < :hasta
+                """, ExtrasFila.class)
+                .setParameter("restauranteId", restauranteId)
+                .setParameter("estado", PAGADO)
+                .setParameter("desde", desde)
+                .setParameter("hasta", hasta)
+                .getSingleResult();
+    }
+
     /** Cuántas cuentas se anularon en el periodo sin haberse cobrado (no llegaron a tener número de ticket). */
     public long cuentasAnuladas(Long restauranteId, LocalDateTime desde, LocalDateTime hasta) {
         return em.createQuery("""

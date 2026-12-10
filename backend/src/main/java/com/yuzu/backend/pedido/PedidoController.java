@@ -86,4 +86,27 @@ public class PedidoController {
     public PedidoDto anularItem(@PathVariable Long id, @PathVariable Long itemId) {
         return servicio.anularItem(id, itemId);
     }
+
+    // Descuentos: solo el administrador (ver SecurityConfig).
+
+    @PutMapping("/{id}/descuento")
+    public PedidoDto descuentoCuenta(@PathVariable Long id, @Valid @RequestBody DescuentoRequest request) {
+        return servicio.descuentoCuenta(id, request);
+    }
+
+    @DeleteMapping("/{id}/descuento")
+    public PedidoDto quitarDescuentoCuenta(@PathVariable Long id) {
+        return servicio.quitarDescuentoCuenta(id);
+    }
+
+    @PutMapping("/{id}/items/{itemId}/descuento")
+    public PedidoDto descuentoItem(@PathVariable Long id, @PathVariable Long itemId,
+                                   @Valid @RequestBody DescuentoRequest request) {
+        return servicio.descuentoItem(id, itemId, request);
+    }
+
+    @DeleteMapping("/{id}/items/{itemId}/descuento")
+    public PedidoDto quitarDescuentoItem(@PathVariable Long id, @PathVariable Long itemId) {
+        return servicio.quitarDescuentoItem(id, itemId);
+    }
 }

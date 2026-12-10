@@ -33,8 +33,13 @@ export interface InformeVentas {
   dias: number;
   /** Cuentas cobradas. */
   ventas: number;
+  /** Lo cobrado, ya con descuentos y sin propinas. */
   total: number;
   ticketPromedio: number;
+  /** Lo descontado en esas ventas. total + descuentos = lo que suman los productos vendidos. */
+  descuentos: number;
+  /** Las propinas: van aparte, no son venta. */
+  propinas: number;
   /** Cuentas anuladas sin cobrarse. */
   cuentasAnuladas: number;
   /** Ventas que se cobraron y luego se anularon. No suman en el total. */
@@ -118,6 +123,8 @@ export function csvVentas(informe: InformeVentas): string {
   csv += filaCsv(['Ventas (cuentas cobradas)', informe.ventas]);
   csv += filaCsv(['Total vendido', informe.total.toFixed(2)]);
   csv += filaCsv(['Venta promedio por cuenta', informe.ticketPromedio.toFixed(2)]);
+  csv += filaCsv(['Descuentos dados', informe.descuentos.toFixed(2)]);
+  csv += filaCsv(['Propinas (aparte de las ventas)', informe.propinas.toFixed(2)]);
   csv += filaCsv(['Cuentas anuladas sin cobrarse', informe.cuentasAnuladas]);
   csv += filaCsv(['Ventas cobradas y luego anuladas', informe.ventasAnuladas]);
 
@@ -136,7 +143,7 @@ export function csvVentas(informe: InformeVentas): string {
   }
 
   csv += filaCsv([]);
-  csv += filaCsv(['Productos vendidos']);
+  csv += filaCsv(['Productos vendidos (importe sin descuentos)']);
   csv += filaCsv(['Producto', 'Categoría', 'Unidades', 'Importe']);
   for (const p of ordenarProductos(informe.productos, 'CANTIDAD')) {
     csv += filaCsv([p.nombre, p.categoria, p.cantidad, p.importe.toFixed(2)]);

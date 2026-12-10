@@ -1,0 +1,15 @@
+/* Descuentos y propinas en la caja (va aparte de caja.css). */
+
+.extra-venta {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+  /* La celda del total no se parte (caja-ticket.css); estas líneas sí, para no meterse bajo la columna de botones. */
+  white-space: normal;
+  min-width: 8.5em;
+}
+
+.extra-venta.propina {
+  color: var(--hoja);
+}

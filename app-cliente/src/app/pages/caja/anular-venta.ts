@@ -3,7 +3,7 @@ import { Component, ElementRef, computed, inject, output, signal, viewChild } fr
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { CajaApi, ResumenTurno, Venta, etiquetaMetodo } from '../../core/caja.api';
-import { soles, ticketNumero } from '../../core/formato';
+import { centavos, soles, ticketNumero } from '../../core/formato';
 
 /** Lo que pasó al anular: el resumen de la caja ya actualizado y qué se hizo con los insumos. */
 export interface ResultadoAnulacion {
@@ -52,10 +52,26 @@ export class AnularVenta {
     devolverInsumos: [false],
   });
 
-  /** Lo que se pagó en efectivo: es lo que vuelve a salir del cajón. */
+  /** Lo que se pagó en efectivo (con la propina, si se dejó en efectivo): es lo que vuelve a salir del cajón. */
   protected readonly efectivo = computed(() => {
     const v = this.venta();
-    return v ? v.pagos.filter((p) => p.metodo === 'EFECTIVO').reduce((s, p) => s + p.monto, 0) : 0;
+    if (!v) {
+      return 0;
+    }
+    const pagos = v.pagos.filter((p) => p.metodo === 'EFECTIVO').reduce((s, p) => s + centavos(p.monto), 0);
+    const propina = v.propinaMetodo === 'EFECTIVO' ? centavos(v.propina) : 0;
+    return (pagos + propina) / 100;
+  });
+
+  protected readonly incluyePropinaEfectivo = computed(() => {
+    const v = this.venta();
+    return !!v && v.propinaMetodo === 'EFECTIVO' && v.propina > 0;
+  });
+
+  /** La propina dejada por otro medio (Yape, tarjeta…): también se devuelve por fuera. */
+  protected readonly propinaOtroMedio = computed(() => {
+    const v = this.venta();
+    return v && v.propina > 0 && v.propinaMetodo && v.propinaMetodo !== 'EFECTIVO' ? v : null;
   });
 
   /** Lo que se pagó por otros medios: el sistema no lo devuelve, se devuelve por fuera. */

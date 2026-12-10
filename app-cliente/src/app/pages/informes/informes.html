@@ -86,6 +86,16 @@
           <p class="valor">{{ dinero(v.ticketPromedio) }}</p>
         </div>
         <div class="tile">
+          <p class="etiqueta">Descuentos dados</p>
+          <p class="valor">{{ dinero(v.descuentos) }}</p>
+          <p class="etiqueta">Ya restados del total vendido</p>
+        </div>
+        <div class="tile">
+          <p class="etiqueta">Propinas</p>
+          <p class="valor">{{ dinero(v.propinas) }}</p>
+          <p class="etiqueta">Aparte de las ventas</p>
+        </div>
+        <div class="tile">
           <p class="etiqueta">Cuentas anuladas</p>
           <p class="valor">{{ v.cuentasAnuladas + v.ventasAnuladas }}</p>
           @if (v.ventasAnuladas > 0) {
@@ -228,7 +238,7 @@
             {{ verTodos() ? 'Ver solo los ' + limiteProductos + ' primeros' : 'Ver todos (' + totalProductos() + ')' }}
           </button>
         }
-        <p class="nota">El importe es lo vendido a los precios de cada cuenta. No incluye los platos anulados ni las ventas anuladas.</p>
+        <p class="nota">El importe es lo vendido a los precios de cada cuenta, antes de descuentos. No incluye los platos anulados ni las ventas anuladas.</p>
       </section>
     }
   } @else if (cargandoVentas()) {

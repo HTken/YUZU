@@ -63,9 +63,10 @@ public class AnulacionVentaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada"));
         ReglasAnulacion.exigirAnulable(pedido.getEstado(), pedido.getNumeroTicket(), pedido.getTurnoId(), turno.getId());
 
-        // 3) El efectivo de esta venta sale del cajón: tiene que estar.
+        // 3) El efectivo de esta venta (y su propina, si se dejó en efectivo) sale del cajón: tiene que estar.
         List<PagoPedido> pagosDeLaVenta = pagos.findByRestauranteIdAndPedidoIdIn(restauranteId, List.of(pedido.getId()));
-        BigDecimal efectivo = ReglasAnulacion.efectivoDeLaVenta(pagosDeLaVenta);
+        BigDecimal efectivo = ReglasAnulacion.efectivoDeLaVenta(pagosDeLaVenta, pedido.getPropina(),
+                pedido.getPropinaMetodo());
         ReglasAnulacion.exigirEfectivo(caja.resumen(turno).efectivoEsperado(), efectivo);
 
         // 4) Se anula. Conserva ticket, turno y total; se guarda quién, cuándo y por qué.

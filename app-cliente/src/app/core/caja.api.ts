@@ -29,6 +29,8 @@ export interface Turno {
   cerradaEn: string | null;
   totalVentas: number | null;
   numVentas: number | null;
+  /** Propinas del turno (aparte de las ventas). Null en las cajas cerradas antes de que existieran las propinas. */
+  totalPropinas: number | null;
   efectivoEsperado: number | null;
   efectivoContado: number | null;
   diferencia: number | null;
@@ -47,8 +49,15 @@ export interface Venta {
   mozo: string;
   cobradoPor: string;
   cobradoEn: string;
+  /** Lo cobrado, ya con descuentos. */
   total: number;
+  /** Sin pagos = cortesía (la cuenta quedó en 0). */
   pagos: Pago[];
+  /** Lo que se descontó en esta venta. */
+  descuento: number;
+  /** Va aparte del total. */
+  propina: number;
+  propinaMetodo: MetodoPago | null;
 }
 
 /** Una venta que se cobró y luego se anuló en el mismo turno. Ya no suma; queda como constancia. */
@@ -63,13 +72,15 @@ export interface VentaAnulada {
   motivo: string;
 }
 
-/** Una línea del ticket. El importe es cantidad por precio unitario. */
+/** Una línea del ticket. El importe es cantidad por precio unitario, sin descuento. */
 export interface LineaTicket {
   nombre: string;
   cantidad: number;
   precioUnitario: number;
   importe: number;
   nota: string | null;
+  /** Lo que se le descontó a este plato (0 si nada). */
+  descuento: number;
 }
 
 /**
@@ -84,8 +95,16 @@ export interface TicketVenta {
   cobradoPor: string;
   cobradoEn: string;
   lineas: LineaTicket[];
+  /** La suma de los importes, sin descuentos. */
+  subtotal: number;
+  /** Todo lo descontado (platos + cuenta). */
+  descuentos: number;
+  /** Lo cobrado. */
   total: number;
   pagos: Pago[];
+  /** Va aparte del total. */
+  propina: number;
+  propinaMetodo: MetodoPago | null;
 }
 
 export interface Movimiento {
@@ -103,14 +122,20 @@ export interface TotalMetodo {
 }
 
 /**
- * Todo lo que pasó en el turno. El efectivo esperado es lo que debería haber en el cajón.
- * Las ventas anuladas no suman en el total, en los métodos de pago ni en el efectivo.
+ * Todo lo que pasó en el turno. El efectivo esperado es lo que debería haber en el cajón (incluye las propinas en
+ * efectivo). Las ventas anuladas (y sus propinas) no suman en el total, en los métodos de pago ni en el efectivo.
  */
 export interface ResumenTurno {
   turno: Turno;
   ventas: number;
+  /** Lo cobrado, ya con descuentos y sin propinas. */
   totalVentas: number;
   porMetodo: TotalMetodo[];
+  /** Lo descontado en las ventas del turno (ya restado de totalVentas). */
+  descuentos: number;
+  /** Las propinas del turno: van aparte de las ventas. */
+  propinas: number;
+  propinasPorMetodo: TotalMetodo[];
   ingresos: number;
   egresos: number;
   efectivoEsperado: number;
@@ -130,6 +155,8 @@ export interface Cobro {
   pedidoId: number;
   ticket: number;
   total: number;
+  /** Va aparte del total. */
+  propina: number;
   cobradoEn: string;
 }
 
@@ -165,8 +192,16 @@ export class CajaApi {
     return this.http.post<Turno>(`${this.url}/cerrar`, { efectivoContado, nota });
   }
 
-  cobrar(pedidoId: number, pagos: PagoRequest[]): Observable<Cobro> {
-    return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar`, { pagos });
+  /**
+   * Cobra la cuenta. Los pagos suman exactamente el total (si la cuenta quedó en 0 no hace falta ninguno).
+   * La propina es opcional y va aparte, con su propio método.
+   */
+  cobrar(pedidoId: number, pagos: PagoRequest[], propina = 0, metodoPropina: MetodoPago | null = null): Observable<Cobro> {
+    return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar`, {
+      pagos,
+      propina: propina > 0 ? propina : null,
+      metodoPropina: propina > 0 ? metodoPropina : null,
+    });
   }
 
   /** Los datos del ticket de una venta cobrada (para imprimirlo de nuevo). Falla si la venta se anuló. */

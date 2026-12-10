@@ -80,4 +80,21 @@ public class PedidoItem {
     /** true si se anuló un plato que cocina tenía en pantalla y todavía no vio el aviso. */
     @Column(name = "aviso_cocina", nullable = false)
     private boolean avisoCocina = false;
+
+    // Descuento a este plato (solo lo da el administrador). Se guarda la regla, no el monto (ver CalculosPedido).
+
+    /** PORCENTAJE o MONTO; null si el plato no tiene descuento. */
+    @Column(name = "descuento_tipo", length = 10)
+    private String descuentoTipo;
+
+    /** El porcentaje (10 = 10 %) o el monto en soles, según el tipo. */
+    @Column(name = "descuento_valor", precision = 10, scale = 2)
+    private BigDecimal descuentoValor;
+
+    @Column(name = "descuento_motivo", length = 120)
+    private String descuentoMotivo;
+
+    /** Quién dio el descuento. */
+    @Column(name = "descuento_por", length = 150)
+    private String descuentoPor;
 }

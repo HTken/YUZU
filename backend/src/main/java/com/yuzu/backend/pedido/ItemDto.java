@@ -2,6 +2,10 @@ package com.yuzu.backend.pedido;
 
 import java.math.BigDecimal;
 
+/**
+ * Un plato de la cuenta. subtotal = precio por cantidad, sin descuento. Si el plato tiene descuento, "descuento" es
+ * el monto que se le quita (ya calculado) y descuentoTipo/descuentoValor la regla (PORCENTAJE 10 = 10 %).
+ */
 public record ItemDto(
         Long id,
         Long productoId,
@@ -10,10 +14,16 @@ public record ItemDto(
         int cantidad,
         String nota,
         String estado,
-        BigDecimal subtotal) {
+        BigDecimal subtotal,
+        BigDecimal descuento,
+        String descuentoTipo,
+        BigDecimal descuentoValor,
+        String descuentoMotivo,
+        String descuentoPor) {
 
     public static ItemDto desde(PedidoItem i) {
         return new ItemDto(i.getId(), i.getProductoId(), i.getNombre(), i.getPrecioUnitario(), i.getCantidad(),
-                i.getNota(), i.getEstado(), i.getPrecioUnitario().multiply(BigDecimal.valueOf(i.getCantidad())));
+                i.getNota(), i.getEstado(), CalculosPedido.importe(i), CalculosPedido.descuentoItem(i),
+                i.getDescuentoTipo(), i.getDescuentoValor(), i.getDescuentoMotivo(), i.getDescuentoPor());
     }
 }

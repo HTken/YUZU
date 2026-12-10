@@ -106,6 +106,14 @@
               @if (i.nota) {
                 <small class="linea-nota">{{ i.nota }}</small>
               }
+              @if (i.descuento > 0) {
+                <small class="linea-descuento">
+                  Descuento {{ textoDescuento(i.descuentoTipo, i.descuentoValor) }}: −{{ soles(i.descuento) }}
+                  @if (i.descuentoMotivo) {
+                    · {{ i.descuentoMotivo }}
+                  }
+                </small>
+              }
 
               <div class="linea-pie">
                 <span
@@ -159,16 +167,55 @@
                     </button>
                   }
                 }
+                @if (esAdmin() && i.estado !== 'ANULADO') {
+                  <button type="button" class="enlace" [disabled]="ocupado()" (click)="abrirDescuentoItem(i)">
+                    {{ i.descuentoTipo ? 'Cambiar descuento' : 'Descuento' }}<span class="oculto"> de {{ i.nombre }}</span>
+                  </button>
+                }
               </div>
             </li>
           }
         </ul>
       }
 
+      @if (hayDescuentos()) {
+        <dl class="desglose">
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ soles(subtotal()) }}</dd>
+          </div>
+          @if (descuentoItems() > 0) {
+            <div>
+              <dt>Descuentos en platos</dt>
+              <dd>−{{ soles(descuentoItems()) }}</dd>
+            </div>
+          }
+          @if (pedido(); as p) {
+            @if (p.descuentoTipo) {
+              <div>
+                <dt>
+                  Descuento a la cuenta ({{ textoDescuento(p.descuentoTipo, p.descuentoValor) }})
+                  @if (p.descuentoMotivo) {
+                    <small>{{ p.descuentoMotivo }}</small>
+                  }
+                </dt>
+                <dd>−{{ soles(descuentoCuenta()) }}</dd>
+              </div>
+            }
+          }
+        </dl>
+      }
+
       <p class="total">
         <span>Total</span>
         <strong>{{ soles(total()) }}</strong>
       </p>
+
+      @if (pedido() && esAdmin() && subtotal() > 0) {
+        <button type="button" class="secundario ancho descuento-cuenta" [disabled]="ocupado()" (click)="abrirDescuentoCuenta()">
+          {{ pedido()?.descuentoTipo ? 'Cambiar el descuento a la cuenta' : 'Descuento a toda la cuenta' }}
+        </button>
+      }
 
       @if (listos() > 0) {
         <button type="button" class="servir-todo ancho" [disabled]="ocupado()" (click)="servirListos()">
@@ -196,10 +243,10 @@
           <button
             type="button"
             class="cobrar ancho"
-            [disabled]="ocupado() || pendientes() > 0 || total() <= 0"
+            [disabled]="ocupado() || pendientes() > 0 || subtotal() <= 0"
             (click)="cobrar()"
           >
-            Cobrar {{ soles(total()) }}
+            {{ esCortesia() ? 'Cerrar como cortesía' : 'Cobrar ' + soles(total()) }}
           </button>
           @if (pendientes() > 0) {
             <p class="nota-cobro">Envía a cocina los productos nuevos para poder cobrar.</p>
@@ -240,6 +287,19 @@
   <form (submit)="enviarCobro($event)" novalidate>
     <h2 id="titulo-cobro">Cobrar {{ mesa()?.nombre ?? 'la cuenta' }}</h2>
 
+    @if (hayDescuentos()) {
+      <dl class="desglose cobro-desglose">
+        <div>
+          <dt>Consumo</dt>
+          <dd>{{ soles(subtotal()) }}</dd>
+        </div>
+        <div>
+          <dt>Descuentos</dt>
+          <dd>−{{ soles(descuentos()) }}</dd>
+        </div>
+      </dl>
+    }
+
     <p class="cobro-total">
       <span>Total a cobrar</span>
       <strong>{{ soles(total()) }}</strong>
@@ -249,56 +309,135 @@
       <p class="error" role="alert">{{ errorCobro() }}</p>
     }
 
-    <div class="pagos">
-      @for (l of lineasPago(); track $index) {
-        <div class="pago">
+    @if (esCortesia()) {
+      <p class="balance cuadra" role="status">La cuenta quedó en {{ soles(0) }} por el descuento: no hay nada que cobrar.</p>
+    } @else {
+      <div class="pagos">
+        @for (l of lineasPago(); track $index) {
+          <div class="pago">
+            <div>
+              <label [attr.for]="'p-metodo-' + $index">Método</label>
+              <select
+                [id]="'p-metodo-' + $index"
+                [value]="l.metodo"
+                (change)="cambiarMetodo($index, $any($event.target).value)"
+              >
+                @for (m of metodos; track m.valor) {
+                  <option [value]="m.valor" [selected]="m.valor === l.metodo">{{ m.etiqueta }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label [attr.for]="'p-monto-' + $index">Monto (S/)</label>
+              <input
+                [id]="'p-monto-' + $index"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="l.monto"
+                (input)="cambiarMonto($index, $any($event.target).value)"
+              />
+            </div>
+            @if (lineasPago().length > 1) {
+              <button type="button" class="enlace peligro" (click)="quitarMetodo($index)">
+                Quitar<span class="oculto"> el pago {{ $index + 1 }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (lineasPago().length < metodos.length) {
+        <button type="button" class="enlace" (click)="agregarMetodo()">+ Pagar con otro método</button>
+      }
+
+      <p class="balance" [class.cuadra]="pagosValidos()" role="status">
+        @if (faltante() > 0) {
+          Faltan {{ soles(faltante()) }} para completar el total.
+        } @else if (faltante() < 0) {
+          Los pagos pasan del total por {{ soles(-faltante()) }}.
+        } @else if (pagosValidos()) {
+          Los pagos cuadran con el total.
+        } @else {
+          Revisa los montos: cada pago debe ser mayor a 0.
+        }
+      </p>
+    }
+
+    <fieldset class="propina">
+      <legend>Propina (opcional)</legend>
+      <div class="chips-propina" role="group" aria-label="Propina">
+        <button
+          type="button"
+          class="chip"
+          [class.elegida]="modoPropina() === 'NINGUNA'"
+          [attr.aria-pressed]="modoPropina() === 'NINGUNA'"
+          (click)="elegirPropina('NINGUNA')"
+        >
+          Sin propina
+        </button>
+        @for (p of porcentajesPropina; track p) {
+          <button
+            type="button"
+            class="chip"
+            [class.elegida]="modoPropina() === 'PORCENTAJE' && porcentajePropina() === p"
+            [attr.aria-pressed]="modoPropina() === 'PORCENTAJE' && porcentajePropina() === p"
+            [disabled]="total() <= 0"
+            (click)="elegirPropina('PORCENTAJE', p)"
+          >
+            {{ p }} %
+          </button>
+        }
+        <button
+          type="button"
+          class="chip"
+          [class.elegida]="modoPropina() === 'OTRO'"
+          [attr.aria-pressed]="modoPropina() === 'OTRO'"
+          (click)="elegirPropina('OTRO')"
+        >
+          Otro monto
+        </button>
+      </div>
+
+      @if (modoPropina() !== 'NINGUNA') {
+        <div class="propina-datos">
+          @if (modoPropina() === 'OTRO') {
+            <div>
+              <label for="p-propina">Propina (S/)</label>
+              <input
+                id="p-propina"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="propinaTexto()"
+                [attr.aria-invalid]="errorPropina() !== ''"
+                (input)="escribirPropina($any($event.target).value)"
+              />
+            </div>
+          }
           <div>
-            <label [attr.for]="'p-metodo-' + $index">Método</label>
+            <label for="p-metodo-propina">Se paga con</label>
             <select
-              [id]="'p-metodo-' + $index"
-              [value]="l.metodo"
-              (change)="cambiarMetodo($index, $any($event.target).value)"
+              id="p-metodo-propina"
+              [value]="metodoPropina()"
+              (change)="cambiarMetodoPropina($any($event.target).value)"
             >
               @for (m of metodos; track m.valor) {
-                <option [value]="m.valor" [selected]="m.valor === l.metodo">{{ m.etiqueta }}</option>
+                <option [value]="m.valor" [selected]="m.valor === metodoPropina()">{{ m.etiqueta }}</option>
               }
             </select>
           </div>
-          <div>
-            <label [attr.for]="'p-monto-' + $index">Monto (S/)</label>
-            <input
-              [id]="'p-monto-' + $index"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              [value]="l.monto"
-              (input)="cambiarMonto($index, $any($event.target).value)"
-            />
-          </div>
-          @if (lineasPago().length > 1) {
-            <button type="button" class="enlace peligro" (click)="quitarMetodo($index)">
-              Quitar<span class="oculto"> el pago {{ $index + 1 }}</span>
-            </button>
-          }
         </div>
+        @if (errorPropina()) {
+          <small class="aviso" role="alert">{{ errorPropina() }}</small>
+        } @else if (propina() > 0) {
+          <p class="propina-resumen" role="status">
+            Propina {{ soles(propina()) }} · El cliente paga en total <strong>{{ soles(totalConPropina()) }}</strong>
+          </p>
+        }
+        <small class="ayuda">La propina va aparte: no suma en las ventas, pero sí en la caja.</small>
       }
-    </div>
-
-    @if (lineasPago().length < metodos.length) {
-      <button type="button" class="enlace" (click)="agregarMetodo()">+ Pagar con otro método</button>
-    }
-
-    <p class="balance" [class.cuadra]="pagosValidos()" role="status">
-      @if (faltante() > 0) {
-        Faltan {{ soles(faltante()) }} para completar el total.
-      } @else if (faltante() < 0) {
-        Los pagos pasan del total por {{ soles(-faltante()) }}.
-      } @else if (pagosValidos()) {
-        Los pagos cuadran con el total.
-      } @else {
-        Revisa los montos: cada pago debe ser mayor a 0.
-      }
-    </p>
+    </fieldset>
 
     @if (hayEfectivo()) {
       <div class="campo">
@@ -323,7 +462,7 @@
 
     <div class="botones">
       <button type="button" class="secundario" (click)="cancelarCobro()">Cancelar</button>
-      <button type="submit" class="primario" [disabled]="!pagosValidos() || cobrando()">
+      <button type="submit" class="primario" [disabled]="!cobroValido() || cobrando()">
         {{ cobrando() ? 'Cobrando…' : 'Confirmar cobro' }}
       </button>
     </div>
@@ -338,6 +477,14 @@
       <span>{{ t.mesa }}</span>
       <strong>{{ soles(t.total) }}</strong>
     </p>
+    @if (t.propina > 0) {
+      <p class="propina-cobrada">
+        Propina: <strong>{{ soles(t.propina) }}</strong>
+        @if (t.metodoPropina) {
+          ({{ etiquetaMetodo(t.metodoPropina) }})
+        }
+      </p>
+    }
     @if (t.vuelto !== null && t.vuelto > 0) {
       <p class="vuelto-grande">Entrega de vuelto: <strong>{{ soles(t.vuelto ?? 0) }}</strong></p>
     }
@@ -352,6 +499,108 @@
       <button type="button" class="primario" (click)="cerrarTicket()">Listo</button>
     </div>
   }
+</dialog>
+
+<dialog #dlgDescuento aria-labelledby="titulo-descuento">
+  <form (submit)="aplicarDescuento($event)" novalidate>
+    @if (objetivoDescuento(); as o) {
+      <h2 id="titulo-descuento">{{ o.titulo }}</h2>
+      <p class="ayuda descuento-base">
+        Sobre {{ soles(o.base) }}
+        @if (!o.item) {
+          (lo que queda después de los descuentos de cada plato)
+        }
+      </p>
+
+      <div class="chips-descuento" role="group" aria-label="Tipo de descuento">
+        <button
+          type="button"
+          class="chip"
+          [class.elegida]="tipoDescuento() === 'PORCENTAJE'"
+          [attr.aria-pressed]="tipoDescuento() === 'PORCENTAJE'"
+          (click)="elegirTipoDescuento('PORCENTAJE')"
+        >
+          Porcentaje (%)
+        </button>
+        <button
+          type="button"
+          class="chip"
+          [class.elegida]="tipoDescuento() === 'MONTO'"
+          [attr.aria-pressed]="tipoDescuento() === 'MONTO'"
+          (click)="elegirTipoDescuento('MONTO')"
+        >
+          Monto (S/)
+        </button>
+      </div>
+
+      @if (tipoDescuento() === 'PORCENTAJE') {
+        <div class="chips-descuento" role="group" aria-label="Porcentajes frecuentes">
+          @for (p of porcentajesDescuento; track p) {
+            <button
+              type="button"
+              class="chip chico"
+              [class.elegida]="valorDescuento() === '' + p"
+              (click)="usarPorcentaje(p)"
+            >
+              {{ p === 100 ? 'Cortesía (100 %)' : p + ' %' }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="campo">
+        <label for="d-valor">{{ tipoDescuento() === 'PORCENTAJE' ? 'Porcentaje (%)' : 'Monto (S/)' }}</label>
+        <input
+          id="d-valor"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [value]="valorDescuento()"
+          [attr.aria-invalid]="mostrarErrorDescuento()"
+          (input)="escribirValorDescuento($any($event.target).value)"
+        />
+        @if (mostrarErrorDescuento()) {
+          <small class="aviso">{{ errorDescuento() }}</small>
+        } @else if (vistaDescuento(); as v) {
+          <small class="vista-descuento" role="status">
+            Se descuenta {{ soles(v.descuento) }} · queda {{ soles(v.queda) }}
+          </small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="d-motivo">Motivo (opcional)</label>
+        <input
+          id="d-motivo"
+          type="text"
+          autocomplete="off"
+          maxlength="120"
+          [value]="motivoDescuento()"
+          (input)="escribirMotivoDescuento($any($event.target).value)"
+        />
+        <div class="chips-descuento motivos" role="group" aria-label="Motivos frecuentes">
+          @for (m of motivosDescuento; track m) {
+            <button type="button" class="chip chico" (click)="usarMotivoDescuento(m)">{{ m }}</button>
+          }
+        </div>
+        @if (errorMotivoDescuento()) {
+          <small class="aviso">{{ errorMotivoDescuento() }}</small>
+        } @else {
+          <small class="ayuda">Queda registrado con tu nombre.</small>
+        }
+      </div>
+
+      <div class="botones botones-descuento">
+        @if (o.tieneDescuento) {
+          <button type="button" class="secundario quitar-descuento" [disabled]="ocupado()" (click)="quitarDescuento()">
+            Quitar descuento
+          </button>
+        }
+        <button type="button" class="secundario" (click)="cerrarDescuento()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="ocupado()">Aplicar</button>
+      </div>
+    }
+  </form>
 </dialog>
 
 <dialog #dlgConfirmar aria-labelledby="titulo-confirmar">

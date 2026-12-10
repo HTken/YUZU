@@ -15,23 +15,93 @@ respuestas van **en español**.
 Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
+descuentos y propinas al cobrar,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V17` (la última es `V17__seguridad_login.sql`; este módulo no necesitó una
-nueva).
+Migraciones Flyway: `V2` a `V18` (la última es `V18__descuentos_propinas.sql`; la próxima será `V19__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (ver justo
-abajo; **el despliegue en sí todavía no se hizo** — falta que crees el servidor y sigas la guía). Antes de
-esto (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
+Última sesión (10 dic 2026): **Mejora 1 — descuentos y propinas al cobrar** (ver justo abajo). Antes de
+esto (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
+todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 1: descuentos y propinas al cobrar**
+
+Decisiones del dueño: los descuentos los da **solo el ADMIN**; se pueden dar a **un plato o a toda la
+cuenta**; la propina se elige con **botones 5 / 10 / 15 % o un monto libre**, va **aparte de la venta** (no
+suma en ventas ni en informes de ventas) pero **sí aparece en la caja**.
+
+- **Descuento** (pantalla de la mesa, solo lo ve el administrador): botón "Descuento" en cada plato y
+  "Descuento a toda la cuenta" debajo del total. Se elige **porcentaje** (botones 5, 10, 15, 20, 50 % y
+  "Cortesía (100 %)") o **monto en soles**, con un motivo opcional (hay botones con motivos frecuentes) que
+  queda guardado junto con quién lo dio. Antes de aplicar se ve "Se descuenta S/ X · queda S/ Y".
+  - Se guarda la **regla** (tipo y valor), no el monto: si cambia la cantidad o se anula un plato, el
+    descuento se recalcula solo. Primero se aplica el descuento de cada plato y después el de la cuenta,
+    sobre lo que queda. Nunca deja nada en negativo (un monto mayor se recorta).
+  - Si a un plato pendiente con descuento se le agrega otra unidad del mismo producto, va en una línea
+    nueva (el descuento se dio para esa cantidad).
+  - **Cortesía**: con el 100 % la cuenta queda en S/ 0.00; el botón dice "Cerrar como cortesía" y se cierra
+    sin ningún pago (en Caja sale como forma de pago "Cortesía"). Sigue llevando número de ticket.
+  - La cuenta muestra Subtotal, Descuentos en platos, Descuento a la cuenta y Total. El mapa de mesas
+    también muestra el total ya con descuentos.
+- **Propina** (ventana de cobro): "Sin propina", "5 %", "10 %", "15 %" (sobre el total ya con descuentos) u
+  "Otro monto", y con qué se paga (por defecto, lo mismo que la cuenta). Muestra "El cliente paga en total
+  S/ X" y el **vuelto incluye la propina si es en efectivo**. No puede pasar del consumo de la mesa (casi
+  seguro sería un error al escribir, ej. 500 en vez de 5.00).
+- **Caja**: tarjeta nueva "Propinas" y bloque "Propinas por método de pago"; el **efectivo que debe haber
+  incluye las propinas en efectivo**; cada venta muestra su descuento y su propina; la tarjeta de ventas
+  dice cuánto se descontó en el turno; al cerrar la caja se guarda el total de propinas (`total_propinas`,
+  se ve en "Cajas anteriores"). **Al anular una venta, su propina también se devuelve** (si fue en efectivo,
+  sale del cajón junto con lo demás; la ventana de anulación lo avisa).
+- **Ticket impreso**: cada plato con descuento dice "Desc. -X"; al final Subtotal, Descuentos, TOTAL, los
+  pagos y una línea "Propina (método)" aparte del total.
+- **Informes**: dos tarjetas nuevas, "Descuentos dados" (ya restados del total vendido) y "Propinas" (aparte
+  de las ventas); también salen en el CSV. Los "productos vendidos" siguen mostrando el importe **antes de
+  descuentos** (así total vendido + descuentos = lo que suman los productos).
+- Backend: `V18__descuentos_propinas.sql` (columnas de descuento en `pedido_items` y `pedidos`;
+  `descuento_total`, `propina` y `propina_metodo` en `pedidos`; `total_propinas` en `caja_turnos`).
+  Endpoints nuevos, solo ADMIN (regla en `SecurityConfig` antes de la de `/api/pedidos/**`):
+  `PUT`/`DELETE /api/pedidos/{id}/descuento` y `PUT`/`DELETE /api/pedidos/{id}/items/{itemId}/descuento`.
+  `POST /api/caja/pedidos/{id}/cobrar` ahora acepta `propina` y `metodoPropina` (opcionales).
+  Lógica pura: `pedido/CalculosPedido.java` (subtotal, descuentos y total), `pedido/ReglasDescuento.java`
+  y `caja/ReglasPropina.java`; `ReglasAnulacion` ganó una versión de `efectivoDeLaVenta` que suma la
+  propina en efectivo.
+
+**Verificado de verdad:** `mvn clean test` (**141 pruebas en verde**, 27 nuevas: `CalculosPedidoTest`,
+`ReglasDescuentoTest`, `ReglasPropinaTest`; la migración V18 corrió en un MySQL 8 real con
+Testcontainers), `ng build` de los 2 frontends sin errores. **Y probado en un navegador** (Playwright) con
+un backend y una base de prueba temporales (ya borrados, no tocan tu base): pedido de 2 lomos + 1 ceviche,
+10 % al lomo y S/ 5 a la cuenta (total S/ 84.50), cobro con 10 % de propina en efectivo (S/ 8.45) y
+recibido S/ 100 → vuelto S/ 7.05; una cortesía al 100 %; la caja mostró S/ 192.95 de efectivo esperado
+(100 + 84.50 + 8.45) y S/ 46.50 de descuentos; informes y el ticket impreso con los valores correctos; en
+celular (390 px) la ventana de descuento y la de cobro se ven bien y sin scroll de lado; un MOZO que
+intenta dar un descuento recibe 403. **No probado:** el ticket en una impresora térmica real (sigue
+pendiente desde antes) ni en tu PC — falta que lo pruebes tú con `ng serve`.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V18__descuentos_propinas.sql`; nuevos
+`pedido/CalculosPedido.java`, `pedido/ReglasDescuento.java`, `pedido/DescuentoRequest.java`,
+`caja/ReglasPropina.java`, `informes/ExtrasFila.java` y las pruebas `CalculosPedidoTest`,
+`ReglasDescuentoTest`, `ReglasPropinaTest`; modificados `pedido/Pedido.java`, `pedido/PedidoItem.java`,
+`pedido/ItemDto.java`, `pedido/PedidoDto.java`, `pedido/PedidosService.java`, `pedido/PedidoController.java`,
+`caja/CobrarRequest.java`, `caja/CobroDto.java`, `caja/CobroService.java`, `caja/CajaService.java`,
+`caja/ResumenTurnoDto.java`, `caja/VentaDto.java`, `caja/Turno.java`, `caja/TurnoDto.java`,
+`caja/AnulacionVentaService.java`, `caja/ReglasAnulacion.java`, `caja/TicketService.java`,
+`caja/TicketVentaDto.java`, `caja/LineaTicketDto.java`, `informes/InformesRepositorio.java`,
+`informes/InformesService.java`, `informes/InformeVentasDto.java`, `config/SecurityConfig.java`.
+`app-cliente/`: nuevos `core/descuentos.ts`, `pages/salon/pedido-descuentos.css`,
+`pages/caja/caja-propinas.css`; modificados `core/pedidos.api.ts`, `core/caja.api.ts`, `core/ticket.ts`,
+`core/informes.api.ts`, `pages/salon/pedido.ts`, `pages/salon/pedido.html`, `pages/caja/caja.ts`,
+`pages/caja/caja.html`, `pages/caja/anular-venta.ts`, `pages/caja/anular-venta.html`,
+`pages/informes/informes.html`. Ningún `.css` existente se tocó. `app-plataforma/`: sin cambios (no usa
+pedidos ni caja; se confirmó que sigue compilando).
 
 **Preparar el despliegue en un VPS propio (Docker Compose + Caddy)**
 
@@ -377,7 +447,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: falta elegir el próximo módulo (ver "Pendientes propuestos" abajo).
+- Siguiente paso: Mejora 2 (dividir cuenta, mover un pedido a otra mesa y juntar mesas), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -418,9 +488,27 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 
 ## Pendientes propuestos (el dueño decide el orden)
 
-Facturación electrónica SUNAT (pendiente de que resuelvas tu situación en SUNAT: tu RUC hoy solo está
-afiliado a recibos por honorarios), terminar el despliegue en Railway (el código ya quedó listo; faltan
-los pasos tuyos en Railway y Namecheap, ver "Estado actual" arriba).
+**En pausa (decisión del dueño, 10 dic 2026):** facturación electrónica SUNAT (tu RUC hoy solo está
+afiliado a recibos por honorarios) y el despliegue en DigitalOcean (el código ya quedó listo; el Droplet
+no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya está comprado.
+
+**Mejoras elegidas por el dueño para el aplicativo** (orden propuesto, el dueño puede cambiarlo):
+
+1. ~~Descuentos y propinas al cobrar.~~ **Hecho (10 dic 2026).**
+2. Dividir cuenta, mover un pedido a otra mesa y juntar mesas.
+3. Clientes frecuentes (datos, historial de consumo, puntos) — va antes que delivery y reservas porque los
+   dos necesitan al cliente.
+4. Pedidos para llevar y delivery (sin mesa).
+5. Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).
+6. Reservas de mesas.
+7. Carta digital con QR para los comensales.
+8. Proveedores y compras (órdenes de compra, deudas, el stock sube al recibir).
+9. QR para activar el 2FA.
+10. Editar planes desde la consola de plataforma.
+11. Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).
+12. Varias sucursales — regla del dueño: **cada sucursal paga su propio plan**, pero quedan vinculadas
+    entre sí (mismo dueño, informes juntos). Es el cambio más grande (toca a todo el sistema), por eso va
+    al final.
 
 ## Sincronización entre módulos (backend + frontends)
 

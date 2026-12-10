@@ -19,7 +19,7 @@ type TipoMovimiento = 'INGRESO' | 'EGRESO';
   imports: [ReactiveFormsModule, AnularVenta],
   templateUrl: './caja.html',
   // Lo de las anulaciones y el ticket va en archivos aparte para no tocar los ajustes que ya hiciste en caja.css.
-  styleUrls: ['./caja.css', './caja-anulaciones.css', './caja-ticket.css'],
+  styleUrls: ['./caja.css', './caja-anulaciones.css', './caja-ticket.css', './caja-propinas.css'],
 })
 export class Caja implements OnInit {
   private readonly api = inject(CajaApi);
@@ -294,6 +294,10 @@ export class Caja implements OnInit {
   // ------------------------------------------------------------------- textos
 
   protected pagosTexto(venta: Venta): string {
+    if (venta.pagos.length === 0) {
+      // La cuenta quedó en 0 por un descuento del 100 %.
+      return 'Cortesía';
+    }
     return venta.pagos.map((p) => `${etiquetaMetodo(p.metodo)} ${soles(p.monto)}`).join(' + ');
   }
 

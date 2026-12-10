@@ -53,6 +53,10 @@ public class Turno {
     @Column(name = "num_ventas")
     private Integer numVentas;
 
+    /** Propinas del turno (aparte de las ventas), fijadas al cerrar. */
+    @Column(name = "total_propinas", precision = 10, scale = 2)
+    private BigDecimal totalPropinas;
+
     @Column(name = "efectivo_esperado", precision = 10, scale = 2)
     private BigDecimal efectivoEsperado;
 

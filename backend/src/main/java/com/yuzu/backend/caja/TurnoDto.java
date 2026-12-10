@@ -15,6 +15,7 @@ public record TurnoDto(
         String cerradaEn,
         BigDecimal totalVentas,
         Integer numVentas,
+        BigDecimal totalPropinas,
         BigDecimal efectivoEsperado,
         BigDecimal efectivoContado,
         BigDecimal diferencia,
@@ -23,7 +24,7 @@ public record TurnoDto(
     public static TurnoDto desde(Turno t) {
         return new TurnoDto(t.getId(), t.getEstado(), t.getAbiertaPor(), Tiempo.iso(t.getAbiertaEn()),
                 t.getMontoInicial(), t.getCerradaPor(), Tiempo.iso(t.getCerradaEn()), t.getTotalVentas(),
-                t.getNumVentas(), t.getEfectivoEsperado(), t.getEfectivoContado(), t.getDiferencia(),
+                t.getNumVentas(), t.getTotalPropinas(), t.getEfectivoEsperado(), t.getEfectivoContado(), t.getDiferencia(),
                 t.getNotaCierre());
     }
 }

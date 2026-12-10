@@ -79,6 +79,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/salones/**", "/api/mesas/**").hasRole("ADMIN")
                 // Pedidos: administrador, cajero y mozo los toman; anular algo ya enviado es solo del administrador.
                 .requestMatchers("/api/pedidos/*/anular", "/api/pedidos/*/items/*/anular").hasRole("ADMIN")
+                // Descuentos (a la cuenta o a un plato): solo el administrador.
+                .requestMatchers("/api/pedidos/*/descuento", "/api/pedidos/*/items/*/descuento").hasRole("ADMIN")
                 .requestMatchers("/api/pedidos/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
                 // Cocina (ver lo que hay que preparar y marcarlo como listo): administrador y cocina.
                 .requestMatchers("/api/cocina/**").hasAnyRole("ADMIN", "COCINA")

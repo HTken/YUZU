@@ -73,4 +73,34 @@ public class Pedido {
 
     @Column(name = "motivo_anulacion", length = 200)
     private String motivoAnulacion;
+
+    // Descuento a toda la cuenta (solo lo da el administrador). Se guarda la regla, no el monto: el monto se
+    // calcula con lo que hay en la cuenta (ver CalculosPedido). Sin descuento, el tipo es null.
+
+    /** PORCENTAJE o MONTO; null si la cuenta no tiene descuento. */
+    @Column(name = "descuento_tipo", length = 10)
+    private String descuentoTipo;
+
+    /** El porcentaje (10 = 10 %) o el monto en soles, según el tipo. */
+    @Column(name = "descuento_valor", precision = 10, scale = 2)
+    private BigDecimal descuentoValor;
+
+    @Column(name = "descuento_motivo", length = 120)
+    private String descuentoMotivo;
+
+    /** Quién dio el descuento. */
+    @Column(name = "descuento_por", length = 150)
+    private String descuentoPor;
+
+    /** Todo lo descontado (platos + cuenta), fijado al cobrar. 0 si no hubo descuentos o si no se cobró. */
+    @Column(name = "descuento_total", nullable = false, precision = 10, scale = 2)
+    private BigDecimal descuentoTotal = BigDecimal.ZERO;
+
+    /** Propina dejada al cobrar. Va aparte del total cobrado: no es venta. */
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal propina = BigDecimal.ZERO;
+
+    /** Con qué se pagó la propina (EFECTIVO, YAPE, PLIN, TARJETA); null si no hubo propina. */
+    @Column(name = "propina_metodo", length = 20)
+    private String propinaMetodo;
 }

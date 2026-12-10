@@ -5,11 +5,19 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
-import { CajaApi, METODOS, MetodoPago } from '../../core/caja.api';
+import { CajaApi, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
+import {
+  MOTIVOS_DESCUENTO,
+  PORCENTAJES_DESCUENTO,
+  PORCENTAJES_PROPINA,
+  montoDescuento,
+  propinaPorcentaje,
+  textoDescuento,
+} from '../../core/descuentos';
 import { PATRON_MONTO, aNumero, centavos, normalizar, soles, textoTiempo, ticketNumero } from '../../core/formato';
 import { Mesa, MesasApi } from '../../core/mesas.api';
-import { EstadoItem, ItemPedido, Pedido, PedidosApi } from '../../core/pedidos.api';
+import { DescuentoRequest, EstadoItem, ItemPedido, Pedido, PedidosApi, TipoDescuento } from '../../core/pedidos.api';
 import { imprimirTicket } from '../../core/ticket';
 
 /** Una parte del pago: cuánto y con qué método. El monto se guarda como texto porque es lo que se escribe. */
@@ -26,7 +34,24 @@ interface TicketCobrado {
   mesa: string;
   /** Vuelto a entregar si se indicó el efectivo recibido; null si no se indicó. */
   vuelto: number | null;
+  /** Va aparte del total. */
+  propina: number;
+  metodoPropina: MetodoPago | null;
 }
+
+/** A qué se le da el descuento: a un plato (item) o a toda la cuenta (item null). */
+interface ObjetivoDescuento {
+  item: ItemPedido | null;
+  titulo: string;
+  /** Sobre cuánto se calcula: el importe del plato, o lo que queda de la cuenta tras los descuentos de cada plato. */
+  base: number;
+  tieneDescuento: boolean;
+}
+
+/** Sin propina, un porcentaje de los botones, u otro monto escrito a mano. */
+type ModoPropina = 'NINGUNA' | 'PORCENTAJE' | 'OTRO';
+
+const MOTIVO_DESCUENTO_MAXIMO = 120;
 
 interface Confirmacion {
   titulo: string;
@@ -40,7 +65,7 @@ interface Confirmacion {
   selector: 'app-pedido-mesa',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './pedido.html',
-  styleUrl: './pedido.css',
+  styleUrls: ['./pedido.css', './pedido-descuentos.css'],
 })
 export class PedidoMesa implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -55,12 +80,18 @@ export class PedidoMesa implements OnInit {
   private readonly dialogoConfirmar = viewChild.required<ElementRef<HTMLDialogElement>>('dlgConfirmar');
   private readonly dialogoCobro = viewChild.required<ElementRef<HTMLDialogElement>>('dlgCobro');
   private readonly dialogoTicket = viewChild.required<ElementRef<HTMLDialogElement>>('dlgTicket');
+  private readonly dialogoDescuento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgDescuento');
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
 
   protected readonly soles = soles;
   protected readonly ticketNumero = ticketNumero;
   protected readonly metodos = METODOS;
+  protected readonly etiquetaMetodo = etiquetaMetodo;
+  protected readonly textoDescuento = textoDescuento;
+  protected readonly porcentajesDescuento = PORCENTAJES_DESCUENTO;
+  protected readonly motivosDescuento = MOTIVOS_DESCUENTO;
+  protected readonly porcentajesPropina = PORCENTAJES_PROPINA;
   protected readonly esAdmin = computed(() => this.auth.sesion()?.rol === 'ADMIN');
   /** Cobrar es del administrador y del cajero; el mozo solo toma el pedido. */
   protected readonly puedeCobrar = computed(() => {
@@ -84,6 +115,13 @@ export class PedidoMesa implements OnInit {
 
   protected readonly lineas = computed(() => this.pedido()?.items ?? []);
   protected readonly total = computed(() => this.pedido()?.total ?? 0);
+  /** Lo pedido sin descuentos. */
+  protected readonly subtotal = computed(() => this.pedido()?.subtotal ?? 0);
+  protected readonly descuentoItems = computed(() => this.pedido()?.descuentoItems ?? 0);
+  protected readonly descuentoCuenta = computed(() => this.pedido()?.descuentoCuenta ?? 0);
+  /** Todo lo descontado (platos + cuenta). */
+  protected readonly descuentos = computed(() => (centavos(this.descuentoItems()) + centavos(this.descuentoCuenta())) / 100);
+  protected readonly hayDescuentos = computed(() => this.descuentos() > 0 || !!this.pedido()?.descuentoTipo);
   protected readonly pendientes = computed(() => this.pedido()?.pendientes ?? 0);
   /** Platos que cocina ya dejó listos y que el mozo tiene que llevar a la mesa. */
   protected readonly listos = computed(() => this.lineas().filter((i) => i.estado === 'LISTO').length);
@@ -139,23 +177,85 @@ export class PedidoMesa implements OnInit {
   /** Lo que falta para completar el total (positivo), o lo que sobra (negativo). */
   protected readonly faltante = computed(() => (centavos(this.total()) - this.centavosPagados()) / 100);
 
-  /** Todos los montos son válidos y suman exactamente el total de la cuenta. */
-  protected readonly pagosValidos = computed(
-    () =>
+  /** La cuenta quedó en 0 por un descuento del 100 % (una cortesía): no hay nada que pagar. */
+  protected readonly esCortesia = computed(() => this.subtotal() > 0 && centavos(this.total()) === 0);
+
+  /**
+   * Todos los montos son válidos y suman exactamente el total de la cuenta. En una cortesía no va ningún pago.
+   */
+  protected readonly pagosValidos = computed(() => {
+    if (this.esCortesia()) {
+      return this.lineasPago().length === 0;
+    }
+    return (
       this.lineasPago().length > 0 &&
       this.lineasPago().every((l) => PATRON_MONTO.test(l.monto.trim()) && aNumero(l.monto) > 0) &&
-      this.faltante() === 0,
+      this.faltante() === 0
+    );
+  });
+
+  // Propina: va aparte del total de la cuenta, con su propio método de pago.
+  protected readonly modoPropina = signal<ModoPropina>('NINGUNA');
+  protected readonly porcentajePropina = signal(0);
+  protected readonly propinaTexto = signal('');
+  protected readonly metodoPropina = signal<MetodoPago>('EFECTIVO');
+
+  /** La propina en soles; NaN si se escribió un monto que no vale. */
+  protected readonly propina = computed(() => {
+    switch (this.modoPropina()) {
+      case 'PORCENTAJE':
+        return propinaPorcentaje(this.total(), this.porcentajePropina());
+      case 'OTRO': {
+        const texto = this.propinaTexto().trim();
+        if (texto === '') {
+          return 0;
+        }
+        return PATRON_MONTO.test(texto) ? aNumero(texto) : NaN;
+      }
+      default:
+        return 0;
+    }
+  });
+
+  /** Por qué la propina no vale, o vacío si está bien. Una propina mayor que el consumo es casi seguro un error. */
+  protected readonly errorPropina = computed(() => {
+    const propina = this.propina();
+    if (Number.isNaN(propina)) {
+      return 'Escribe un monto válido, por ejemplo 5 o 5.50';
+    }
+    if (centavos(propina) > centavos(this.subtotal())) {
+      return `La propina no puede pasar del consumo de la mesa (${soles(this.subtotal())}).`;
+    }
+    return '';
+  });
+
+  protected readonly totalConPropina = computed(() => {
+    const propina = this.propina();
+    return (centavos(this.total()) + (Number.isNaN(propina) ? 0 : centavos(propina))) / 100;
+  });
+
+  /** Se puede confirmar el cobro: los pagos cuadran y la propina (si hay) está bien. */
+  protected readonly cobroValido = computed(() => this.pagosValidos() && this.errorPropina() === '');
+
+  /** La parte de la propina que se paga en efectivo (en centavos). */
+  private readonly centavosPropinaEfectivo = computed(() => {
+    const propina = this.propina();
+    return this.metodoPropina() === 'EFECTIVO' && !Number.isNaN(propina) ? centavos(propina) : 0;
+  });
+
+  protected readonly hayEfectivo = computed(
+    () => this.lineasPago().some((l) => l.metodo === 'EFECTIVO') || this.centavosPropinaEfectivo() > 0,
   );
 
-  protected readonly hayEfectivo = computed(() => this.lineasPago().some((l) => l.metodo === 'EFECTIVO'));
-
-  private readonly centavosEfectivo = computed(() =>
-    this.lineasPago()
-      .filter((l) => l.metodo === 'EFECTIVO')
-      .reduce((suma, l) => {
-        const monto = aNumero(l.monto);
-        return suma + (Number.isNaN(monto) ? 0 : centavos(monto));
-      }, 0),
+  /** Todo lo que el cliente paga en efectivo: su parte de la cuenta más la propina si la deja en efectivo. */
+  private readonly centavosEfectivo = computed(
+    () =>
+      this.lineasPago()
+        .filter((l) => l.metodo === 'EFECTIVO')
+        .reduce((suma, l) => {
+          const monto = aNumero(l.monto);
+          return suma + (Number.isNaN(monto) ? 0 : centavos(monto));
+        }, 0) + this.centavosPropinaEfectivo(),
   );
 
   /** Vuelto a entregar, si se escribió el efectivo recibido y alcanza. */
@@ -171,6 +271,65 @@ export class PedidoMesa implements OnInit {
   protected readonly recibidoInsuficiente = computed(() => {
     const recibido = aNumero(this.efectivoRecibido());
     return this.hayEfectivo() && !Number.isNaN(recibido) && this.vuelto() === null;
+  });
+
+  // ---------------------------------------------------------------- descuento
+  // Solo el administrador ve los botones (y el servidor lo exige).
+
+  protected readonly objetivoDescuento = signal<ObjetivoDescuento | null>(null);
+  protected readonly tipoDescuento = signal<TipoDescuento>('PORCENTAJE');
+  protected readonly valorDescuento = signal('');
+  protected readonly motivoDescuento = signal('');
+  /** Se intentó aplicar: desde ahí se muestran los errores aunque el campo esté vacío. */
+  private readonly intentoDescuento = signal(false);
+
+  /** Por qué el descuento no vale, o vacío si está bien. Son las mismas reglas que revisa el servidor. */
+  protected readonly errorDescuento = computed(() => {
+    const objetivo = this.objetivoDescuento();
+    if (!objetivo) {
+      return '';
+    }
+    if (objetivo.base <= 0) {
+      return 'No queda nada que descontar.';
+    }
+    const texto = this.valorDescuento().trim();
+    if (texto === '') {
+      return 'Escribe el descuento.';
+    }
+    if (!PATRON_MONTO.test(texto)) {
+      return 'Escribe un número válido, por ejemplo 10 o 5.50';
+    }
+    const valor = aNumero(texto);
+    if (valor <= 0) {
+      return 'El descuento tiene que ser mayor a 0.';
+    }
+    if (this.tipoDescuento() === 'PORCENTAJE' && valor > 100) {
+      return 'El porcentaje no puede pasar de 100 %.';
+    }
+    if (this.tipoDescuento() === 'MONTO' && centavos(valor) > centavos(objetivo.base)) {
+      return `El descuento no puede ser mayor que ${soles(objetivo.base)}.`;
+    }
+    return '';
+  });
+
+  protected readonly mostrarErrorDescuento = computed(
+    () => this.errorDescuento() !== '' && (this.intentoDescuento() || this.valorDescuento().trim() !== ''),
+  );
+
+  protected readonly errorMotivoDescuento = computed(() =>
+    this.motivoDescuento().trim().length > MOTIVO_DESCUENTO_MAXIMO
+      ? `El motivo no puede pasar de ${MOTIVO_DESCUENTO_MAXIMO} caracteres.`
+      : '',
+  );
+
+  /** Cuánto se descuenta y cuánto queda, para verlo antes de aplicar. */
+  protected readonly vistaDescuento = computed<{ descuento: number; queda: number } | null>(() => {
+    const objetivo = this.objetivoDescuento();
+    if (!objetivo || this.errorDescuento()) {
+      return null;
+    }
+    const descuento = montoDescuento(objetivo.base, this.tipoDescuento(), aNumero(this.valorDescuento()));
+    return { descuento, queda: (centavos(objetivo.base) - centavos(descuento)) / 100 };
   });
 
   ngOnInit(): void {
@@ -379,7 +538,7 @@ export class PedidoMesa implements OnInit {
 
   /** Botón "Cobrar": primero se confirma que la caja esté abierta y luego se abre la ventana de pago. */
   protected cobrar(): void {
-    if (!this.puedeCobrar() || this.ocupado() || this.pendientes() > 0 || this.total() <= 0) {
+    if (!this.puedeCobrar() || this.ocupado() || this.pendientes() > 0 || this.subtotal() <= 0) {
       return;
     }
     this.limpiarMensajes();
@@ -398,11 +557,37 @@ export class PedidoMesa implements OnInit {
   }
 
   private prepararCobro(): void {
-    // Por defecto, toda la cuenta en efectivo; se puede cambiar el método o repartirla en varios.
-    this.lineasPago.set([{ metodo: 'EFECTIVO', monto: this.total().toFixed(2) }]);
+    // Por defecto, toda la cuenta en efectivo; se puede cambiar el método o repartirla en varios. Una cortesía
+    // (cuenta en 0) no lleva ningún pago.
+    this.lineasPago.set(this.esCortesia() ? [] : [{ metodo: 'EFECTIVO', monto: this.total().toFixed(2) }]);
     this.efectivoRecibido.set('');
     this.errorCobro.set('');
+    this.modoPropina.set('NINGUNA');
+    this.porcentajePropina.set(0);
+    this.propinaTexto.set('');
+    this.metodoPropina.set('EFECTIVO');
     this.dialogoCobro().nativeElement.showModal();
+  }
+
+  /** Botones de propina: sin propina, un porcentaje del total u otro monto. */
+  protected elegirPropina(modo: ModoPropina, porcentaje = 0): void {
+    if (this.modoPropina() === 'NINGUNA' && modo !== 'NINGUNA') {
+      // Lo normal es que la propina se pague con lo mismo que la cuenta.
+      this.metodoPropina.set(this.lineasPago()[0]?.metodo ?? 'EFECTIVO');
+    }
+    this.modoPropina.set(modo);
+    this.porcentajePropina.set(porcentaje);
+  }
+
+  protected escribirPropina(texto: string): void {
+    this.propinaTexto.set(texto);
+  }
+
+  protected cambiarMetodoPropina(valor: string): void {
+    const metodo = METODOS.find((m) => m.valor === valor)?.valor;
+    if (metodo) {
+      this.metodoPropina.set(metodo);
+    }
   }
 
   protected cambiarMetodo(indice: number, valor: string): void {
@@ -447,16 +632,18 @@ export class PedidoMesa implements OnInit {
 
   private confirmarCobro(): void {
     const actual = this.pedido();
-    if (!actual || this.cobrando() || !this.pagosValidos()) {
+    if (!actual || this.cobrando() || !this.cobroValido()) {
       return;
     }
 
     const pagos = this.lineasPago().map((l) => ({ metodo: l.metodo, monto: aNumero(l.monto) }));
     const vuelto = this.vuelto();
+    const propina = this.propina();
+    const metodoPropina = propina > 0 ? this.metodoPropina() : null;
     this.errorCobro.set('');
     this.cobrando.set(true);
 
-    this.cajaApi.cobrar(actual.id, pagos).subscribe({
+    this.cajaApi.cobrar(actual.id, pagos, propina, metodoPropina).subscribe({
       next: (cobro) => {
         this.cobrando.set(false);
         this.dialogoCobro().nativeElement.close();
@@ -467,6 +654,8 @@ export class PedidoMesa implements OnInit {
           total: cobro.total,
           mesa: this.mesa()?.nombre ?? '',
           vuelto,
+          propina: cobro.propina,
+          metodoPropina,
         });
         this.dialogoTicket().nativeElement.showModal();
       },
@@ -515,6 +704,117 @@ export class PedidoMesa implements OnInit {
       this.ticket.set(null);
       void this.router.navigateByUrl('/mesas');
     }
+  }
+
+  // ---------------------------------------------------------------- descuento
+
+  protected abrirDescuentoItem(item: ItemPedido): void {
+    this.prepararDescuento(
+      {
+        item,
+        titulo: `Descuento a ${item.nombre}`,
+        base: item.subtotal,
+        tieneDescuento: item.descuentoTipo !== null,
+      },
+      item.descuentoTipo,
+      item.descuentoValor,
+      item.descuentoMotivo,
+    );
+  }
+
+  protected abrirDescuentoCuenta(): void {
+    const p = this.pedido();
+    if (!p) {
+      return;
+    }
+    this.prepararDescuento(
+      {
+        item: null,
+        titulo: 'Descuento a toda la cuenta',
+        base: (centavos(p.subtotal) - centavos(p.descuentoItems)) / 100,
+        tieneDescuento: p.descuentoTipo !== null,
+      },
+      p.descuentoTipo,
+      p.descuentoValor,
+      p.descuentoMotivo,
+    );
+  }
+
+  private prepararDescuento(
+    objetivo: ObjetivoDescuento,
+    tipo: TipoDescuento | null,
+    valor: number | null,
+    motivo: string | null,
+  ): void {
+    this.limpiarMensajes();
+    this.objetivoDescuento.set(objetivo);
+    this.tipoDescuento.set(tipo ?? 'PORCENTAJE');
+    this.valorDescuento.set(valor !== null ? String(Number(valor.toFixed(2))) : '');
+    this.motivoDescuento.set(motivo ?? '');
+    this.intentoDescuento.set(false);
+    this.dialogoDescuento().nativeElement.showModal();
+  }
+
+  protected elegirTipoDescuento(tipo: TipoDescuento): void {
+    if (this.tipoDescuento() !== tipo) {
+      this.tipoDescuento.set(tipo);
+      this.valorDescuento.set('');
+    }
+  }
+
+  protected usarPorcentaje(porcentaje: number): void {
+    this.tipoDescuento.set('PORCENTAJE');
+    this.valorDescuento.set(String(porcentaje));
+  }
+
+  protected escribirValorDescuento(texto: string): void {
+    this.valorDescuento.set(texto);
+  }
+
+  protected escribirMotivoDescuento(texto: string): void {
+    this.motivoDescuento.set(texto);
+  }
+
+  protected usarMotivoDescuento(texto: string): void {
+    this.motivoDescuento.set(texto);
+  }
+
+  protected aplicarDescuento(evento: Event): void {
+    evento.preventDefault();
+    const objetivo = this.objetivoDescuento();
+    this.intentoDescuento.set(true);
+    if (!objetivo || this.errorDescuento() || this.errorMotivoDescuento()) {
+      return;
+    }
+
+    const datos: DescuentoRequest = {
+      tipo: this.tipoDescuento(),
+      valor: aNumero(this.valorDescuento()),
+      motivo: this.motivoDescuento().trim() || null,
+    };
+    const item = objetivo.item;
+    this.dialogoDescuento().nativeElement.close();
+    this.modificar(
+      (id) => (item ? this.api.descuentoItem(id, item.id, datos) : this.api.descuentoCuenta(id, datos)),
+      'Descuento aplicado.',
+    );
+  }
+
+  protected quitarDescuento(): void {
+    const objetivo = this.objetivoDescuento();
+    if (!objetivo) {
+      return;
+    }
+    const item = objetivo.item;
+    this.dialogoDescuento().nativeElement.close();
+    this.modificar(
+      (id) => (item ? this.api.quitarDescuentoItem(id, item.id) : this.api.quitarDescuentoCuenta(id)),
+      'Se quitó el descuento.',
+    );
+  }
+
+  protected cerrarDescuento(): void {
+    this.dialogoDescuento().nativeElement.close();
   }
 
   // ------------------------------------------------------------------- anular

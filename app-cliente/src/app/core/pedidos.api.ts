@@ -6,6 +6,9 @@ import { API_URL } from './config';
 
 export type EstadoItem = 'PENDIENTE' | 'ENVIADO' | 'LISTO' | 'SERVIDO' | 'ANULADO';
 
+/** PORCENTAJE: el valor es el porcentaje (10 = 10 %). MONTO: el valor es en soles. */
+export type TipoDescuento = 'PORCENTAJE' | 'MONTO';
+
 export interface ItemPedido {
   id: number;
   productoId: number;
@@ -15,7 +18,15 @@ export interface ItemPedido {
   nota: string | null;
   /** PENDIENTE = aún en la mesa; ENVIADO = en cocina; LISTO = listo para servir; SERVIDO = ya en la mesa. */
   estado: EstadoItem;
+  /** Precio por cantidad, sin descuento. */
   subtotal: number;
+  /** Lo que se le descuenta a este plato (0 si no tiene descuento). */
+  descuento: number;
+  descuentoTipo: TipoDescuento | null;
+  descuentoValor: number | null;
+  descuentoMotivo: string | null;
+  /** Quién dio el descuento. */
+  descuentoPor: string | null;
 }
 
 export interface Pedido {
@@ -28,9 +39,27 @@ export interface Pedido {
   /** Fecha en formato 2026-11-18T07:05:12Z (hora UTC). */
   abiertoEn: string;
   items: ItemPedido[];
+  /** Lo pedido sin descuentos (sin contar lo anulado). */
+  subtotal: number;
+  /** La suma de los descuentos de cada plato. */
+  descuentoItems: number;
+  /** El descuento a toda la cuenta, ya calculado (se aplica después del de cada plato). */
+  descuentoCuenta: number;
+  descuentoTipo: TipoDescuento | null;
+  descuentoValor: number | null;
+  descuentoMotivo: string | null;
+  descuentoPor: string | null;
+  /** Lo que se cobra: subtotal menos todos los descuentos. */
   total: number;
   /** Cuántos productos faltan por enviar a cocina. */
   pendientes: number;
+}
+
+/** Un descuento a un plato o a toda la cuenta. Solo el administrador puede darlo (el servidor lo exige). */
+export interface DescuentoRequest {
+  tipo: TipoDescuento;
+  valor: number;
+  motivo: string | null;
 }
 
 /** Lo mínimo de cada cuenta abierta, para pintar el mapa de mesas. */
@@ -110,5 +139,23 @@ export class PedidosApi {
 
   anularItem(pedidoId: number, itemId: number): Observable<Pedido> {
     return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/anular`, {});
+  }
+
+  /** Descuento a toda la cuenta (reemplaza al que hubiera). Solo el administrador. */
+  descuentoCuenta(pedidoId: number, datos: DescuentoRequest): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/descuento`, datos);
+  }
+
+  quitarDescuentoCuenta(pedidoId: number): Observable<Pedido> {
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/descuento`);
+  }
+
+  /** Descuento a un plato (reemplaza al que hubiera). Solo el administrador. */
+  descuentoItem(pedidoId: number, itemId: number, datos: DescuentoRequest): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/descuento`, datos);
+  }
+
+  quitarDescuentoItem(pedidoId: number, itemId: number): Observable<Pedido> {
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/descuento`);
   }
 }

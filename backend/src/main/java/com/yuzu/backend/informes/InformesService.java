@@ -1,6 +1,7 @@
 package com.yuzu.backend.informes;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ public class InformesService {
         List<VentaFila> filas = consultas.ventas(restauranteId, periodo.inicioUtc(), periodo.finUtc());
         BigDecimal total = CalculosInforme.total(filas);
         int ventas = filas.size();
+        ExtrasFila extras = consultas.extras(restauranteId, periodo.inicioUtc(), periodo.finUtc());
 
         return new InformeVentasDto(
                 periodo.desde().toString(),
@@ -50,6 +52,8 @@ public class InformesService {
                 ventas,
                 total,
                 CalculosInforme.ticketPromedio(total, ventas),
+                extras.descuentos().setScale(2, RoundingMode.HALF_UP),
+                extras.propinas().setScale(2, RoundingMode.HALF_UP),
                 (int) consultas.cuentasAnuladas(restauranteId, periodo.inicioUtc(), periodo.finUtc()),
                 (int) consultas.ventasAnuladas(restauranteId, periodo.inicioUtc(), periodo.finUtc()),
                 CalculosInforme.porDia(filas, periodo),
