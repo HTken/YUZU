@@ -1,0 +1,54 @@
+/* Indicador "En vivo" y el interruptor de sonido de platos listos (Mejora 5). El menú es de fondo oscuro. */
+.en-vivo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+}
+
+.en-vivo-punto {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9fb3a4;
+}
+
+.en-vivo.conectado .en-vivo-punto {
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+}
+
+.en-vivo.cortado .en-vivo-punto {
+  background: #f87171;
+}
+
+.sonido-avisos {
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sonido-avisos:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sonido-avisos:focus-visible {
+  outline: 3px solid var(--yuzu);
+}
+
+/* En el celular, el puntito va al lado derecho de la barra de arriba. */
+.barra-movil .en-vivo-punto {
+  margin-left: auto;
+  margin-right: 8px;
+}

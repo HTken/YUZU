@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
@@ -10,6 +10,7 @@ import { MAX_PERSONAS, partesIguales } from '../../core/division';
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
 import { ClienteEnCuenta, ClientesApi, ProgramaPuntos } from '../../core/clientes.api';
 import { maximoCanjeable, montoCanje, puntosGanados } from '../../core/clientes';
+import { EnVivo, hayVentanaAbierta } from '../../core/en-vivo.service';
 import {
   MOTIVOS_DESCUENTO,
   PORCENTAJES_DESCUENTO,
@@ -90,6 +91,8 @@ interface Confirmacion {
 })
 export class PedidoMesa implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly enVivo = inject(EnVivo);
+  private readonly destruccion = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly mesasApi = inject(MesasApi);
   private readonly catalogo = inject(CatalogoApi);
@@ -481,6 +484,14 @@ export class PedidoMesa implements OnInit {
       return;
     }
     this.cargar();
+    // En vivo: si otro mozo agrega algo a esta cuenta, cocina deja platos listos o la cobran en caja, se ve al instante.
+    // Nunca mientras se está guardando algo, cobrando o con una ventana abierta: espera a que termine.
+    this.enVivo.alCambiar(
+      ['PEDIDOS', 'COCINA'],
+      this.destruccion,
+      () => this.recargarEnVivo(),
+      () => !this.ocupado() && !this.cobrando() && !hayVentanaAbierta(),
+    );
     // El programa de puntos: si no se puede cargar, se cobra igual, solo que sin canjear puntos.
     this.clientesApi.programa().subscribe({ next: (p) => this.programa.set(p), error: () => this.programa.set(null) });
     // Si se llegó aquí al mover la cuenta, se muestra el aviso.
@@ -545,6 +556,29 @@ export class PedidoMesa implements OnInit {
         return pedido$;
       }),
     );
+  }
+
+  /** Vuelve a pedir la cuenta sin mostrar "Cargando…" (otro equipo cambió algo). Si falla, se queda lo que había. */
+  private recargarEnVivo(): void {
+    if (this.cargando() || this.errorCarga()) {
+      return;
+    }
+    const antes = this.pedido();
+    this.pedidoDeLaPantalla().subscribe({
+      next: (pedido) => {
+        // Si mientras tanto empezó otra acción en esta pantalla, gana lo que traiga esa acción.
+        if (this.ocupado() || this.cobrando() || this.pedido() !== antes) {
+          return;
+        }
+        this.pedido.set(pedido);
+        if (antes && !pedido && !this.sinMesa) {
+          this.aviso.set('Esta cuenta se cobró, se movió o se cerró desde otro equipo: la mesa quedó libre.');
+        }
+      },
+      error: () => {
+        // Se conserva lo que había; la próxima actualización lo corrige.
+      },
+    });
   }
 
   /** Por si otro mozo agregó algo a la misma cuenta. */

@@ -23,6 +23,12 @@
   </div>
 </header>
 
+@if (sonidoBloqueado()) {
+  <p class="aviso-sonido" role="status">
+    Toca cualquier parte de esta pantalla una vez para que suene cuando llegue un pedido (el navegador lo pide al abrirla).
+  </p>
+}
+
 @if (cargando()) {
   <p class="aviso-estado">Cargando la cocina…</p>
 } @else if (errorCarga()) {

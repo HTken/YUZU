@@ -8,6 +8,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.yuzu.backend.suscripcion.SuscripcionService;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -23,6 +24,11 @@ public class SuscripcionInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // Solo al llegar la petición. Cuando se cierra una conexión en vivo (/api/eventos), Spring vuelve a pasar por
+        // aquí para terminarla: no hay nada que revisar, y fallar ahí ya no le podría avisar a nadie.
+        if (request.getDispatcherType() != DispatcherType.REQUEST) {
+            return true;
+        }
         Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
         if (autenticacion != null && autenticacion.getPrincipal() instanceof Jwt) {
             suscripcion.exigirActiva(SesionActual.restauranteId());

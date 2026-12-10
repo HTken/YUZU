@@ -3,6 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
+import { EnVivo } from '../../core/en-vivo.service';
 import { textoTiempo, soles } from '../../core/formato';
 import { Mesa, MesasApi, Salon } from '../../core/mesas.api';
 import { PedidoResumen, PedidosApi } from '../../core/pedidos.api';
@@ -35,6 +36,7 @@ export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
   private readonly pedidosApi = inject(PedidosApi);
   private readonly destruccion = inject(DestroyRef);
+  private readonly enVivo = inject(EnVivo);
 
   protected readonly soles = soles;
 
@@ -88,7 +90,10 @@ export class SalonMesas implements OnInit {
   ngOnInit(): void {
     this.cargar();
 
-    // Otros mozos también toman pedidos: el mapa se refresca solo cada 15 segundos.
+    // En vivo: cuando otro mozo abre una mesa, cocina deja algo listo o se cobra, el mapa se actualiza al instante.
+    this.enVivo.alCambiar(['PEDIDOS'], this.destruccion, () => this.cargar(true));
+
+    // Por si se corta la conexión en vivo: igual se refresca solo cada 15 segundos.
     const reloj = setInterval(() => this.cargar(true), 15000);
     this.destruccion.onDestroy(() => clearInterval(reloj));
   }

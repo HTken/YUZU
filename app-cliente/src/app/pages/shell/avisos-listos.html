@@ -1,0 +1,23 @@
+@if (avisos().length > 0) {
+  <section class="avisos-listos" aria-label="Platos listos">
+    <ul role="status" aria-live="polite">
+      @for (a of avisos(); track a.pedidoId) {
+        <li class="aviso-listo">
+          <button type="button" class="aviso-abrir" (click)="abrir(a)">
+            <span class="aviso-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </span>
+            <span class="aviso-texto">
+              <strong>{{ a.texto }}</strong>
+              <small>Toca para {{ a.esMesa ? 'abrir la mesa' : 'abrir el pedido' }}</small>
+            </span>
+          </button>
+          <button type="button" class="aviso-cerrar" (click)="quitar(a)">
+            <span aria-hidden="true">×</span>
+            <span class="oculto">Cerrar el aviso de {{ a.etiqueta }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}

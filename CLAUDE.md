@@ -16,25 +16,93 @@ Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro a
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
-mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery,
+mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V21` (la última es `V21__para_llevar.sql`; la próxima será `V22__...`).
+Migraciones Flyway: `V2` a `V22` (la última es `V22__mozo_de_la_cuenta.sql`; la próxima será `V23__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (10 dic 2026): **Mejora 4 — pedidos para llevar y delivery**, y antes el mismo día **Mejora 3 —
-clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora 2 — dividir la
-cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las cuatro justo abajo). Antes de esto
+Última sesión (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, y antes el mismo día **Mejora 4 — pedidos
+para llevar y delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba
+cargando), **Mejora 2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las
+cinco justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 5: pantallas en tiempo real (cocina, mozos y caja se actualizan solas)**
+
+Decisiones del dueño: **suena en cocina y para los mozos** (cocina, cuando llega un pedido; el mozo, cuando sus
+platos están listos; cada uno lo puede apagar); el aviso de platos listos le llega **solo al mozo de esa mesa**
+(el que abrió la cuenta), en la pantalla en la que esté, y tocarlo abre esa mesa.
+
+- **Cómo funciona:** al entrar al sistema, cada pestaña o celular deja abierta una conexión "en vivo" con el
+  servidor (Server-Sent Events, `GET /api/eventos`). Cada vez que alguien del restaurante cambia algo (un pedido,
+  cocina, un cobro, mesas o salones), el servidor avisa a las pantallas abiertas **de ese mismo restaurante** y
+  cada una vuelve a pedir sus datos al instante (menos de 1 segundo en la prueba). Se actualizan solas: **mapa de
+  mesas, pantalla de una mesa** (si otro agrega algo a la misma cuenta, cocina deja algo listo o la cobran en
+  caja; nunca mientras se está guardando, cobrando o con una ventana abierta: espera a que termine), **cocina,
+  caja y el tablero de para llevar**. Si la conexión se corta, cada pantalla se sigue actualizando cada pocos
+  segundos como antes (8 s cocina, 15 s mapa y para llevar, 20 s caja) y se reconecta sola; al volver, se pone al
+  día.
+- **Indicador "En vivo"** en el menú (puntito verde; "Conectando…" o "Sin conexión en vivo" si se cortó). En el
+  celular, un puntito en la barra de arriba.
+- **Cocina:** suena (un pitido) cuando llega un pedido, como antes, pero ahora el sonido **viene activado** y se
+  recuerda en cada equipo (botón "Sonido activado"). El navegador no deja sonar nada hasta que alguien toque la
+  pantalla una vez: mientras tanto se ve "Toca cualquier parte de esta pantalla una vez para que suene…".
+- **Aviso al mozo:** cuando cocina marca listos sus platos, al mozo que abrió esa cuenta le aparece abajo
+  "**Mesa 3: 2 platos listos para servir**" (o "Delivery N.° 4: 1 plato listo"), suena con dos tonos que suben
+  (distinto al de cocina) y vibra en el celular. Le llega a **todos sus equipos** abiertos y a nadie más. Tocarlo
+  abre la mesa; la × lo cierra. En el menú: "Sonido de platos listos: activado / apagado" (se recuerda en cada
+  equipo). Si el mismo que abrió la cuenta marca los platos listos (un administrador que también cocina), no se
+  avisa a sí mismo.
+- Si la cuenta que el mozo tiene abierta en pantalla se cobra o se cierra desde otro equipo, la pantalla avisa
+  "Esta cuenta se cobró, se movió o se cerró desde otro equipo: la mesa quedó libre."
+- Backend: `V22__mozo_de_la_cuenta.sql` (`pedidos.mozo_id`: quién abrió la cuenta, para avisarle solo a él; las
+  cuentas de antes quedan sin él y no reciben el aviso). Paquete nuevo `envivo`: `CanalEnVivo` (las conexiones
+  abiertas por restaurante, un aviso cada 20 s para que no se corten, máximo 200 por restaurante, cada una dura
+  15 min y el navegador se reconecta solo), `EventosController` (`GET /api/eventos`, cualquier usuario del
+  restaurante; el restaurante sale del token), `AvisoDeCambiosInterceptor` (después de cada POST/PUT/DELETE que
+  salió bien avisa qué cambió), `AvisosEnVivo` (manda "platos listos" recién cuando quedó guardado en la base) y la
+  lógica pura `ReglasEnVivo` (qué pantallas cambian según la ruta: PEDIDOS, COCINA, CAJA). `SecurityConfig` deja
+  pasar el "despacho asíncrono" con que Spring cierra esas conexiones.
+- **Dos límites a saber:** (1) los avisos viven en la memoria del backend: sirve mientras YUZU corra en **un solo
+  servidor** (como el Droplet planeado); con varios servidores habría que pasarlos por algo compartido (Redis).
+  (2) **Solo en tu PC** (sin HTTPS), Chrome permite 6 conexiones a la vez con `localhost:8080`, y cada pestaña
+  abierta de YUZU usa una para lo "en vivo": con más de 5 pestañas abiertas de app-cliente, las demás pueden
+  quedarse cargando. En producción (HTTPS con Caddy) no pasa.
+
+**Verificado de verdad:** `mvn clean test` (**212 pruebas en verde**, 10 nuevas: `ReglasEnVivoTest` y una en
+`AislamientoEntreRestaurantesTest` que confirma que **un cambio del restaurante A no le llega al B**; la migración
+V22 corrió en un MySQL 8 real con Testcontainers), `ng build` de los 2 frontends sin errores. **Probado en un
+navegador** (Playwright) con 4 sesiones a la vez (mozo Pepe, cocina Rita, caja y un administrador) y un celular,
+con backend y base temporales (ya borrados): Pepe envió la Mesa 1 → cocina la vio en 0.3 s y sonó; Pepe se fue a
+Clientes, cocina marcó "Todo listo" → a Pepe le apareció "Mesa 1: 3 platos listos para servir" en 0.1 s con su
+sonido (a la caja y a cocina no les llegó); tocarlo abrió la Mesa 1; el administrador cobró desde otro equipo →
+la caja mostró S/ 72.00 en menos de 1 s y la Mesa 1 de Pepe avisó que se cobró; en el celular de Pepe el mapa
+mostró la Mesa 2 ocupada en 0.3 s y le llegó el aviso a sus dos equipos (sin scroll de lado a 390 px); con el
+sonido apagado el aviso aparece pero no suena (y sigue apagado al recargar); lo que el administrador agregó a la
+Mesa 2 apareció en la pantalla de Pepe en menos de 1 s; **se reinició el backend** y las pantallas volvieron solas
+a "En vivo" y siguieron actualizándose. **No probado:** en tu PC ni en celulares reales (el sonido y la vibración
+dependen de cada equipo).
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V22__mozo_de_la_cuenta.sql`; paquete nuevo
+`envivo/` (`ReglasEnVivo`, `CanalEnVivo`, `EventosController`, `AvisoDeCambiosInterceptor`, `AvisosEnVivo`,
+`PlatosListos`) y la prueba `ReglasEnVivoTest`; modificados `pedido/Pedido.java` (`mozoId`),
+`pedido/PedidosService.java`, `caja/CobroService.java`, `cocina/CocinaService.java`, `config/WebConfig.java`,
+`config/SecurityConfig.java`, `config/SuscripcionInterceptor.java` y la prueba `AislamientoEntreRestaurantesTest`.
+`app-cliente/`: nuevos `core/en-vivo.service.ts`, `core/sonido.ts`, `pages/shell/avisos-listos.ts/.html/.css`,
+`pages/shell/shell-en-vivo.css`, `pages/cocina/cocina-en-vivo.css`; modificados `pages/shell/shell.ts`,
+`pages/shell/shell.html`, `pages/cocina/cocina.ts`, `pages/cocina/cocina.html`, `pages/salon/salon.ts`,
+`pages/salon/pedido.ts`, `pages/caja/caja.ts`, `pages/llevar/llevar.ts`. Ningún `.css` existente se tocó.
+`app-plataforma/`: sin cambios (no usa estas pantallas; se confirmó que sigue compilando).
 
 **Mejora 4: pedidos para llevar y delivery (sin mesa)**
 
@@ -679,8 +747,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 5 (pantallas en tiempo real: cocina, mozos y caja se actualizan solas), ver "Pendientes
-  propuestos" abajo.
+- Siguiente paso: Mejora 6 (reservas de mesas), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -697,7 +764,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V22__...`). Nunca se edita una migración ya aplicada.
+  (`V23__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -733,7 +800,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 2. ~~Dividir cuenta, mover un pedido a otra mesa y juntar mesas.~~ **Hecho (10 dic 2026).**
 3. ~~Clientes frecuentes (datos, historial de consumo, puntos).~~ **Hecho (10 dic 2026).**
 4. ~~Pedidos para llevar y delivery (sin mesa).~~ **Hecho (10 dic 2026).**
-5. Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).
+5. ~~Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).~~ **Hecho (10 dic 2026).**
 6. Reservas de mesas.
 7. Carta digital con QR para los comensales.
 8. Proveedores y compras (órdenes de compra, deudas, el stock sube al recibir).

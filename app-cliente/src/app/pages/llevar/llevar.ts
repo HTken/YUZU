@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { EnVivo } from '../../core/en-vivo.service';
 import { centavos, hora, soles, textoTiempo } from '../../core/formato';
 import { EtapaEntrega, Pedido, PedidoLlevar, PedidosApi, TipoPedido } from '../../core/pedidos.api';
 import { DatosEntrega } from './datos-entrega';
@@ -29,6 +30,7 @@ export class Llevar implements OnInit {
   private readonly api = inject(PedidosApi);
   private readonly router = inject(Router);
   private readonly destruccion = inject(DestroyRef);
+  private readonly enVivo = inject(EnVivo);
   private readonly ventanaEntrega = viewChild.required(DatosEntrega);
   private readonly dialogoRepartidor = viewChild.required<ElementRef<HTMLDialogElement>>('dlgRepartidor');
 
@@ -67,6 +69,9 @@ export class Llevar implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    // En vivo: pedidos nuevos, platos listos en cocina, cobros y etapas de otros equipos se ven al instante.
+    this.enVivo.alCambiar(['PEDIDOS'], this.destruccion, () => this.cargar(true), () => this.ocupado() === null);
+    // Por si se corta la conexión en vivo: igual se refresca solo cada 15 segundos.
     const reloj = setInterval(() => this.cargar(true), 15000);
     this.destruccion.onDestroy(() => clearInterval(reloj));
   }

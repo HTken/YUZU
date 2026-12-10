@@ -1,0 +1,135 @@
+/* Avisos de platos listos para el mozo (Mejora 5). Flotan sobre cualquier pantalla. */
+.avisos-listos {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.avisos-listos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.aviso-listo {
+  display: flex;
+  align-items: stretch;
+  background: #fff;
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-left: 5px solid var(--hoja);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  animation: aviso-entra 0.25s ease-out;
+}
+
+.aviso-abrir {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aviso-abrir:hover,
+.aviso-abrir:focus-visible {
+  background: var(--hoja-suave);
+}
+
+.aviso-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--hoja);
+}
+
+.aviso-icono svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--yuzu);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aviso-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aviso-texto strong {
+  overflow-wrap: anywhere;
+}
+
+.aviso-texto small {
+  color: var(--texto-suave);
+}
+
+.aviso-cerrar {
+  flex: none;
+  width: 44px;
+  border: 0;
+  border-left: 1px solid var(--borde);
+  background: none;
+  color: var(--texto-suave);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.aviso-cerrar:hover,
+.aviso-cerrar:focus-visible {
+  background: var(--hoja-suave);
+  color: var(--texto);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .avisos-listos {
+    right: 16px;
+    left: 16px;
+    bottom: 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso-listo {
+    animation: none;
+  }
+}

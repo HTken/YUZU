@@ -2,8 +2,10 @@ package com.yuzu.backend.multiempresa;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -27,6 +29,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -89,6 +92,7 @@ class AislamientoEntreRestaurantesTest {
 
     private Long restauranteA;
     private Long restauranteB;
+    private Long usuarioAdminA;
     private Long usuarioAdminB;
     private Long categoriaDeA;
     private Long productoDeA;
@@ -103,7 +107,7 @@ class AislamientoEntreRestaurantesTest {
 
         restauranteA = crearRestaurante(plan, "cocina-criolla-a-" + sufijo);
         restauranteB = crearRestaurante(plan, "cocina-criolla-b-" + sufijo);
-        crearUsuarioAdmin(restauranteA, "admin.a");
+        usuarioAdminA = crearUsuarioAdmin(restauranteA, "admin.a");
         usuarioAdminB = crearUsuarioAdmin(restauranteB, "admin.b");
 
         Categoria categoria = new Categoria();
@@ -161,6 +165,48 @@ class AislamientoEntreRestaurantesTest {
         // El producto del restaurante A sigue intacto.
         Producto producto = productos.findByIdAndRestauranteId(productoDeA, restauranteA).orElseThrow();
         assertThatSigueIntacto(producto);
+    }
+
+    /**
+     * Pantallas en tiempo real: cuando el restaurante A cambia algo, sus pantallas abiertas reciben el aviso y las del
+     * restaurante B no (cada conexión en vivo es del restaurante de su token).
+     */
+    @Test
+    void losAvisosEnVivoDeUnRestauranteNoLleganAOtro() throws Exception {
+        String tokenA = token(restauranteA, usuarioAdminA, "admin.a", "ADMIN");
+        String tokenB = token(restauranteB, usuarioAdminB, "admin.b", "ADMIN");
+
+        MvcResult pantallaA = mockMvc.perform(get("/api/eventos").header("Authorization", "Bearer " + tokenA))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        MvcResult pantallaB = mockMvc.perform(get("/api/eventos").header("Authorization", "Bearer " + tokenB))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        mockMvc.perform(post("/api/salones")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("nombre", "Terraza", "orden", 1, "activo", true))))
+                .andExpect(status().is2xxSuccessful());
+
+        // Los avisos salen desde otro hilo y se escriben por partes: se espera a que llegue completo.
+        long limite = System.currentTimeMillis() + 5000;
+        while (!pantallaA.getResponse().getContentAsString().contains("{\"temas\":[\"PEDIDOS\"]}")
+                && System.currentTimeMillis() < limite) {
+            Thread.sleep(50);
+        }
+        String recibidoA = pantallaA.getResponse().getContentAsString();
+        String recibidoB = pantallaB.getResponse().getContentAsString();
+
+        if (!recibidoA.contains("event:hola") || !recibidoA.contains("event:cambio") || !recibidoA.contains("PEDIDOS")) {
+            throw new AssertionError("La pantalla del restaurante A no recibió el aviso de su cambio: " + recibidoA);
+        }
+        if (!recibidoB.contains("event:hola")) {
+            throw new AssertionError("La pantalla del restaurante B no quedó conectada: " + recibidoB);
+        }
+        if (recibidoB.contains("event:cambio")) {
+            throw new AssertionError("Un cambio del restaurante A le llegó al restaurante B: " + recibidoB);
+        }
     }
 
     private static void assertThatSigueIntacto(Producto producto) {

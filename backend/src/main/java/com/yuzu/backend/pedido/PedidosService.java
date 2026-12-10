@@ -151,6 +151,7 @@ public class PedidosService {
         pedido.setRestauranteId(restauranteId);
         pedido.setMesaId(mesaId);
         pedido.setMozo(nombreDeQuienAtiende(restauranteId));
+        pedido.setMozoId(SesionActual.usuarioId());
         pedido.setAbiertoEn(ahora());
         return armar(pedidos.save(pedido));
     }
@@ -316,6 +317,7 @@ public class PedidosService {
         pedido.setRestauranteId(restauranteId);
         pedido.setTipo(tipo);
         pedido.setMozo(nombreDeQuienAtiende(restauranteId));
+        pedido.setMozoId(SesionActual.usuarioId());
         pedido.setAbiertoEn(ahora());
         pedido.setEtapa(Pedido.EN_PREPARACION);
         pedido.setNumeroOrden(contador.siguiente(restauranteId, LocalDate.now(LIMA)));

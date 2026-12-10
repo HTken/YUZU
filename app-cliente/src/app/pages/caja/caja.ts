@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 
 import { AuthService } from '../../core/auth.service';
 import { CajaApi, ResumenTurno, Turno, Venta, etiquetaMetodo } from '../../core/caja.api';
+import { EnVivo, hayVentanaAbierta } from '../../core/en-vivo.service';
 import { PATRON_MONTO, aNumero, centavos, fechaHora, hora, soles, ticketNumero } from '../../core/formato';
 import { imprimirTicket } from '../../core/ticket';
 import { AnularVenta, ResultadoAnulacion } from './anular-venta';
@@ -25,6 +26,7 @@ export class Caja implements OnInit {
   private readonly api = inject(CajaApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destruccion = inject(DestroyRef);
+  private readonly enVivo = inject(EnVivo);
   private readonly auth = inject(AuthService);
   private readonly anulacion = viewChild.required(AnularVenta);
   private readonly dialogoMovimiento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgMovimiento');
@@ -87,7 +89,16 @@ export class Caja implements OnInit {
   ngOnInit(): void {
     this.cargar();
 
-    // Otros cajeros o el administrador también cobran: la pantalla se refresca sola cada 20 segundos.
+    // En vivo: cuando otro cajero o el administrador cobra, anula o registra un movimiento, se actualiza al instante.
+    // Con una ventana abierta (por ejemplo, anulando una venta) espera a que se cierre.
+    this.enVivo.alCambiar(
+      ['CAJA'],
+      this.destruccion,
+      () => this.cargar(true),
+      () => !this.ocupado() && !hayVentanaAbierta(),
+    );
+
+    // Por si se corta la conexión en vivo: igual se refresca sola cada 20 segundos.
     const reloj = setInterval(() => {
       if (!this.ocupado()) {
         this.cargar(true);

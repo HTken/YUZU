@@ -9,12 +9,15 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
+import com.yuzu.backend.envivo.PlatosListos;
+import com.yuzu.backend.envivo.ReglasEnVivo;
 import com.yuzu.backend.mesa.Mesa;
 import com.yuzu.backend.mesa.MesaRepository;
 import com.yuzu.backend.mesa.Salon;
@@ -41,15 +44,18 @@ public class CocinaService {
     private final PedidoRepository pedidos;
     private final MesaRepository mesas;
     private final SalonRepository salones;
+    private final ApplicationEventPublisher eventos;
 
     public CocinaService(PedidoItemRepository items,
                          PedidoRepository pedidos,
                          MesaRepository mesas,
-                         SalonRepository salones) {
+                         SalonRepository salones,
+                         ApplicationEventPublisher eventos) {
         this.items = items;
         this.pedidos = pedidos;
         this.mesas = mesas;
         this.salones = salones;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -66,14 +72,39 @@ public class CocinaService {
         List<PedidoItem> platos = items.bloquearPorIds(restauranteId, ids.stream().distinct().toList());
 
         LocalDateTime ahora = Tiempo.ahora();
+        List<ReglasEnVivo.PlatoListo> recienListos = new ArrayList<>();
         for (PedidoItem plato : platos) {
             if (PedidoItem.ENVIADO.equals(plato.getEstado()) && plato.isPasaPorCocina()) {
                 plato.setEstado(PedidoItem.LISTO);
                 plato.setListoEn(ahora);
+                recienListos.add(new ReglasEnVivo.PlatoListo(plato.getPedidoId(), plato.getCantidad()));
             }
         }
         items.saveAll(platos);
+        avisarAlMozo(restauranteId, recienListos);
         return armar(restauranteId);
+    }
+
+    /**
+     * Un aviso por cuenta para el mozo que la abrió ("Mesa 3: 2 platos listos"). Se manda recién cuando esto quede
+     * guardado (ver AvisosEnVivo).
+     */
+    private void avisarAlMozo(Long restauranteId, List<ReglasEnVivo.PlatoListo> recienListos) {
+        Map<Long, Integer> porCuenta = ReglasEnVivo.unidadesPorCuenta(recienListos);
+        if (porCuenta.isEmpty()) {
+            return;
+        }
+        Long quienMarco = SesionActual.usuarioId();
+        for (Pedido pedido : pedidos.findAllById(porCuenta.keySet())) {
+            if (!restauranteId.equals(pedido.getRestauranteId())
+                    || !ReglasEnVivo.avisarAlMozo(pedido.getMozoId(), quienMarco)) {
+                continue;
+            }
+            Mesa mesa = pedido.getMesaId() == null ? null
+                    : mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId).orElse(null);
+            eventos.publishEvent(new PlatosListos(restauranteId, pedido.getMozoId(), pedido.getId(), pedido.getTipo(),
+                    pedido.getMesaId(), nombre(pedido, mesa), porCuenta.get(pedido.getId())));
+        }
     }
 
     /** Deshace un "listo" por error: el plato vuelve a la lista de cocina. */

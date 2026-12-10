@@ -3,7 +3,9 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { Observable } from 'rxjs';
 
 import { AnuladoCocina, Cocina as EstadoCocina, CocinaApi, ListoCocina, TicketCocina } from '../../core/cocina.api';
+import { EnVivo } from '../../core/en-vivo.service';
 import { hora } from '../../core/formato';
+import { Sonido } from '../../core/sonido';
 
 type Prioridad = 'normal' | 'atencion' | 'urgente';
 
@@ -15,11 +17,13 @@ const MINUTOS_URGENTE = 20;
 @Component({
   selector: 'app-cocina',
   templateUrl: './cocina.html',
-  styleUrl: './cocina.css',
+  styleUrls: ['./cocina.css', './cocina-en-vivo.css'],
 })
 export class Cocina implements OnInit {
   private readonly api = inject(CocinaApi);
   private readonly destruccion = inject(DestroyRef);
+  private readonly enVivo = inject(EnVivo);
+  private readonly sonidos = inject(Sonido);
 
   protected readonly hora = hora;
 
@@ -37,8 +41,11 @@ export class Cocina implements OnInit {
   /** Tickets que llegaron en la última actualización, para resaltarlos. */
   protected readonly nuevos = signal<ReadonlySet<string>>(new Set());
 
-  protected readonly sonido = signal(false);
-  private audio: AudioContext | null = null;
+  /** Se recuerda en este equipo: por defecto suena. */
+  protected readonly sonido = this.sonidos.activado('cocina');
+
+  /** El sonido está activado, pero el navegador no deja sonar hasta que alguien toque la pantalla. */
+  protected readonly sonidoBloqueado = computed(() => this.sonido() && this.sonidos.bloqueado());
 
   /** null hasta la primera carga: lo que ya estaba al abrir la pantalla no se considera "nuevo". */
   private conocidos: Set<string> | null = null;
@@ -51,16 +58,16 @@ export class Cocina implements OnInit {
   ngOnInit(): void {
     this.cargar();
 
-    // Los mozos envían pedidos en cualquier momento: la pantalla se refresca sola cada 8 segundos.
+    // En vivo: apenas un mozo envía algo (o se anula un plato), la pantalla se actualiza.
+    this.enVivo.alCambiar(['COCINA', 'PEDIDOS'], this.destruccion, () => this.cargar(true), () => !this.ocupado());
+
+    // Por si se corta la conexión en vivo: igual se refresca sola cada 8 segundos.
     const reloj = setInterval(() => {
       if (!this.ocupado()) {
         this.cargar(true);
       }
     }, 8000);
-    this.destruccion.onDestroy(() => {
-      clearInterval(reloj);
-      void this.audio?.close();
-    });
+    this.destruccion.onDestroy(() => clearInterval(reloj));
   }
 
   protected cargar(silencioso = false): void {
@@ -211,10 +218,10 @@ export class Cocina implements OnInit {
 
   // -------------------------------------------------------------------- sonido
 
-  /** El navegador solo deja sonar el audio después de que la persona toca algo; por eso es un botón. */
+  /** Activa o apaga el sonido en este equipo (se recuerda). Tocar el botón también le da permiso al navegador. */
   protected alternarSonido(): void {
     const activar = !this.sonido();
-    this.sonido.set(activar);
+    this.sonidos.cambiar('cocina', activar);
     if (activar) {
       this.pitar();
     }
@@ -222,33 +229,6 @@ export class Cocina implements OnInit {
 
   /** Un pitido para pedidos nuevos; dos pitidos más graves para un plato anulado. */
   private pitar(anulado = false): void {
-    try {
-      this.audio ??= new AudioContext();
-      const contexto = this.audio;
-      if (contexto.state === 'suspended') {
-        void contexto.resume();
-      }
-      const oscilador = contexto.createOscillator();
-      const volumen = contexto.createGain();
-      oscilador.type = 'sine';
-      oscilador.frequency.value = anulado ? 440 : 880;
-      volumen.gain.value = 0.2;
-      oscilador.connect(volumen);
-      volumen.connect(contexto.destination);
-      const inicio = contexto.currentTime;
-      oscilador.start(inicio);
-      oscilador.stop(inicio + 0.3);
-
-      if (anulado) {
-        const segundo = contexto.createOscillator();
-        segundo.type = 'sine';
-        segundo.frequency.value = 440;
-        segundo.connect(volumen);
-        segundo.start(inicio + 0.45);
-        segundo.stop(inicio + 0.75);
-      }
-    } catch {
-      // Sin audio disponible: la pantalla funciona igual, solo que sin aviso sonoro.
-    }
+    this.sonidos.pitar(anulado ? 'anulado' : 'nuevo');
   }
 }

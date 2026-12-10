@@ -58,6 +58,10 @@ public class Pedido {
     @Column(nullable = false, length = 150)
     private String mozo;
 
+    /** El usuario que abrió la cuenta (null en las cuentas de antes de la V22). Recibe el aviso de platos listos. */
+    @Column(name = "mozo_id")
+    private Long mozoId;
+
     @Column(name = "abierto_en", nullable = false)
     private LocalDateTime abiertoEn;
 

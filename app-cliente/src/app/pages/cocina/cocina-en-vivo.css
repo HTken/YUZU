@@ -1,0 +1,9 @@
+/* Mejora 5: aviso de que el navegador todavía no deja sonar (hay que tocar la pantalla una vez). */
+.aviso-sonido {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--yuzu-oscuro);
+  border-radius: 10px;
+  background: #fff8d6;
+  color: var(--texto);
+}

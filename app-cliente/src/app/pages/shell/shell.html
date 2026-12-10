@@ -13,6 +13,14 @@
       </svg>
     </button>
     <span class="logo">yuzu</span>
+    <span
+      class="en-vivo-punto"
+      [class.conectado]="enVivo.estado() === 'en-vivo'"
+      role="img"
+      [attr.aria-label]="textoEnVivo()"
+      [attr.title]="textoEnVivo()"
+      [style.background]="enVivo.estado() === 'en-vivo' ? '#4ade80' : enVivo.estado() === 'sin-conexion' ? '#f87171' : null"
+    ></span>
   </header>
 
   <aside class="menu" id="menu">
@@ -114,6 +122,20 @@
     </nav>
 
     <div class="menu-pie">
+      <p
+        class="en-vivo"
+        [class.conectado]="enVivo.estado() === 'en-vivo'"
+        [class.cortado]="enVivo.estado() === 'sin-conexion'"
+        [attr.title]="enVivo.estado() === 'en-vivo' ? 'Las pantallas se actualizan solas al instante' : 'Las pantallas se siguen actualizando solas cada pocos segundos'"
+      >
+        <span class="en-vivo-punto" aria-hidden="true"></span>
+        {{ textoEnVivo() }}
+      </p>
+      @if (puede('ADMIN', 'CAJERO', 'MOZO')) {
+        <button type="button" class="sonido-avisos" [attr.aria-pressed]="sonidoAvisos()" (click)="alternarSonidoAvisos()">
+          Sonido de platos listos: {{ sonidoAvisos() ? 'activado' : 'apagado' }}
+        </button>
+      }
       <p class="restaurante">{{ auth.sesion()?.restaurante }}</p>
       <p class="usuario">{{ auth.sesion()?.nombre }}<br />Rol: {{ auth.sesion()?.rol }}</p>
       <button type="button" class="salir" (click)="auth.logout()">Cerrar sesión</button>
@@ -138,3 +160,5 @@
     <router-outlet />
   </main>
 </div>
+
+<app-avisos-listos />

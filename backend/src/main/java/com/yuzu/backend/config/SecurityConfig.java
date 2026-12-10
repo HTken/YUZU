@@ -29,6 +29,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import jakarta.servlet.DispatcherType;
+
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 @Configuration
@@ -61,6 +63,9 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // La conexión en vivo (/api/eventos) se revisa al abrirse; cuando Spring la termina de cerrar vuelve
+                // a pasar por aquí sin token (es un "despacho asíncrono"): eso se deja pasar.
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/logout",
                         "/api/plataforma/auth/login", "/api/plataforma/auth/logout", "/error").permitAll()
                 // Lo que llama Culqi, no el navegador: no manda ningún token (ver CulqiWebhookController).

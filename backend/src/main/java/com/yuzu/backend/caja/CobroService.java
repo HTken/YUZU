@@ -155,6 +155,7 @@ public class CobroService {
         venta.setRestauranteId(restauranteId);
         venta.setMesaId(cuenta.getMesaId());
         venta.setMozo(cuenta.getMozo());
+        venta.setMozoId(cuenta.getMozoId());
         venta.setAbiertoEn(cuenta.getAbiertoEn());
         venta.setEstado(Pedido.PAGADO);
         venta.setDescuentoTipo(cuenta.getDescuentoTipo());
