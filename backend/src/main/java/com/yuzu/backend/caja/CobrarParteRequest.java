@@ -32,7 +32,17 @@ public record CobrarParteRequest(
         BigDecimal propina,
 
         @Size(max = 20, message = "El método de pago de la propina no es válido")
-        String metodoPropina) {
+        String metodoPropina,
+
+        /**
+         * El cliente frecuente de esta venta (gana sus puntos y puede canjear). Si no se manda: al cobrar toda la
+         * cuenta, el de la cuenta; al cobrar por separado, ninguno.
+         */
+        Long clienteId,
+
+        /** Puntos del cliente que se canjean como descuento. Opcional. */
+        @Min(value = 0, message = "Los puntos a canjear no pueden ser negativos")
+        Integer puntosCanjear) {
 
     /** Un plato de la cuenta y cuántas de sus unidades se cobran. */
     public record Plato(

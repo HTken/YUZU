@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
+import { ClienteEnCuenta } from './clientes.api';
 import { API_URL } from './config';
 
 export type EstadoItem = 'PENDIENTE' | 'ENVIADO' | 'LISTO' | 'SERVIDO' | 'ANULADO';
@@ -47,6 +48,8 @@ export interface Pedido {
   abiertoEn: string;
   /** Las otras mesas que ocupa la cuenta (vacío si es una sola). */
   mesasUnidas: MesaUnida[];
+  /** El cliente frecuente de la cuenta, o null. */
+  cliente: ClienteEnCuenta | null;
   items: ItemPedido[];
   /** Lo pedido sin descuentos (sin contar lo anulado). */
   subtotal: number;
@@ -99,6 +102,18 @@ export interface ItemActualizar {
   nota: string | null;
 }
 
+/**
+ * Completa lo que un servidor con una versión anterior todavía no manda (por ejemplo, las mesas unidas), para que
+ * una pantalla nunca se rompa por un dato que falta: se toma como "no hay".
+ */
+export function normalizarPedido(p: Pedido): Pedido {
+  return { ...p, mesasUnidas: p.mesasUnidas ?? [], items: p.items ?? [], cliente: p.cliente ?? null };
+}
+
+export function normalizarResumen(p: PedidoResumen): PedidoResumen {
+  return { ...p, mesasUnidas: p.mesasUnidas ?? [] };
+}
+
 /** Pedidos de salón. El restaurante lo decide el servidor según tu sesión, nunca se envía desde aquí. */
 @Injectable({ providedIn: 'root' })
 export class PedidosApi {
@@ -106,82 +121,91 @@ export class PedidosApi {
   private readonly url = `${API_URL}/api/pedidos`;
 
   abiertos(): Observable<PedidoResumen[]> {
-    return this.http.get<PedidoResumen[]>(`${this.url}/abiertos`);
+    return this.http.get<PedidoResumen[]>(`${this.url}/abiertos`).pipe(map((lista) => lista.map(normalizarResumen)));
   }
 
   obtener(id: number): Observable<Pedido> {
-    return this.http.get<Pedido>(`${this.url}/${id}`);
+    return this.http.get<Pedido>(`${this.url}/${id}`).pipe(map(normalizarPedido));
   }
 
   /** Abre la cuenta de una mesa. Si ya había una abierta, devuelve esa misma. */
   abrir(mesaId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(this.url, { mesaId });
+    return this.http.post<Pedido>(this.url, { mesaId }).pipe(map(normalizarPedido));
   }
 
   agregar(pedidoId: number, datos: ItemRequest): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/items`, datos);
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/items`, datos).pipe(map(normalizarPedido));
   }
 
   actualizar(pedidoId: number, itemId: number, datos: ItemActualizar): Observable<Pedido> {
-    return this.http.put<Pedido>(`${this.url}/${pedidoId}/items/${itemId}`, datos);
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/items/${itemId}`, datos).pipe(map(normalizarPedido));
   }
 
   quitar(pedidoId: number, itemId: number): Observable<Pedido> {
-    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/items/${itemId}`);
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/items/${itemId}`).pipe(map(normalizarPedido));
   }
 
   enviar(pedidoId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/enviar`, {});
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/enviar`, {}).pipe(map(normalizarPedido));
   }
 
   anular(pedidoId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/anular`, {});
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/anular`, {}).pipe(map(normalizarPedido));
   }
 
   /** El mozo marca un plato como servido. */
   servir(pedidoId: number, itemId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/servir`, {});
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/servir`, {}).pipe(map(normalizarPedido));
   }
 
   /** El mozo marca como servido todo lo que está listo. */
   servirListos(pedidoId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/servir`, {});
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/servir`, {}).pipe(map(normalizarPedido));
   }
 
   anularItem(pedidoId: number, itemId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/anular`, {});
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/anular`, {}).pipe(map(normalizarPedido));
   }
 
   /** Pasa la cuenta a otra mesa libre. Las mesas que tenía unidas siguen unidas. */
   mover(pedidoId: number, mesaId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/mover`, { mesaId });
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/mover`, { mesaId }).pipe(map(normalizarPedido));
   }
 
   /** Une otra mesa a la cuenta. Si esa mesa tenía su propia cuenta, las dos cuentas se juntan en una. */
   juntar(pedidoId: number, mesaId: number): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.url}/${pedidoId}/juntar`, { mesaId });
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/juntar`, { mesaId }).pipe(map(normalizarPedido));
   }
 
   /** Separa una mesa unida: vuelve a quedar libre. Los platos se quedan en la cuenta. */
   separarMesa(pedidoId: number, mesaId: number): Observable<Pedido> {
-    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/mesas/${mesaId}`);
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/mesas/${mesaId}`).pipe(map(normalizarPedido));
+  }
+
+  /** Pone un cliente frecuente en la cuenta (reemplaza al que hubiera). */
+  asignarCliente(pedidoId: number, clienteId: number): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/cliente`, { clienteId }).pipe(map(normalizarPedido));
+  }
+
+  quitarCliente(pedidoId: number): Observable<Pedido> {
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/cliente`).pipe(map(normalizarPedido));
   }
 
   /** Descuento a toda la cuenta (reemplaza al que hubiera). Solo el administrador. */
   descuentoCuenta(pedidoId: number, datos: DescuentoRequest): Observable<Pedido> {
-    return this.http.put<Pedido>(`${this.url}/${pedidoId}/descuento`, datos);
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/descuento`, datos).pipe(map(normalizarPedido));
   }
 
   quitarDescuentoCuenta(pedidoId: number): Observable<Pedido> {
-    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/descuento`);
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/descuento`).pipe(map(normalizarPedido));
   }
 
   /** Descuento a un plato (reemplaza al que hubiera). Solo el administrador. */
   descuentoItem(pedidoId: number, itemId: number, datos: DescuentoRequest): Observable<Pedido> {
-    return this.http.put<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/descuento`, datos);
+    return this.http.put<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/descuento`, datos).pipe(map(normalizarPedido));
   }
 
   quitarDescuentoItem(pedidoId: number, itemId: number): Observable<Pedido> {
-    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/descuento`);
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/descuento`).pipe(map(normalizarPedido));
   }
 }

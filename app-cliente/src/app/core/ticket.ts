@@ -158,14 +158,26 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   partes.push(`<div class="dato">Mesa: ${escaparHtml(ticket.mesa)}</div>`);
   partes.push(`<div class="dato">Atendió: ${escaparHtml(ticket.mozo)}</div>`);
   partes.push(`<div class="dato">Cobró: ${escaparHtml(ticket.cobradoPor)}</div>`);
+  if (ticket.cliente) {
+    partes.push(`<div class="dato">Cliente: ${escaparHtml(ticket.cliente)}</div>`);
+  }
   partes.push('<hr class="raya">');
 
   partes.push(lineas(ticket));
   partes.push('<hr class="raya">');
 
+  const descuentoPuntos = ticket.descuentoPuntos ?? 0;
   if (ticket.descuentos > 0) {
     partes.push(`<div class="fila"><span>Subtotal</span><span>S/ ${monto(ticket.subtotal)}</span></div>`);
-    partes.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(ticket.descuentos)}</span></div>`);
+    const otros = ticket.descuentos - descuentoPuntos;
+    if (otros > 0.004) {
+      partes.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(otros)}</span></div>`);
+    }
+    if (descuentoPuntos > 0) {
+      partes.push(
+        `<div class="fila"><span>Canje de ${ticket.puntosCanjeados} puntos</span><span>-S/ ${monto(descuentoPuntos)}</span></div>`,
+      );
+    }
   }
   partes.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(ticket.total)}</span></div>`);
   for (const pago of ticket.pagos) {
@@ -175,6 +187,9 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
     // La propina va aparte del total: no es parte de lo consumido.
     const metodo = ticket.propinaMetodo ? ` (${escaparHtml(etiquetaMetodo(ticket.propinaMetodo))})` : '';
     partes.push(`<div class="fila"><span>Propina${metodo}</span><span>S/ ${monto(ticket.propina)}</span></div>`);
+  }
+  if ((ticket.puntosGanados ?? 0) > 0) {
+    partes.push(`<div class="fila"><span>Puntos ganados</span><span>${ticket.puntosGanados}</span></div>`);
   }
   if (opciones.vuelto != null && opciones.vuelto > 0) {
     partes.push(`<div class="fila fuerte"><span>Vuelto</span><span>S/ ${monto(opciones.vuelto)}</span></div>`);
@@ -214,6 +229,10 @@ export function ticketDePrueba(negocio: Negocio): TicketVenta {
     pagos: [{ metodo: 'EFECTIVO', monto: 54 }],
     propina: 0,
     propinaMetodo: null,
+    cliente: null,
+    puntosGanados: 0,
+    puntosCanjeados: 0,
+    descuentoPuntos: 0,
   };
 }
 

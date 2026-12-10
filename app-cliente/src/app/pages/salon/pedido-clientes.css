@@ -1,0 +1,83 @@
+/* Cliente frecuente y puntos en la pantalla de la mesa (va aparte de pedido.css). */
+
+.cliente-cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: -6px 0 12px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--borde);
+  border-radius: 10px;
+}
+
+.cliente-cuenta > .enlace:only-child {
+  padding-left: 0;
+}
+
+.cc-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cc-datos small {
+  color: var(--texto-suave);
+}
+
+.cc-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.cliente-cobro {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+}
+
+.cliente-cobro > .enlace:only-child {
+  padding-left: 0;
+}
+
+.cc-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.opcion-puntos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opcion-puntos input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--hoja);
+}
+
+.campo-puntos {
+  max-width: 220px;
+  margin-bottom: 8px;
+}
+
+.puntos-cobrados {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}

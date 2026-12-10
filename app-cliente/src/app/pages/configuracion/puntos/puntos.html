@@ -1,0 +1,61 @@
+<header class="cabecera">
+  <a routerLink="/configuracion" class="volver">Configuración</a>
+  <h1>Puntos de clientes</h1>
+  <p class="descripcion">Cómo ganan y canjean puntos tus clientes frecuentes.</p>
+</header>
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando…</p>
+} @else if (errorCarga()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ errorCarga() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <form class="tarjeta" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <label class="opcion">
+      <input type="checkbox" formControlName="activo" />
+      <span>
+        <strong>Programa de puntos activo</strong>
+        Si lo apagas, nadie gana ni canjea puntos; los puntos que ya tienen se guardan.
+      </span>
+    </label>
+
+    <div class="campo">
+      <label for="p-soles">Para ganar 1 punto, el cliente paga (S/)</label>
+      <input id="p-soles" type="text" inputmode="decimal" autocomplete="off" formControlName="solesPorPunto" />
+      @if (form.controls.solesPorPunto.touched && form.controls.solesPorPunto.invalid) {
+        <small class="aviso">Escribe un monto, por ejemplo 10 o 5.50</small>
+      } @else {
+        <small class="ayuda">Se cuenta lo que paga, sin la propina ni lo que pagó con puntos.</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="p-valor">Cada punto vale, al canjearlo (S/)</label>
+      <input id="p-valor" type="text" inputmode="decimal" autocomplete="off" formControlName="valorPunto" />
+      @if (form.controls.valorPunto.touched && form.controls.valorPunto.invalid) {
+        <small class="aviso">Escribe un monto, por ejemplo 0.10</small>
+      } @else {
+        <small class="ayuda">Los puntos se canjean como descuento al cobrar (cajero o administrador).</small>
+      }
+    </div>
+
+    @if (ejemplo()) {
+      <p class="ejemplo" role="status">{{ ejemplo() }}</p>
+    }
+
+    @if (errorForm()) {
+      <p class="error" role="alert">{{ errorForm() }}</p>
+    }
+    @if (aviso()) {
+      <p class="exito" role="status">{{ aviso() }}</p>
+    }
+
+    <div class="botones">
+      <button type="submit" class="primario" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </form>
+}

@@ -16,24 +16,113 @@ Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro a
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
-mesa y juntar mesas,
+mesa y juntar mesas, clientes frecuentes con puntos,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V19` (la última es `V19__mesas_unidas.sql`; la próxima será `V20__...`).
+Migraciones Flyway: `V2` a `V20` (la última es `V20__clientes.sql`; la próxima será `V21__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (10 dic 2026): **Mejora 2 — dividir la cuenta, mover la cuenta a otra mesa y juntar mesas** y,
-antes en el mismo día, **Mejora 1 — descuentos y propinas al cobrar** (las dos justo abajo). Antes de esto
+Última sesión (10 dic 2026): **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba
+cargando), y antes el mismo día **Mejora 2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 —
+descuentos y propinas** (las tres justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 3: clientes frecuentes (datos, historial de consumo y puntos)**
+
+Decisiones del dueño: los puntos se ganan **por lo que gasta**; se canjean como **descuento al cobrar**; el
+cliente se identifica **solo por DNI**; registrar clientes y ponerlos en una cuenta lo hacen **mozo, cajero y
+administrador**, canjear puntos (va con el cobro) solo **cajero y administrador**, y corregir puntos a mano y
+cambiar el programa de puntos solo el **administrador**.
+
+- **Pantalla Clientes** (menú nuevo, para administrador, cajero y mozo): buscar por DNI o nombre, "Nuevo
+  cliente" y la lista con DNI, celular, visitas, gastado, última visita y puntos; los que cumplen años este mes
+  llevan la etiqueta "Cumple el 21/12". Al tocar un nombre se abre su **ficha**: datos y notas (alergias,
+  preferencias), tarjetas de puntos (y cuánto valen), visitas y gastado (con el promedio por visita), "Lo que
+  más pide" (sus 5 platos más pedidos), sus últimas 20 visitas y sus últimos 20 movimientos de puntos. Botón
+  "Editar datos" y, solo para el administrador, "Ajustar puntos a mano" (+ suma, − quita, con motivo
+  obligatorio; no deja el saldo en negativo).
+- **Datos del cliente**: DNI (8 números, obligatorio y sin repetirse en el restaurante: si ya existe, avisa con
+  el nombre de quién lo tiene) y nombre; celular (9 números que empiezan con 9), correo, cumpleaños y notas son
+  opcionales. **Ojo:** como se eligió "solo DNI", un cliente extranjero con carné de extranjería no se puede
+  registrar todavía (avísame si lo necesitas).
+- **En la mesa**: "+ Cliente frecuente (DNI)" arriba de la cuenta abre una ventana para buscar por DNI o
+  nombre, o "Registrar cliente nuevo" ahí mismo (el DNI que se buscó ya va escrito). La cuenta muestra al
+  cliente con sus puntos y botones Cambiar / Quitar. Al juntar dos cuentas, si esta no tenía cliente se queda
+  con el de la otra.
+- **Al cobrar**: la ventana de cobro muestra al cliente (o "+ Cliente frecuente (para sus puntos)") y "Con este
+  pago gana N puntos". Si tiene puntos, "Usar puntos (puede canjear hasta N, que valen S/ X)": se elige
+  cuántos, el total baja y los pagos se rearman solos; en el desglose sale "Canje de N puntos −S/ X". Al cobrar
+  **por separado**, la parte no hereda el cliente de la cuenta (puede pagar otra persona): se elige ahí. Al
+  terminar se ve "Juan Pérez ganó 7 puntos · ahora tiene 19".
+- **Reglas de los puntos**: por defecto **1 punto por cada S/ 10** pagados y **cada punto vale S/ 0.10** al
+  canjearlo (o sea, 1 % de vuelta). Solo cuentan los tramos completos (S/ 59.90 → 5 puntos) y lo que se paga:
+  ni la propina ni lo pagado con puntos dan puntos. El canje no puede pasar del total (si los puntos cubren
+  todo, se cierra sin pagos como una cortesía). Los descuentos por puntos también suman en "Descuentos dados"
+  de Informes.
+- **Configuración > Puntos de clientes** (solo administrador): activar o apagar el programa (apagado, nadie
+  gana ni canjea; los saldos se guardan), cuántos soles dan 1 punto y cuánto vale cada punto, con un ejemplo
+  ("Un cliente que paga S/ 100.00 gana 10 puntos, que valen S/ 1.00 en su próxima visita").
+- **Al anular una venta** con cliente: se le quitan los puntos que ganó con ella y se le devuelven los que
+  canjeó (queda en sus movimientos como "Venta anulada"). Si ya los había usado, su saldo puede quedar negativo
+  (en rojo), para que se note que los debe.
+- **Ticket impreso**: "Cliente: Juan Pérez", la línea "Canje de 100 puntos -S/ 10.00" (aparte de los demás
+  descuentos) y "Puntos ganados 7".
+- Backend: `V20__clientes.sql` (tablas `clientes`, `cliente_puntos_movimientos` con el saldo que queda en cada
+  movimiento, `programa_puntos`, y en `pedidos`: `cliente_id`, `puntos_ganados`, `puntos_canjeados`,
+  `descuento_puntos`). Paquete nuevo `cliente`. Endpoints: `GET/POST /api/clientes` (`?buscar=`),
+  `GET/PUT /api/clientes/{id}`, `POST /api/clientes/{id}/ajustes` (ADMIN), `GET/PUT /api/clientes/programa`
+  (el PUT solo ADMIN), `PUT/DELETE /api/pedidos/{id}/cliente`. Los cobros (`cobrar` y `cobrar-parte`)
+  aceptan `clienteId` y `puntosCanjear`, y su respuesta trae el cliente, los puntos ganados y el saldo. Al
+  cobrar o anular, el cliente se bloquea después de la caja y de la cuenta (mismo orden siempre). Lógica pura:
+  `cliente/ReglasCliente.java` y `cliente/CalculosPuntos.java`.
+
+**Arreglo de paso: el mapa de mesas se quedaba en "Cargando las mesas…"** (lo que viste en tu PC). Se
+reprodujo aquí: pasa cuando el frontend es nuevo pero el **backend sigue corriendo con el código anterior**
+(no manda el dato `mesasUnidas` de la Mejora 2) y hay alguna mesa con cuenta abierta; el mapa daba el error
+`p.mesasUnidas is not iterable` y no terminaba de dibujarse. Ahora el frontend completa lo que falte
+(`normalizarPedido` en `core/pedidos.api.ts`), así que el mapa carga igual aunque el backend esté atrasado
+(confirmado simulando el backend viejo). **Igual hay que reiniciar el backend** para que tome el código y las
+migraciones nuevas (V18, V19, V20): para el backend (Ctrl + C), `git pull`, `mvn clean compile` y vuelve a
+arrancarlo; en el log debe decir `now at version v20`.
+
+**Verificado de verdad:** `mvn clean test` (**186 pruebas en verde**, 19 nuevas: `ReglasClienteTest` y
+`CalculosPuntosTest`; la migración V20 corrió en un MySQL 8 real con Testcontainers), `ng build` de los 2
+frontends sin errores. **Probado en un navegador** (Playwright) con backend y base temporales (ya borrados):
+se cambió el programa a 1 punto cada S/ 5; se registró a Juan (avisó el DNI incompleto y luego el DNI
+repetido); Mesa 1 con 2 lomos (S/ 60) y Juan → ganó 12; el administrador le sumó 100 → 112; Mesa 2 (S/ 47.50)
+con Juan elegido desde el cobro, canjeó 100 puntos (S/ 10) → pagó S/ 37.50 y ganó 7 → saldo 19; su ficha
+mostró 2 visitas, S/ 97.50, promedio S/ 48.75, favoritos y movimientos; el ticket reimpreso trajo cliente,
+canje y puntos ganados; al anular esa venta volvió a 112 y a 1 visita; cobro por separado con María
+registrada desde el cobro → ganó 6 y la cuenta siguió sin cliente. En celular (390 px) la lista y la ficha se
+ven bien y sin scroll de lado. Por la API: el MOZO registra clientes y los pone en la cuenta, pero recibe 403
+al ajustar puntos o cambiar el programa. **No probado:** en tu PC.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V20__clientes.sql`; paquete nuevo `cliente/`
+(`Cliente`, `MovimientoPuntos`, `ProgramaPuntos` y sus repositorios, `ClientesConsultas` con
+`EstadisticaClienteFila`, `VisitaClienteFila`, `FavoritoClienteFila`, `ClientesService`, `PuntosService`,
+`ClientesController`, `ReglasCliente`, `CalculosPuntos`, `ClienteRequest`, `ClienteDto`, `ClienteDetalleDto`,
+`ClienteEnCuentaDto`, `AjustePuntosRequest`, `ProgramaPuntosDto`, `ProgramaPuntosRequest`), nuevo
+`pedido/ClienteDeCuentaRequest.java` y las pruebas `ReglasClienteTest`, `CalculosPuntosTest`; modificados
+`pedido/Pedido.java`, `pedido/PedidoDto.java`, `pedido/PedidosService.java`, `pedido/PedidoController.java`,
+`caja/CobroService.java`, `caja/CobrarRequest.java`, `caja/CobrarParteRequest.java`, `caja/CobroDto.java`,
+`caja/AnulacionVentaService.java`, `caja/TicketService.java`, `caja/TicketVentaDto.java`,
+`config/SecurityConfig.java`. `app-cliente/`: nuevos `core/clientes.api.ts`, `core/clientes.ts`,
+`pages/clientes/clientes.ts/.html/.css`, `pages/clientes/cliente-form.ts/.html/.css`,
+`pages/salon/elegir-cliente.ts/.html/.css`, `pages/salon/pedido-clientes.css`,
+`pages/configuracion/puntos/puntos.ts/.html/.css`; modificados `core/pedidos.api.ts` (también el arreglo del
+mapa), `core/caja.api.ts`, `core/ticket.ts`, `pages/salon/pedido.ts`, `pages/salon/pedido.html`,
+`pages/shell/shell.html` (menú Clientes), `pages/configuracion/configuracion.ts`, `app.routes.ts`. Ningún
+`.css` existente se tocó (Clientes usa `caja.css` y Puntos usa `negocio.css` tal como están, más su propio
+archivo). `app-plataforma/`: sin cambios (se confirmó que sigue compilando).
 
 **Mejora 2: dividir la cuenta, mover la cuenta a otra mesa y juntar mesas**
 
@@ -520,7 +609,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 3 (clientes frecuentes: datos, historial de consumo, puntos), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 4 (pedidos para llevar y delivery, sin mesa), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -535,7 +624,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V20__...`). Nunca se edita una migración ya aplicada.
+  (`V21__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -569,8 +658,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 
 1. ~~Descuentos y propinas al cobrar.~~ **Hecho (10 dic 2026).**
 2. ~~Dividir cuenta, mover un pedido a otra mesa y juntar mesas.~~ **Hecho (10 dic 2026).**
-3. Clientes frecuentes (datos, historial de consumo, puntos) — va antes que delivery y reservas porque los
-   dos necesitan al cliente.
+3. ~~Clientes frecuentes (datos, historial de consumo, puntos).~~ **Hecho (10 dic 2026).**
 4. Pedidos para llevar y delivery (sin mesa).
 5. Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).
 6. Reservas de mesas.

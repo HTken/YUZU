@@ -43,6 +43,12 @@ import { AuthService } from '../../core/auth.service';
           </a>
         </li>
         <li>
+          <a routerLink="/configuracion/puntos">
+            <span class="titulo">Puntos de clientes</span>
+            <span class="detalle">Cuántos soles dan 1 punto y cuánto vale cada punto al canjearlo.</span>
+          </a>
+        </li>
+        <li>
           <a routerLink="/configuracion/seguridad">
             <span class="titulo">Seguridad</span>
             <span class="detalle">Verificación en dos pasos con una app autenticadora.</span>

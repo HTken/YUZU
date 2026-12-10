@@ -1,0 +1,283 @@
+<header class="cabecera">
+  <div>
+    <h1>Clientes</h1>
+    <p class="descripcion">Tus clientes frecuentes: lo que consumen y sus puntos.</p>
+  </div>
+  <div class="acciones-cabecera">
+    <button type="button" class="primario" (click)="nuevo()">Nuevo cliente</button>
+  </div>
+</header>
+
+@if (programa(); as p) {
+  <p class="programa" role="status">
+    @if (p.activo) {
+      Puntos: <strong>1 punto por cada {{ soles(p.solesPorPunto) }}</strong> que pagan · cada punto vale
+      <strong>{{ soles(p.valorPunto) }}</strong> al canjearlo.
+    } @else {
+      El programa de puntos está <strong>apagado</strong>: no se ganan ni se canjean puntos.
+    }
+    @if (esAdmin()) {
+      <a routerLink="/configuracion/puntos">Cambiar</a>
+    }
+  </p>
+}
+
+@if (aviso()) {
+  <p class="mensaje ok" role="status">{{ aviso() }}</p>
+}
+
+<div class="buscador">
+  <label for="buscar-cliente" class="oculto">Buscar un cliente</label>
+  <input
+    id="buscar-cliente"
+    type="search"
+    placeholder="Buscar por DNI o nombre…"
+    autocomplete="off"
+    [value]="busqueda()"
+    (input)="buscar($any($event.target).value)"
+  />
+</div>
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando los clientes…</p>
+} @else if (error()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (clientes().length === 0) {
+  <p class="vacio">
+    @if (busqueda()) {
+      No hay clientes con ese DNI o nombre.
+      <button type="button" class="enlace-boton" (click)="nuevo()">Registrar uno nuevo</button>
+    } @else {
+      Todavía no hay clientes. Regístralos aquí o desde la cuenta de una mesa.
+    }
+  </p>
+} @else {
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Cliente</th>
+          <th scope="col">DNI</th>
+          <th scope="col">Celular</th>
+          <th scope="col" class="derecha">Visitas</th>
+          <th scope="col" class="derecha">Gastado</th>
+          <th scope="col">Última visita</th>
+          <th scope="col" class="derecha">Puntos</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of clientes(); track c.id) {
+          <tr>
+            <td>
+              <button type="button" class="nombre-cliente" (click)="ver(c)">{{ c.nombre }}</button>
+              @if (cumpleEsteMes(c.cumpleanos)) {
+                <span class="cumple">Cumple el {{ textoCumple(c.cumpleanos) }}</span>
+              }
+            </td>
+            <td class="numero">{{ c.dni }}</td>
+            <td class="numero">{{ c.celular ?? '—' }}</td>
+            <td class="derecha numero">{{ c.visitas }}</td>
+            <td class="derecha numero">{{ soles(c.gastado) }}</td>
+            <td>{{ c.ultimaVisita ? fechaHora(c.ultimaVisita) : '—' }}</td>
+            <td class="derecha numero" [class.negativo]="c.puntos < 0">{{ c.puntos }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="nota-tabla">Toca el nombre de un cliente para ver su historial y sus puntos.</p>
+}
+
+<dialog #dlgForm aria-labelledby="titulo-form-cliente">
+  <h2 id="titulo-form-cliente">{{ editando() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+  <app-cliente-form
+    [cliente]="editando()"
+    [textoGuardar]="editando() ? 'Guardar cambios' : 'Registrar'"
+    (guardado)="alGuardar($event)"
+    (cancelado)="cerrarFormulario()"
+  />
+</dialog>
+
+<dialog #dlgDetalle class="dialogo-detalle" aria-labelledby="titulo-detalle">
+  @if (cargandoDetalle()) {
+    <p class="ayuda-dialogo">Cargando…</p>
+  } @else if (errorDetalle()) {
+    <p class="mensaje error" role="alert">{{ errorDetalle() }}</p>
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cerrarDetalle()">Cerrar</button>
+    </div>
+  } @else if (detalle(); as d) {
+    <h2 id="titulo-detalle">{{ d.cliente.nombre }}</h2>
+    <p class="ayuda-dialogo datos-cliente">
+      DNI {{ d.cliente.dni }}
+      @if (d.cliente.celular) {
+        · Cel. {{ d.cliente.celular }}
+      }
+      @if (d.cliente.correo) {
+        · {{ d.cliente.correo }}
+      }
+      @if (d.cliente.cumpleanos) {
+        · Cumple el {{ textoCumple(d.cliente.cumpleanos) }}
+      }
+    </p>
+    @if (d.cliente.notas) {
+      <p class="notas-cliente">{{ d.cliente.notas }}</p>
+    }
+
+    <div class="resumen resumen-cliente">
+      <div class="tarjeta destacada">
+        <span class="tarjeta-titulo">Puntos</span>
+        <strong class="tarjeta-valor">{{ d.cliente.puntos }}</strong>
+        <small>Valen {{ soles(valorDelSaldo()) }}</small>
+      </div>
+      <div class="tarjeta">
+        <span class="tarjeta-titulo">Visitas</span>
+        <strong class="tarjeta-valor">{{ d.cliente.visitas }}</strong>
+        <small>
+          @if (d.cliente.ultimaVisita) {
+            Última: {{ fechaHora(d.cliente.ultimaVisita) }}
+          } @else {
+            Todavía no compra
+          }
+        </small>
+      </div>
+      <div class="tarjeta">
+        <span class="tarjeta-titulo">Gastado</span>
+        <strong class="tarjeta-valor">{{ soles(d.cliente.gastado) }}</strong>
+        <small>Promedio {{ soles(d.ticketPromedio) }} por visita</small>
+      </div>
+    </div>
+
+    @if (d.favoritos.length > 0) {
+      <h3>Lo que más pide</h3>
+      <ul class="favoritos">
+        @for (f of d.favoritos; track f.nombre) {
+          <li>
+            <span>{{ f.nombre }}</span>
+            <strong>{{ f.cantidad }}</strong>
+          </li>
+        }
+      </ul>
+    }
+
+    <h3>Últimas visitas</h3>
+    @if (d.visitas.length === 0) {
+      <p class="vacio">Todavía no tiene compras.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Ticket</th>
+              <th scope="col">Mesa</th>
+              <th scope="col" class="derecha">Total</th>
+              <th scope="col" class="derecha">Puntos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of d.visitas; track v.pedidoId) {
+              <tr>
+                <td>{{ fechaHora(v.fecha) }}</td>
+                <td class="numero">{{ ticketNumero(v.ticket) }}</td>
+                <td>{{ v.mesa }}</td>
+                <td class="derecha numero">{{ soles(v.total) }}</td>
+                <td class="derecha numero">
+                  @if (v.puntosGanados > 0) {
+                    +{{ v.puntosGanados }}
+                  }
+                  @if (v.puntosCanjeados > 0) {
+                    <small class="persona">canjeó {{ v.puntosCanjeados }}</small>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h3>Movimientos de puntos</h3>
+    @if (d.movimientos.length === 0) {
+      <p class="vacio">Todavía no tiene movimientos de puntos.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Qué pasó</th>
+              <th scope="col" class="derecha">Puntos</th>
+              <th scope="col" class="derecha">Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of d.movimientos; track m.id) {
+              <tr>
+                <td>{{ fechaHora(m.creadoEn) }}</td>
+                <td>
+                  {{ etiquetaMovimiento(m.tipo) }}
+                  @if (m.ticket) {
+                    · ticket {{ ticketNumero(m.ticket) }}
+                  }
+                  @if (m.motivo) {
+                    <small class="persona">{{ m.motivo }}</small>
+                  }
+                  <small class="persona">{{ m.registradoPor }}</small>
+                </td>
+                <td class="derecha numero" [class.negativo]="m.puntos < 0">{{ m.puntos > 0 ? '+' : '' }}{{ m.puntos }}</td>
+                <td class="derecha numero">{{ m.saldo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (esAdmin()) {
+      <fieldset class="ajuste">
+        <legend>Ajustar puntos a mano</legend>
+        @if (errorAjuste()) {
+          <p class="mensaje error" role="alert">{{ errorAjuste() }}</p>
+        }
+        <div class="ajuste-campos">
+          <div class="campo">
+            <label for="aj-puntos">Puntos (+ suma, − quita)</label>
+            <input
+              id="aj-puntos"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Ej.: 50 o -50"
+              [value]="ajustePuntos()"
+              (input)="escribirAjuste($any($event.target).value)"
+            />
+          </div>
+          <div class="campo">
+            <label for="aj-motivo">Motivo</label>
+            <input
+              id="aj-motivo"
+              type="text"
+              maxlength="200"
+              autocomplete="off"
+              placeholder="Ej.: Regalo de bienvenida"
+              [value]="ajusteMotivo()"
+              (input)="escribirMotivo($any($event.target).value)"
+            />
+          </div>
+        </div>
+        <button type="button" class="secundario" [disabled]="ajustando()" (click)="ajustar()">
+          {{ ajustando() ? 'Guardando…' : 'Ajustar puntos' }}
+        </button>
+      </fieldset>
+    }
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="editar(d.cliente)">Editar datos</button>
+      <button type="button" class="primario" (click)="cerrarDetalle()">Cerrar</button>
+    </div>
+  }
+</dialog>

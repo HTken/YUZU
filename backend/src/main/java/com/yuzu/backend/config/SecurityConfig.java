@@ -82,6 +82,11 @@ public class SecurityConfig {
                 // Descuentos (a la cuenta o a un plato): solo el administrador.
                 .requestMatchers("/api/pedidos/*/descuento", "/api/pedidos/*/items/*/descuento").hasRole("ADMIN")
                 .requestMatchers("/api/pedidos/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
+                // Clientes frecuentes: administrador, cajero y mozo los registran y los ven. Ajustar puntos a mano y
+                // cambiar el programa de puntos es solo del administrador (van antes de la regla general).
+                .requestMatchers("/api/clientes/*/ajustes").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/clientes/programa").hasRole("ADMIN")
+                .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
                 // Cocina (ver lo que hay que preparar y marcarlo como listo): administrador y cocina.
                 .requestMatchers("/api/cocina/**").hasAnyRole("ADMIN", "COCINA")
                 // Caja (abrir, cerrar, cobrar, ingresos y egresos): administrador y cajero.

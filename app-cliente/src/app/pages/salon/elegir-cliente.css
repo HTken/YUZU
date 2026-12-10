@@ -1,0 +1,53 @@
+/* Ventana para elegir o registrar el cliente de la cuenta. La base (ventana, botones, campos) viene de pedido.css. */
+
+input[type='search'] {
+  width: 100%;
+}
+
+.resultados-cliente {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.resultado-cliente {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.resultado-cliente:hover {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+}
+
+.resultado-cliente:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.rc-nombre {
+  font-weight: 800;
+}
+
+.rc-detalle {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.botones {
+  flex-wrap: wrap;
+}

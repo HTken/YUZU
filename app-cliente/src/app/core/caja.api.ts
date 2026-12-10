@@ -105,6 +105,12 @@ export interface TicketVenta {
   /** Va aparte del total. */
   propina: number;
   propinaMetodo: MetodoPago | null;
+  /** El cliente frecuente de la venta, o null. */
+  cliente: string | null;
+  puntosGanados: number;
+  puntosCanjeados: number;
+  /** Lo que descontaron los puntos canjeados (ya incluido en descuentos). */
+  descuentoPuntos: number;
 }
 
 export interface Movimiento {
@@ -158,6 +164,32 @@ export interface Cobro {
   /** Va aparte del total. */
   propina: number;
   cobradoEn: string;
+  /** El cliente frecuente de la venta, o null. */
+  cliente: string | null;
+  puntosGanados: number;
+  puntosCanjeados: number;
+  /** Saldo de puntos del cliente después del cobro (null si no hay cliente). */
+  saldoPuntos: number | null;
+}
+
+/** Lo opcional de un cobro: propina, cliente frecuente y canje de puntos. */
+export interface ExtrasCobro {
+  propina?: number;
+  metodoPropina?: MetodoPago | null;
+  /** El cliente de la venta. Si no se manda: al cobrar toda la cuenta, el de la cuenta; por separado, ninguno. */
+  clienteId?: number | null;
+  /** Puntos del cliente que se canjean como descuento. */
+  puntosCanjear?: number;
+}
+
+function cuerpoExtras(extras: ExtrasCobro): Record<string, unknown> {
+  const propina = extras.propina ?? 0;
+  return {
+    propina: propina > 0 ? propina : null,
+    metodoPropina: propina > 0 ? (extras.metodoPropina ?? null) : null,
+    clienteId: extras.clienteId ?? null,
+    puntosCanjear: extras.puntosCanjear && extras.puntosCanjear > 0 ? extras.puntosCanjear : null,
+  };
 }
 
 export interface PagoRequest {
@@ -202,30 +234,19 @@ export class CajaApi {
    * Cobra la cuenta. Los pagos suman exactamente el total (si la cuenta quedó en 0 no hace falta ninguno).
    * La propina es opcional y va aparte, con su propio método.
    */
-  cobrar(pedidoId: number, pagos: PagoRequest[], propina = 0, metodoPropina: MetodoPago | null = null): Observable<Cobro> {
-    return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar`, {
-      pagos,
-      propina: propina > 0 ? propina : null,
-      metodoPropina: propina > 0 ? metodoPropina : null,
-    });
+  cobrar(pedidoId: number, pagos: PagoRequest[], extras: ExtrasCobro = {}): Observable<Cobro> {
+    return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar`, { pagos, ...cuerpoExtras(extras) });
   }
 
   /**
    * Cobra por separado una parte de la cuenta (lo que consumió una persona): se vuelve una venta aparte, con su propio
    * ticket, y el resto sigue en la mesa. Los pagos suman exactamente lo que cuesta la parte.
    */
-  cobrarParte(
-    pedidoId: number,
-    items: PlatoParte[],
-    pagos: PagoRequest[],
-    propina = 0,
-    metodoPropina: MetodoPago | null = null,
-  ): Observable<Cobro> {
+  cobrarParte(pedidoId: number, items: PlatoParte[], pagos: PagoRequest[], extras: ExtrasCobro = {}): Observable<Cobro> {
     return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar-parte`, {
       items,
       pagos,
-      propina: propina > 0 ? propina : null,
-      metodoPropina: propina > 0 ? metodoPropina : null,
+      ...cuerpoExtras(extras),
     });
   }
 

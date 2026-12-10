@@ -1,0 +1,90 @@
+<form class="form-cliente" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="fila-campos">
+    <div class="campo">
+      <label for="c-dni">DNI</label>
+      <input
+        id="c-dni"
+        type="text"
+        inputmode="numeric"
+        maxlength="9"
+        autocomplete="off"
+        formControlName="dni"
+        [attr.aria-invalid]="invalido('dni')"
+      />
+      @if (invalido('dni')) {
+        <small class="aviso">El DNI tiene 8 números</small>
+      }
+    </div>
+    <div class="campo">
+      <label for="c-celular">Celular (opcional)</label>
+      <input
+        id="c-celular"
+        type="text"
+        inputmode="tel"
+        maxlength="15"
+        autocomplete="off"
+        formControlName="celular"
+        [attr.aria-invalid]="invalido('celular')"
+      />
+      @if (invalido('celular')) {
+        <small class="aviso">9 números que empiezan con 9</small>
+      }
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="c-nombre">Nombre</label>
+    <input
+      id="c-nombre"
+      type="text"
+      maxlength="120"
+      autocomplete="off"
+      formControlName="nombre"
+      [attr.aria-invalid]="invalido('nombre')"
+    />
+    @if (invalido('nombre')) {
+      <small class="aviso">Escribe el nombre del cliente</small>
+    }
+  </div>
+
+  <div class="fila-campos">
+    <div class="campo">
+      <label for="c-correo">Correo (opcional)</label>
+      <input
+        id="c-correo"
+        type="email"
+        maxlength="150"
+        autocomplete="off"
+        formControlName="correo"
+        [attr.aria-invalid]="invalido('correo')"
+      />
+      @if (invalido('correo')) {
+        <small class="aviso">Revisa el correo o déjalo vacío</small>
+      }
+    </div>
+    <div class="campo">
+      <label for="c-cumple">Cumpleaños (opcional)</label>
+      <input id="c-cumple" type="date" formControlName="cumpleanos" />
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="c-notas">Notas (opcional)</label>
+    <textarea
+      id="c-notas"
+      rows="2"
+      maxlength="300"
+      formControlName="notas"
+      placeholder="Ej.: alérgico al maní, prefiere mesa junto a la ventana"
+    ></textarea>
+  </div>
+
+  <div class="botones">
+    <button type="button" class="secundario" [disabled]="ocupado()" (click)="cancelar()">Cancelar</button>
+    <button type="submit" class="primario" [disabled]="ocupado()">{{ ocupado() ? 'Guardando…' : textoGuardar() }}</button>
+  </div>
+</form>

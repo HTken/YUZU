@@ -105,4 +105,21 @@ public class Pedido {
     /** Con qué se pagó la propina (EFECTIVO, YAPE, PLIN, TARJETA); null si no hubo propina. */
     @Column(name = "propina_metodo", length = 20)
     private String propinaMetodo;
+
+    // Cliente frecuente de la cuenta (opcional) y sus puntos, fijados al cobrar.
+
+    @Column(name = "cliente_id")
+    private Long clienteId;
+
+    /** Puntos que ganó el cliente con esta venta. */
+    @Column(name = "puntos_ganados", nullable = false)
+    private int puntosGanados = 0;
+
+    /** Puntos que canjeó en esta venta. */
+    @Column(name = "puntos_canjeados", nullable = false)
+    private int puntosCanjeados = 0;
+
+    /** Lo que descontaron esos puntos (también está sumado en descuentoTotal). */
+    @Column(name = "descuento_puntos", nullable = false, precision = 10, scale = 2)
+    private BigDecimal descuentoPuntos = BigDecimal.ZERO;
 }

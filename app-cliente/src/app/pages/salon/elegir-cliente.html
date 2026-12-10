@@ -1,0 +1,48 @@
+<dialog #dlg aria-labelledby="titulo-elegir-cliente">
+  <h2 id="titulo-elegir-cliente">{{ registrando() ? 'Registrar cliente' : titulo() }}</h2>
+
+  <div [hidden]="registrando()">
+    <div class="campo">
+      <label for="ec-buscar">Busca por DNI o nombre</label>
+      <input
+        id="ec-buscar"
+        type="search"
+        inputmode="text"
+        autocomplete="off"
+        placeholder="Ej.: 45678901 o Juan"
+        [value]="busqueda()"
+        (input)="buscar($any($event.target).value)"
+      />
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    @if (buscando()) {
+      <p class="ayuda">Buscando…</p>
+    } @else if (resultados().length === 0) {
+      <p class="ayuda">{{ busqueda() ? 'No hay clientes con ese DNI o nombre.' : 'Todavía no hay clientes registrados.' }}</p>
+    } @else {
+      <ul class="resultados-cliente">
+        @for (c of resultados(); track c.id) {
+          <li>
+            <button type="button" class="resultado-cliente" (click)="elegir(c)">
+              <span class="rc-nombre">{{ c.nombre }}</span>
+              <span class="rc-detalle">DNI {{ c.dni }} · {{ c.puntos }} {{ c.puntos === 1 ? 'punto' : 'puntos' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="button" class="primario" (click)="registrar()">Registrar cliente nuevo</button>
+    </div>
+  </div>
+
+  <div [hidden]="!registrando()">
+    <app-cliente-form textoGuardar="Registrar y elegir" (guardado)="alRegistrar($event)" (cancelado)="volverABuscar()" />
+  </div>
+</dialog>

@@ -9,7 +9,9 @@ import com.yuzu.backend.negocio.NegocioDto;
  * Todo lo que lleva el ticket de una venta cobrada, listo para imprimir.
  *
  * subtotal = la suma de los importes de las líneas (sin descuentos); descuentos = todo lo descontado (platos +
- * cuenta); total = lo cobrado. La propina va aparte del total, con su método (null si no hubo).
+ * cuenta + canje de puntos); total = lo cobrado. La propina va aparte del total, con su método (null si no hubo).
+ * cliente: el nombre del cliente frecuente (o null), con los puntos que ganó y canjeó, y lo que descontaron esos
+ * puntos (ya incluido en descuentos).
  */
 public record TicketVentaDto(
         NegocioDto negocio,
@@ -24,5 +26,9 @@ public record TicketVentaDto(
         BigDecimal total,
         List<PagoDto> pagos,
         BigDecimal propina,
-        String propinaMetodo) {
+        String propinaMetodo,
+        String cliente,
+        int puntosGanados,
+        int puntosCanjeados,
+        BigDecimal descuentoPuntos) {
 }

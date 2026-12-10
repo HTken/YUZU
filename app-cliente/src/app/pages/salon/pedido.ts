@@ -8,6 +8,8 @@ import { AuthService } from '../../core/auth.service';
 import { CajaApi, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
 import { MAX_PERSONAS, partesIguales } from '../../core/division';
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
+import { ClienteEnCuenta, ClientesApi, ProgramaPuntos } from '../../core/clientes.api';
+import { maximoCanjeable, montoCanje, puntosGanados } from '../../core/clientes';
 import {
   MOTIVOS_DESCUENTO,
   PORCENTAJES_DESCUENTO,
@@ -29,6 +31,7 @@ import {
 } from '../../core/pedidos.api';
 import { imprimirTicket } from '../../core/ticket';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
+import { ElegirCliente } from './elegir-cliente';
 import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
 
 /** Una parte del pago: cuánto y con qué método. El monto se guarda como texto porque es lo que se escribe. */
@@ -50,6 +53,10 @@ interface TicketCobrado {
   metodoPropina: MetodoPago | null;
   /** Se cobró solo una parte (cobro por separado): el resto sigue en la mesa. */
   parte: boolean;
+  /** El cliente frecuente de la venta, con los puntos que ganó y su saldo (null si no hubo cliente). */
+  cliente: string | null;
+  puntosGanados: number;
+  saldoPuntos: number | null;
 }
 
 /** A qué se le da el descuento: a un plato (item) o a toda la cuenta (item null). */
@@ -76,9 +83,9 @@ interface Confirmacion {
 /** Toma de pedido de una mesa: la carta a la izquierda y la cuenta a la derecha. */
 @Component({
   selector: 'app-pedido-mesa',
-  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado],
+  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente],
   templateUrl: './pedido.html',
-  styleUrls: ['./pedido.css', './pedido-descuentos.css', './pedido-division.css'],
+  styleUrls: ['./pedido.css', './pedido-descuentos.css', './pedido-division.css', './pedido-clientes.css'],
 })
 export class PedidoMesa implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -96,6 +103,8 @@ export class PedidoMesa implements OnInit {
   private readonly dialogoDescuento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgDescuento');
   private readonly ventanaMesas = viewChild.required(MesasCuenta);
   private readonly ventanaSeparado = viewChild.required(CobroSeparado);
+  private readonly ventanaCliente = viewChild.required(ElegirCliente);
+  private readonly clientesApi = inject(ClientesApi);
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
 
@@ -203,9 +212,67 @@ export class PedidoMesa implements OnInit {
   /** Cobro por separado en curso: lo que paga una persona. Null si se cobra toda la cuenta. */
   protected readonly parte = signal<SeleccionParte | null>(null);
   /** Lo que se cobra en la ventana de cobro: toda la cuenta, o la parte elegida. */
-  protected readonly totalCobro = computed(() => this.parte()?.total ?? this.total());
+  /** Lo que cuesta lo que se cobra (toda la cuenta o la parte), antes de canjear puntos. */
+  protected readonly totalAntesDePuntos = computed(() => this.parte()?.total ?? this.total());
   protected readonly subtotalCobro = computed(() => this.parte()?.subtotal ?? this.subtotal());
   protected readonly descuentosCobro = computed(() => this.parte()?.descuentos ?? this.descuentos());
+
+  // ---- Cliente frecuente y puntos en el cobro
+  /** El programa de puntos del restaurante (null si no se pudo cargar: el cobro sigue funcionando sin puntos). */
+  protected readonly programa = signal<ProgramaPuntos | null>(null);
+  /** Al cobrar por separado, el cliente que paga esa parte (el de la cuenta no cuenta: puede pagar otra persona). */
+  protected readonly clienteParte = signal<ClienteEnCuenta | null>(null);
+  /** El cliente de lo que se cobra: el de la cuenta, o el elegido para la parte. */
+  protected readonly clienteCobro = computed(() => (this.parte() ? this.clienteParte() : (this.pedido()?.cliente ?? null)));
+  /** Para qué se abrió la ventana de elegir cliente: la cuenta, o la parte que se cobra. */
+  private readonly eligiendoPara = signal<'CUENTA' | 'PARTE'>('CUENTA');
+  protected readonly usarPuntos = signal(false);
+  protected readonly puntosTexto = signal('');
+
+  /** Lo más que puede canjear el cliente en este cobro. */
+  protected readonly maxPuntos = computed(() => {
+    const c = this.clienteCobro();
+    return c ? maximoCanjeable(c.puntos, this.totalAntesDePuntos(), this.programa()) : 0;
+  });
+
+  /** Los puntos que se canjean (0 si no se usan); NaN si se escribió algo que no vale. */
+  protected readonly puntosCanje = computed(() => {
+    if (!this.usarPuntos()) {
+      return 0;
+    }
+    const texto = this.puntosTexto().trim();
+    return /^\d{1,7}$/.test(texto) ? Number(texto) : NaN;
+  });
+
+  protected readonly errorPuntos = computed(() => {
+    const puntos = this.puntosCanje();
+    if (Number.isNaN(puntos)) {
+      return 'Escribe cuántos puntos canjear (solo números).';
+    }
+    if (puntos > this.maxPuntos()) {
+      return `Puede canjear como máximo ${this.maxPuntos()} puntos.`;
+    }
+    return '';
+  });
+
+  /** Lo que descuentan los puntos canjeados. */
+  protected readonly descuentoPuntos = computed(() => {
+    const puntos = this.puntosCanje();
+    return Number.isNaN(puntos) || this.errorPuntos() ? 0 : montoCanje(puntos, this.programa());
+  });
+
+  /** Lo que se cobra en la ventana de cobro, ya con el canje de puntos. */
+  protected readonly totalCobro = computed(
+    () => (centavos(this.totalAntesDePuntos()) - centavos(this.descuentoPuntos())) / 100,
+  );
+
+  /** Cuánto descontarían todos los puntos que puede canjear. */
+  protected readonly valorMaxPuntos = computed(() => montoCanje(this.maxPuntos(), this.programa()));
+
+  /** Los puntos que ganará el cliente con este cobro. */
+  protected readonly puntosQueGana = computed(() =>
+    this.clienteCobro() ? puntosGanados(this.totalCobro(), this.programa()) : 0,
+  );
 
   /** Partes iguales: entre cuántas personas se divide (0 = no se divide). Cada persona es un pago. */
   protected readonly personas = signal(0);
@@ -285,7 +352,9 @@ export class PedidoMesa implements OnInit {
   });
 
   /** Se puede confirmar el cobro: los pagos cuadran y la propina (si hay) está bien. */
-  protected readonly cobroValido = computed(() => this.pagosValidos() && this.errorPropina() === '');
+  protected readonly cobroValido = computed(
+    () => this.pagosValidos() && this.errorPropina() === '' && this.errorPuntos() === '',
+  );
 
   /** La parte de la propina que se paga en efectivo (en centavos). */
   private readonly centavosPropinaEfectivo = computed(() => {
@@ -389,6 +458,8 @@ export class PedidoMesa implements OnInit {
       return;
     }
     this.cargar();
+    // El programa de puntos: si no se puede cargar, se cobra igual, solo que sin canjear puntos.
+    this.clientesApi.programa().subscribe({ next: (p) => this.programa.set(p), error: () => this.programa.set(null) });
     // Si se llegó aquí al mover la cuenta, se muestra el aviso.
     const aviso = (history.state as { aviso?: unknown } | null)?.aviso;
     if (typeof aviso === 'string') {
@@ -660,15 +731,80 @@ export class PedidoMesa implements OnInit {
     this.lineasPago.set([{ metodo: 'EFECTIVO', monto: this.totalCobro().toFixed(2) }]);
   }
 
-  /** Al cerrarse la ventana de cobro (se cobró o se canceló), se olvida la parte y la división. */
+  /** Al cerrarse la ventana de cobro (se cobró o se canceló), se olvida la parte, la división y el canje. */
   protected alCerrarCobro(): void {
     this.parte.set(null);
     this.personas.set(0);
+    this.clienteParte.set(null);
+    this.usarPuntos.set(false);
+    this.puntosTexto.set('');
+  }
+
+  // ------------------------------------------------------- cliente frecuente
+
+  /** Poner (o cambiar) el cliente de la cuenta. */
+  protected elegirClienteCuenta(): void {
+    this.eligiendoPara.set('CUENTA');
+    this.ventanaCliente().abrir('Cliente de la cuenta');
+  }
+
+  /** Desde la ventana de cobro: al cobrar toda la cuenta se cambia el de la cuenta; al cobrar una parte, el de la parte. */
+  protected elegirClienteCobro(): void {
+    this.eligiendoPara.set(this.parte() ? 'PARTE' : 'CUENTA');
+    this.ventanaCliente().abrir(this.parte() ? 'Cliente que paga esta parte' : 'Cliente de la cuenta');
+  }
+
+  protected alElegirCliente(cliente: ClienteEnCuenta): void {
+    this.reiniciarCanje();
+    if (this.eligiendoPara() === 'PARTE') {
+      this.clienteParte.set(cliente);
+      return;
+    }
+    this.modificar((id) => this.api.asignarCliente(id, cliente.id), `Cliente: ${cliente.nombre}.`);
+  }
+
+  protected quitarClienteCuenta(): void {
+    this.modificar((id) => this.api.quitarCliente(id), 'Se quitó el cliente de la cuenta.');
+  }
+
+  protected quitarClienteParte(): void {
+    this.clienteParte.set(null);
+    this.reiniciarCanje();
+  }
+
+  /** Usar puntos: por defecto, lo más que puede canjear. */
+  protected alternarPuntos(): void {
+    const usar = !this.usarPuntos();
+    this.usarPuntos.set(usar);
+    this.puntosTexto.set(usar ? String(this.maxPuntos()) : '');
+    this.reiniciarPagos();
+  }
+
+  protected escribirPuntos(texto: string): void {
+    this.puntosTexto.set(texto);
+    this.reiniciarPagos();
+  }
+
+  private reiniciarCanje(): void {
+    this.usarPuntos.set(false);
+    this.puntosTexto.set('');
+    this.reiniciarPagos();
+  }
+
+  /** Cambió lo que hay que pagar: los pagos vuelven a armarse con el total nuevo. */
+  private reiniciarPagos(): void {
+    if (this.personas() > 0) {
+      this.dividirEnPartes(this.personas());
+    } else {
+      this.lineasPago.set(this.esCortesia() ? [] : [{ metodo: 'EFECTIVO', monto: this.totalCobro().toFixed(2) }]);
+    }
   }
 
   private prepararCobro(): void {
     // Por defecto, toda la cuenta en efectivo; se puede cambiar el método o repartirla en varios. Una cortesía
-    // (cuenta en 0) no lleva ningún pago.
+    // (cuenta en 0) no lleva ningún pago. Sin canje de puntos al empezar.
+    this.usarPuntos.set(false);
+    this.puntosTexto.set('');
     this.lineasPago.set(this.esCortesia() ? [] : [{ metodo: 'EFECTIVO', monto: this.totalCobro().toFixed(2) }]);
     this.personas.set(0);
     this.efectivoRecibido.set('');
@@ -752,12 +888,18 @@ export class PedidoMesa implements OnInit {
     const propina = this.propina();
     const metodoPropina = propina > 0 ? this.metodoPropina() : null;
     const parte = this.parte();
+    const extras = {
+      propina,
+      metodoPropina,
+      clienteId: this.clienteCobro()?.id ?? null,
+      puntosCanjear: this.puntosCanje() || 0,
+    };
     this.errorCobro.set('');
     this.cobrando.set(true);
 
     const cobro$ = parte
-      ? this.cajaApi.cobrarParte(actual.id, parte.items, pagos, propina, metodoPropina)
-      : this.cajaApi.cobrar(actual.id, pagos, propina, metodoPropina);
+      ? this.cajaApi.cobrarParte(actual.id, parte.items, pagos, extras)
+      : this.cajaApi.cobrar(actual.id, pagos, extras);
     cobro$.subscribe({
       next: (cobro) => {
         this.cobrando.set(false);
@@ -772,6 +914,9 @@ export class PedidoMesa implements OnInit {
           propina: cobro.propina,
           metodoPropina,
           parte: parte !== null,
+          cliente: cobro.cliente ?? null,
+          puntosGanados: cobro.puntosGanados ?? 0,
+          saldoPuntos: cobro.saldoPuntos ?? null,
         });
         this.dialogoTicket().nativeElement.showModal();
       },

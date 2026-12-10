@@ -55,6 +55,11 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'clientes',
+        canActivate: [soloRoles('ADMIN', 'CAJERO', 'MOZO')],
+        loadComponent: () => import('./pages/clientes/clientes').then((m) => m.Clientes),
+      },
+      {
         path: 'informes',
         canActivate: [soloRoles('ADMIN')],
         loadComponent: () => import('./pages/informes/informes').then((m) => m.Informes),
@@ -91,6 +96,11 @@ export const routes: Routes = [
             canActivate: [soloRoles('ADMIN')],
             loadComponent: () =>
               import('./pages/configuracion/negocio/negocio').then((m) => m.DatosNegocio),
+          },
+          {
+            path: 'puntos',
+            canActivate: [soloRoles('ADMIN')],
+            loadComponent: () => import('./pages/configuracion/puntos/puntos').then((m) => m.ConfigPuntos),
           },
           {
             path: 'seguridad',

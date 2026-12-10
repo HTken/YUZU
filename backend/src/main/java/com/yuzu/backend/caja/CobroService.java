@@ -12,6 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.cliente.CalculosPuntos;
+import com.yuzu.backend.cliente.Cliente;
+import com.yuzu.backend.cliente.ProgramaPuntosDto;
+import com.yuzu.backend.cliente.PuntosService;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.inventario.ConsumoProducto;
@@ -42,6 +46,7 @@ public class CobroService {
     private final UsuarioRepository usuarios;
     private final ConsumoService consumo;
     private final MesaUnidaRepository mesasUnidas;
+    private final PuntosService puntos;
 
     public CobroService(TurnoRepository turnos,
                         PedidoRepository pedidos,
@@ -49,7 +54,8 @@ public class CobroService {
                         PagoPedidoRepository pagos,
                         UsuarioRepository usuarios,
                         ConsumoService consumo,
-                        MesaUnidaRepository mesasUnidas) {
+                        MesaUnidaRepository mesasUnidas,
+                        PuntosService puntos) {
         this.turnos = turnos;
         this.pedidos = pedidos;
         this.items = items;
@@ -57,6 +63,7 @@ public class CobroService {
         this.usuarios = usuarios;
         this.consumo = consumo;
         this.mesasUnidas = mesasUnidas;
+        this.puntos = puntos;
     }
 
     @Transactional
@@ -80,13 +87,15 @@ public class CobroService {
                     "La cuenta no tiene nada que cobrar. Si no se va a cobrar, anúlala.");
         }
 
-        // 3) Pagos y propina.
-        Map<String, BigDecimal> porMetodo = pagosQueCuadran(request.pagos(), totales.total());
+        // 3) Cliente frecuente y canje de puntos (el de la cuenta, si no se eligió otro al cobrar). Luego pagos y propina.
+        Long clienteId = request.clienteId() != null ? request.clienteId() : pedido.getClienteId();
+        PuntosDeLaVenta deLaVenta = puntosDeLaVenta(clienteId, request.puntosCanjear(), totales.total(), restauranteId);
+        Map<String, BigDecimal> porMetodo = pagosQueCuadran(request.pagos(), deLaVenta.aPagar(totales));
         ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
                 totales.subtotal());
 
         // 4) Se cobra. Las mesas que la cuenta tenía unidas quedan libres.
-        CobroDto cobro = registrar(pedido, turno, totales, propina, porMetodo, restauranteId);
+        CobroDto cobro = registrar(pedido, turno, totales, deLaVenta, propina, porMetodo, restauranteId);
         mesasUnidas.liberarDeLaCuenta(restauranteId, pedido.getId());
 
         // 5) Se descuentan del inventario los insumos de lo vendido (lo anulado no cuenta).
@@ -129,7 +138,10 @@ public class CobroService {
         // Un descuento en porcentaje a toda la cuenta también vale para la parte.
         CalculosPedido.Totales totales = CalculosPedido.totales(parte, cuenta.getDescuentoTipo(),
                 cuenta.getDescuentoValor());
-        Map<String, BigDecimal> porMetodo = pagosQueCuadran(request.pagos(), totales.total());
+        // El cliente de esta parte es el que se elija al cobrarla (no el de la cuenta: puede pagar otra persona).
+        PuntosDeLaVenta deLaVenta = puntosDeLaVenta(request.clienteId(), request.puntosCanjear(), totales.total(),
+                restauranteId);
+        Map<String, BigDecimal> porMetodo = pagosQueCuadran(request.pagos(), deLaVenta.aPagar(totales));
         ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
                 totales.subtotal());
 
@@ -144,7 +156,7 @@ public class CobroService {
         venta.setDescuentoValor(cuenta.getDescuentoValor());
         venta.setDescuentoMotivo(cuenta.getDescuentoMotivo());
         venta.setDescuentoPor(cuenta.getDescuentoPor());
-        CobroDto cobro = registrar(venta, turno, totales, propina, porMetodo, restauranteId);
+        CobroDto cobro = registrar(venta, turno, totales, deLaVenta, propina, porMetodo, restauranteId);
 
         for (PedidoItem plato : parte) {
             plato.setPedidoId(venta.getId());
@@ -161,6 +173,28 @@ public class CobroService {
     private Turno cajaAbierta(Long restauranteId) {
         return turnos.bloquearAbierto(restauranteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Abre la caja antes de cobrar"));
+    }
+
+    /** El cliente de la venta (bloqueado, o null), el programa de puntos y cuánto descuentan los puntos canjeados. */
+    private record PuntosDeLaVenta(Cliente cliente, ProgramaPuntosDto programa, int canjeados, BigDecimal descuento) {
+
+        /** Lo que queda por pagar después del canje de puntos. */
+        BigDecimal aPagar(CalculosPedido.Totales totales) {
+            return totales.total().subtract(descuento);
+        }
+
+        /** Los puntos que gana con lo que paga (sin propina y sin lo pagado con puntos). */
+        int ganados(BigDecimal pagado) {
+            return cliente == null || !programa.activo() ? 0 : CalculosPuntos.ganados(pagado, programa.solesPorPunto());
+        }
+    }
+
+    private PuntosDeLaVenta puntosDeLaVenta(Long clienteId, Integer canjear, BigDecimal total, Long restauranteId) {
+        ProgramaPuntosDto programa = puntos.programa(restauranteId);
+        Cliente cliente = clienteId == null ? null : puntos.bloquear(clienteId, restauranteId);
+        BigDecimal descuento = CalculosPuntos.canje(canjear, cliente == null ? null : cliente.getPuntos(),
+                programa.activo(), programa.valorPunto(), total);
+        return new PuntosDeLaVenta(cliente, programa, canjear == null ? 0 : canjear, descuento);
     }
 
     private Pedido cuentaAbierta(Long pedidoId, Long restauranteId) {
@@ -199,22 +233,36 @@ public class CobroService {
         return porMetodo;
     }
 
-    /** Deja la cuenta cobrada (número de ticket, totales, propina, quién cobró) y guarda sus pagos. */
-    private CobroDto registrar(Pedido pedido, Turno turno, CalculosPedido.Totales totales, ReglasPropina.Propina propina,
-                               Map<String, BigDecimal> porMetodo, Long restauranteId) {
+    /**
+     * Deja la cuenta cobrada (número de ticket, totales, propina, cliente y puntos, quién cobró), guarda sus pagos y
+     * mueve los puntos del cliente.
+     */
+    private CobroDto registrar(Pedido pedido, Turno turno, CalculosPedido.Totales totales, PuntosDeLaVenta deLaVenta,
+                               ReglasPropina.Propina propina, Map<String, BigDecimal> porMetodo, Long restauranteId) {
         int ticket = pedidos.ultimoTicket(restauranteId) + 1;
         var ahora = Tiempo.ahora();
+        BigDecimal aPagar = deLaVenta.aPagar(totales);
+        Cliente cliente = deLaVenta.cliente();
+        int ganados = deLaVenta.ganados(aPagar);
 
         pedido.setEstado(Pedido.PAGADO);
         pedido.setCerradoEn(ahora);
         pedido.setTurnoId(turno.getId());
         pedido.setNumeroTicket(ticket);
-        pedido.setTotalCobrado(totales.total());
-        pedido.setDescuentoTotal(totales.descuentos());
+        pedido.setTotalCobrado(aPagar);
+        pedido.setDescuentoTotal(totales.descuentos().add(deLaVenta.descuento()));
         pedido.setPropina(propina.monto());
         pedido.setPropinaMetodo(propina.metodo());
+        pedido.setClienteId(cliente == null ? null : cliente.getId());
+        pedido.setPuntosCanjeados(deLaVenta.canjeados());
+        pedido.setDescuentoPuntos(deLaVenta.descuento());
+        pedido.setPuntosGanados(ganados);
         pedido.setCobradoPor(Operador.nombre(usuarios, restauranteId));
         pedidos.save(pedido);
+
+        if (cliente != null) {
+            puntos.registrarCobro(cliente, pedido.getId(), ticket, deLaVenta.canjeados(), ganados, pedido.getCobradoPor());
+        }
 
         List<PagoPedido> filas = new ArrayList<>();
         for (Map.Entry<String, BigDecimal> e : porMetodo.entrySet()) {
@@ -227,7 +275,9 @@ public class CobroService {
             filas.add(fila);
         }
         pagos.saveAll(filas);
-        return new CobroDto(pedido.getId(), ticket, totales.total(), propina.monto(), Tiempo.iso(ahora));
+        return new CobroDto(pedido.getId(), ticket, aPagar, propina.monto(), Tiempo.iso(ahora),
+                cliente == null ? null : cliente.getNombre(), ganados, deLaVenta.canjeados(),
+                cliente == null ? null : cliente.getPuntos());
     }
 
     /**

@@ -110,6 +110,27 @@
     <section class="cuenta" aria-label="Cuenta de la mesa">
       <h2>Cuenta</h2>
 
+      @if (pedido(); as p) {
+        <div class="cliente-cuenta">
+          @if (p.cliente; as c) {
+            <span class="cc-datos">
+              <strong>{{ c.nombre }}</strong>
+              <small>DNI {{ c.dni }} · {{ c.puntos }} {{ c.puntos === 1 ? 'punto' : 'puntos' }}</small>
+            </span>
+            <span class="cc-acciones">
+              <button type="button" class="enlace" [disabled]="ocupado()" (click)="elegirClienteCuenta()">Cambiar</button>
+              <button type="button" class="enlace peligro" [disabled]="ocupado()" (click)="quitarClienteCuenta()">
+                Quitar<span class="oculto"> el cliente</span>
+              </button>
+            </span>
+          } @else {
+            <button type="button" class="enlace" [disabled]="ocupado()" (click)="elegirClienteCuenta()">
+              + Cliente frecuente (DNI)
+            </button>
+          }
+        </div>
+      }
+
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -321,16 +342,24 @@
       <h2 id="titulo-cobro">Cobrar {{ mesa()?.nombre ?? 'la cuenta' }}</h2>
     }
 
-    @if (descuentosCobro() > 0) {
+    @if (descuentosCobro() > 0 || descuentoPuntos() > 0) {
       <dl class="desglose cobro-desglose">
         <div>
           <dt>Consumo</dt>
           <dd>{{ soles(subtotalCobro()) }}</dd>
         </div>
-        <div>
-          <dt>Descuentos</dt>
-          <dd>−{{ soles(descuentosCobro()) }}</dd>
-        </div>
+        @if (descuentosCobro() > 0) {
+          <div>
+            <dt>Descuentos</dt>
+            <dd>−{{ soles(descuentosCobro()) }}</dd>
+          </div>
+        }
+        @if (descuentoPuntos() > 0) {
+          <div>
+            <dt>Canje de {{ puntosCanje() }} puntos</dt>
+            <dd>−{{ soles(descuentoPuntos()) }}</dd>
+          </div>
+        }
       </dl>
     }
 
@@ -338,6 +367,54 @@
       <span>Total a cobrar</span>
       <strong>{{ soles(totalCobro()) }}</strong>
     </p>
+
+    <div class="cliente-cobro">
+      @if (clienteCobro(); as c) {
+        <p class="cc-linea">
+          <span>
+            Cliente: <strong>{{ c.nombre }}</strong> · {{ c.puntos }} {{ c.puntos === 1 ? 'punto' : 'puntos' }}
+          </span>
+          <span class="cc-acciones">
+            <button type="button" class="enlace" (click)="elegirClienteCobro()">Cambiar</button>
+            @if (parte()) {
+              <button type="button" class="enlace peligro" (click)="quitarClienteParte()">Quitar</button>
+            }
+          </span>
+        </p>
+        @if (programa()?.activo) {
+          @if (maxPuntos() > 0) {
+            <label class="opcion-puntos">
+              <input type="checkbox" [checked]="usarPuntos()" (change)="alternarPuntos()" />
+              <span>Usar puntos (puede canjear hasta {{ maxPuntos() }}, que valen {{ soles(valorMaxPuntos()) }})</span>
+            </label>
+            @if (usarPuntos()) {
+              <div class="campo campo-puntos">
+                <label for="p-puntos">Puntos a canjear</label>
+                <input
+                  id="p-puntos"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [value]="puntosTexto()"
+                  [attr.aria-invalid]="errorPuntos() !== ''"
+                  (input)="escribirPuntos($any($event.target).value)"
+                />
+                @if (errorPuntos()) {
+                  <small class="aviso">{{ errorPuntos() }}</small>
+                } @else {
+                  <small class="ayuda">Descuentan {{ soles(descuentoPuntos()) }}.</small>
+                }
+              </div>
+            }
+          }
+          @if (puntosQueGana() > 0) {
+            <small class="ayuda">Con este pago gana {{ puntosQueGana() }} {{ puntosQueGana() === 1 ? 'punto' : 'puntos' }}.</small>
+          }
+        }
+      } @else {
+        <button type="button" class="enlace" (click)="elegirClienteCobro()">+ Cliente frecuente (para sus puntos)</button>
+      }
+    </div>
 
     @if (errorCobro()) {
       <p class="error" role="alert">{{ errorCobro() }}</p>
@@ -553,6 +630,15 @@
         }
       </p>
     }
+    @if (t.cliente) {
+      <p class="puntos-cobrados">
+        {{ t.cliente }}
+        @if (t.puntosGanados > 0) {
+          ganó <strong>{{ t.puntosGanados }} {{ t.puntosGanados === 1 ? 'punto' : 'puntos' }}</strong>
+        }
+        · ahora tiene {{ t.saldoPuntos ?? 0 }}
+      </p>
+    }
     @if (t.vuelto !== null && t.vuelto > 0) {
       <p class="vuelto-grande">Entrega de vuelto: <strong>{{ soles(t.vuelto ?? 0) }}</strong></p>
     }
@@ -687,3 +773,4 @@
 
 <app-mesas-cuenta (listo)="alCambiarMesa($event)" />
 <app-cobro-separado (elegido)="alElegirParte($event)" />
+<app-elegir-cliente (elegido)="alElegirCliente($event)" />

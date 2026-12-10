@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.catalogo.Categoria;
+import com.yuzu.backend.cliente.ClienteEnCuentaDto;
+import com.yuzu.backend.cliente.ClienteRepository;
 import com.yuzu.backend.catalogo.CategoriaRepository;
 import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
@@ -49,6 +51,7 @@ public class PedidosService {
     private final CategoriaRepository categorias;
     private final UsuarioRepository usuarios;
     private final MesaUnidaRepository mesasUnidas;
+    private final ClienteRepository clientes;
 
     public PedidosService(PedidoRepository pedidos,
                           PedidoItemRepository items,
@@ -57,7 +60,8 @@ public class PedidosService {
                           ProductoRepository productos,
                           CategoriaRepository categorias,
                           UsuarioRepository usuarios,
-                          MesaUnidaRepository mesasUnidas) {
+                          MesaUnidaRepository mesasUnidas,
+                          ClienteRepository clientes) {
         this.pedidos = pedidos;
         this.items = items;
         this.mesas = mesas;
@@ -66,6 +70,7 @@ public class PedidosService {
         this.categorias = categorias;
         this.usuarios = usuarios;
         this.mesasUnidas = mesasUnidas;
+        this.clientes = clientes;
     }
 
     // ------------------------------------------------------------------ consultas
@@ -339,6 +344,12 @@ public class PedidosService {
             }
             mesasUnidas.saveAll(unidasDeLaOtra);
 
+            // Si esta cuenta no tenía cliente, se queda con el de la otra.
+            if (pedido.getClienteId() == null) {
+                pedido.setClienteId(otra.getClienteId());
+                pedidos.save(pedido);
+            }
+
             otra.setEstado(Pedido.UNIDA);
             otra.setCerradoEn(ahora());
             pedidos.saveAndFlush(otra);
@@ -384,6 +395,28 @@ public class PedidosService {
 
     private String nombreDeMesa(Long mesaId, Long restauranteId) {
         return mesas.findByIdAndRestauranteId(mesaId, restauranteId).map(Mesa::getNombre).orElse("—");
+    }
+
+    // ---------------------------------------------------------------- cliente
+    // Mozo, cajero y administrador ponen o quitan el cliente frecuente de la cuenta (ver SecurityConfig).
+
+    @Transactional
+    public PedidoDto asignarCliente(Long pedidoId, Long clienteId) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        clientes.findByIdAndRestauranteId(clienteId, restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
+        pedido.setClienteId(clienteId);
+        pedidos.save(pedido);
+        return armar(pedido);
+    }
+
+    @Transactional
+    public PedidoDto quitarCliente(Long pedidoId) {
+        Pedido pedido = abierto(pedidoId);
+        pedido.setClienteId(null);
+        pedidos.save(pedido);
+        return armar(pedido);
     }
 
     // ---------------------------------------------------------------- descuentos
@@ -590,6 +623,10 @@ public class PedidosService {
                 pedido.getMozo(),
                 iso(pedido.getAbiertoEn()),
                 unidas,
+                pedido.getClienteId() == null ? null
+                        : clientes.findByIdAndRestauranteId(pedido.getClienteId(), restauranteId)
+                                .map(ClienteEnCuentaDto::desde)
+                                .orElse(null),
                 lista.stream().map(ItemDto::desde).toList(),
                 totales.subtotal(),
                 totales.descuentoItems(),

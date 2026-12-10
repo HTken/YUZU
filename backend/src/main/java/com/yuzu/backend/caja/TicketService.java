@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.cliente.Cliente;
+import com.yuzu.backend.cliente.ClienteRepository;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.mesa.Mesa;
@@ -33,17 +35,20 @@ public class TicketService {
     private final PagoPedidoRepository pagos;
     private final MesaRepository mesas;
     private final NegocioService negocio;
+    private final ClienteRepository clientes;
 
     public TicketService(PedidoRepository pedidos,
                          PedidoItemRepository items,
                          PagoPedidoRepository pagos,
                          MesaRepository mesas,
-                         NegocioService negocio) {
+                         NegocioService negocio,
+                         ClienteRepository clientes) {
         this.pedidos = pedidos;
         this.items = items;
         this.pagos = pagos;
         this.mesas = mesas;
         this.negocio = negocio;
+        this.clientes = clientes;
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +80,11 @@ public class TicketService {
                 .map(p -> new PagoDto(p.getMetodo(), p.getMonto()))
                 .toList();
 
+        String cliente = pedido.getClienteId() == null ? null
+                : clientes.findByIdAndRestauranteId(pedido.getClienteId(), restauranteId)
+                        .map(Cliente::getNombre)
+                        .orElse(null);
+
         String mesa = mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId)
                 .map(Mesa::getNombre)
                 .orElse("—");
@@ -82,6 +92,7 @@ public class TicketService {
         return new TicketVentaDto(
                 negocio.datos(restauranteId), pedido.getNumeroTicket(), mesa, pedido.getMozo(), pedido.getCobradoPor(),
                 Tiempo.iso(pedido.getCerradoEn()), lineas, subtotal, descuentos, pedido.getTotalCobrado(),
-                pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo());
+                pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo(), cliente, pedido.getPuntosGanados(),
+                pedido.getPuntosCanjeados(), pedido.getDescuentoPuntos());
     }
 }

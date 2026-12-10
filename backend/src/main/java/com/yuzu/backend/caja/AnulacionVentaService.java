@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.cliente.PuntosService;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.inventario.ConsumoService;
@@ -33,19 +34,22 @@ public class AnulacionVentaService {
     private final UsuarioRepository usuarios;
     private final ConsumoService consumo;
     private final CajaService caja;
+    private final PuntosService puntos;
 
     public AnulacionVentaService(TurnoRepository turnos,
                                  PedidoRepository pedidos,
                                  PagoPedidoRepository pagos,
                                  UsuarioRepository usuarios,
                                  ConsumoService consumo,
-                                 CajaService caja) {
+                                 CajaService caja,
+                                 PuntosService puntos) {
         this.turnos = turnos;
         this.pedidos = pedidos;
         this.pagos = pagos;
         this.usuarios = usuarios;
         this.consumo = consumo;
         this.caja = caja;
+        this.puntos = puntos;
     }
 
     @Transactional
@@ -77,7 +81,11 @@ public class AnulacionVentaService {
         pedido.setMotivoAnulacion(motivo);
         pedidos.save(pedido);
 
-        // 5) Si se eligió, los insumos vuelven al stock (en esta misma transacción).
+        // 5) Si la venta tenía cliente: se le quitan los puntos que ganó y se le devuelven los que canjeó.
+        puntos.revertirVenta(pedido.getClienteId(), restauranteId, pedido.getId(), pedido.getNumeroTicket(),
+                pedido.getPuntosGanados(), pedido.getPuntosCanjeados(), operador);
+
+        // 6) Si se eligió, los insumos vuelven al stock (en esta misma transacción).
         if (request.devolverInsumos()) {
             consumo.devolverVenta(restauranteId, pedido.getId(), pedido.getNumeroTicket(), operador);
         }

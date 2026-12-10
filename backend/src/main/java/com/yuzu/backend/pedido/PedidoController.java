@@ -104,6 +104,18 @@ public class PedidoController {
         return servicio.separarMesa(id, mesaId);
     }
 
+    // Cliente frecuente de la cuenta: mozo, cajero y administrador.
+
+    @PutMapping("/{id}/cliente")
+    public PedidoDto asignarCliente(@PathVariable Long id, @Valid @RequestBody ClienteDeCuentaRequest request) {
+        return servicio.asignarCliente(id, request.clienteId());
+    }
+
+    @DeleteMapping("/{id}/cliente")
+    public PedidoDto quitarCliente(@PathVariable Long id) {
+        return servicio.quitarCliente(id);
+    }
+
     // Descuentos: solo el administrador (ver SecurityConfig).
 
     @PutMapping("/{id}/descuento")

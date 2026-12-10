@@ -1,0 +1,22 @@
+/* Configuración > Puntos. La base (cabecera, tarjeta, campos, botones, avisos) viene de negocio.css. */
+
+.opcion {
+  margin-bottom: 18px;
+}
+
+.opcion span {
+  line-height: 1.4;
+}
+
+.opcion strong {
+  display: block;
+}
+
+.ejemplo {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-weight: 600;
+}

@@ -1,0 +1,167 @@
+/* Pantalla de Clientes. La base (cabecera, tablas, tarjetas, ventanas, botones) viene de caja.css. */
+
+.programa {
+  margin: -8px 0 16px;
+  color: var(--texto-suave);
+}
+
+.programa a {
+  margin-left: 6px;
+  color: var(--hoja);
+  font-weight: 700;
+}
+
+.buscador {
+  max-width: 480px;
+  margin-bottom: 16px;
+}
+
+input[type='search'] {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  font-size: 1rem;
+}
+
+input[type='search']:focus-visible {
+  outline: none;
+  border-color: var(--hoja);
+  box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.nombre-cliente,
+.enlace-boton {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--hoja);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nombre-cliente:focus-visible,
+.enlace-boton:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.cumple {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff6d6;
+  color: #5c4500;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.negativo {
+  color: var(--error);
+}
+
+.nota-tabla {
+  margin: 10px 4px 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+/* ---------- Ficha del cliente ---------- */
+
+dialog.dialogo-detalle {
+  width: min(760px, 94vw);
+}
+
+.datos-cliente {
+  overflow-wrap: anywhere;
+}
+
+.notas-cliente {
+  margin: -6px 0 16px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff6d6;
+  color: #5c4500;
+}
+
+.resumen-cliente {
+  margin-bottom: 16px;
+}
+
+.resumen-cliente .tarjeta {
+  border: 1.5px solid #e3e8e2;
+}
+
+dialog h3 {
+  margin: 18px 0 10px;
+  font-size: 1.05rem;
+}
+
+.favoritos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.favoritos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-weight: 600;
+}
+
+dialog .tabla-contenedor {
+  border: 1.5px solid #e3e8e2;
+}
+
+dialog table {
+  min-width: 480px;
+}
+
+.ajuste {
+  margin: 20px 0 8px;
+  padding: 12px 14px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+}
+
+.ajuste legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.ajuste-campos {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 2fr;
+  gap: 0 12px;
+}
+
+@media (max-width: 560px) {
+  .ajuste-campos {
+    grid-template-columns: 1fr;
+  }
+}
