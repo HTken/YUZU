@@ -9,8 +9,14 @@ import { PedidoResumen, PedidosApi } from '../../core/pedidos.api';
 
 interface MesaEnSalon {
   mesa: Mesa;
-  /** La cuenta abierta de la mesa, o null si está libre. */
+  /** La cuenta abierta de la mesa (la suya o a la que está unida), o null si está libre. */
   pedido: PedidoResumen | null;
+  /** Si la mesa está unida a la cuenta de otra mesa: el nombre de esa mesa (la principal). */
+  unidaA: string | null;
+  /** A qué mesa lleva tocarla: a la principal si está unida. */
+  irA: number;
+  /** Las otras mesas que ocupa su cuenta ("Mesa 2, Mesa 3"), si es la principal. */
+  conMesas: string;
 }
 
 interface GrupoSalon {
@@ -23,7 +29,7 @@ interface GrupoSalon {
   selector: 'app-salon-mesas',
   imports: [RouterLink],
   templateUrl: './salon.html',
-  styleUrl: './salon.css',
+  styleUrls: ['./salon.css', './salon-unidas.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
@@ -43,13 +49,30 @@ export class SalonMesas implements OnInit {
 
   protected readonly grupos = computed<GrupoSalon[]>(() => {
     const porMesa = new Map(this.abiertos().map((p) => [p.mesaId, p]));
+    const nombres = new Map(this.mesas().map((m) => [m.id, m.nombre]));
+    const unidas = new Map<number, PedidoResumen>();
+    for (const p of this.abiertos()) {
+      for (const id of p.mesasUnidas) {
+        unidas.set(id, p);
+      }
+    }
     return this.salones()
       .filter((s) => s.activo)
       .map((salon) => ({
         salon,
         mesas: this.mesas()
           .filter((m) => m.activo && m.salonId === salon.id)
-          .map((mesa) => ({ mesa, pedido: porMesa.get(mesa.id) ?? null })),
+          .map((mesa): MesaEnSalon => {
+            const propia = porMesa.get(mesa.id) ?? null;
+            const unida = propia ? null : (unidas.get(mesa.id) ?? null);
+            return {
+              mesa,
+              pedido: propia ?? unida,
+              unidaA: unida ? (nombres.get(unida.mesaId) ?? 'otra mesa') : null,
+              irA: unida ? unida.mesaId : mesa.id,
+              conMesas: propia ? propia.mesasUnidas.map((id) => nombres.get(id) ?? '').filter(Boolean).join(', ') : '',
+            };
+          }),
       }))
       .filter((g) => g.mesas.length > 0);
   });
@@ -75,7 +98,7 @@ export class SalonMesas implements OnInit {
   }
 
   protected etiquetaMesa(m: MesaEnSalon): string {
-    const estado = m.pedido ? 'ocupada' : 'libre';
+    const estado = m.unidaA ? `unida a ${m.unidaA}` : m.pedido ? 'ocupada' : 'libre';
     return `${m.mesa.nombre}, ${estado}`;
   }
 

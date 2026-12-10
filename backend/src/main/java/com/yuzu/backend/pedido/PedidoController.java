@@ -87,6 +87,23 @@ public class PedidoController {
         return servicio.anularItem(id, itemId);
     }
 
+    // Mover la cuenta y juntar mesas: mozo, cajero y administrador.
+
+    @PostMapping("/{id}/mover")
+    public PedidoDto mover(@PathVariable Long id, @Valid @RequestBody MesaDestinoRequest request) {
+        return servicio.mover(id, request.mesaId());
+    }
+
+    @PostMapping("/{id}/juntar")
+    public PedidoDto juntar(@PathVariable Long id, @Valid @RequestBody MesaDestinoRequest request) {
+        return servicio.juntar(id, request.mesaId());
+    }
+
+    @DeleteMapping("/{id}/mesas/{mesaId}")
+    public PedidoDto separarMesa(@PathVariable Long id, @PathVariable Long mesaId) {
+        return servicio.separarMesa(id, mesaId);
+    }
+
     // Descuentos: solo el administrador (ver SecurityConfig).
 
     @PutMapping("/{id}/descuento")

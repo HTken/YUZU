@@ -6,6 +6,7 @@ import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
 import { CajaApi, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
+import { MAX_PERSONAS, partesIguales } from '../../core/division';
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
 import {
   MOTIVOS_DESCUENTO,
@@ -17,8 +18,18 @@ import {
 } from '../../core/descuentos';
 import { PATRON_MONTO, aNumero, centavos, normalizar, soles, textoTiempo, ticketNumero } from '../../core/formato';
 import { Mesa, MesasApi } from '../../core/mesas.api';
-import { DescuentoRequest, EstadoItem, ItemPedido, Pedido, PedidosApi, TipoDescuento } from '../../core/pedidos.api';
+import {
+  DescuentoRequest,
+  EstadoItem,
+  ItemPedido,
+  MesaUnida,
+  Pedido,
+  PedidosApi,
+  TipoDescuento,
+} from '../../core/pedidos.api';
 import { imprimirTicket } from '../../core/ticket';
+import { CobroSeparado, SeleccionParte } from './cobro-separado';
+import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
 
 /** Una parte del pago: cuánto y con qué método. El monto se guarda como texto porque es lo que se escribe. */
 interface LineaPago {
@@ -37,6 +48,8 @@ interface TicketCobrado {
   /** Va aparte del total. */
   propina: number;
   metodoPropina: MetodoPago | null;
+  /** Se cobró solo una parte (cobro por separado): el resto sigue en la mesa. */
+  parte: boolean;
 }
 
 /** A qué se le da el descuento: a un plato (item) o a toda la cuenta (item null). */
@@ -63,9 +76,9 @@ interface Confirmacion {
 /** Toma de pedido de una mesa: la carta a la izquierda y la cuenta a la derecha. */
 @Component({
   selector: 'app-pedido-mesa',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado],
   templateUrl: './pedido.html',
-  styleUrls: ['./pedido.css', './pedido-descuentos.css'],
+  styleUrls: ['./pedido.css', './pedido-descuentos.css', './pedido-division.css'],
 })
 export class PedidoMesa implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -81,6 +94,8 @@ export class PedidoMesa implements OnInit {
   private readonly dialogoCobro = viewChild.required<ElementRef<HTMLDialogElement>>('dlgCobro');
   private readonly dialogoTicket = viewChild.required<ElementRef<HTMLDialogElement>>('dlgTicket');
   private readonly dialogoDescuento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgDescuento');
+  private readonly ventanaMesas = viewChild.required(MesasCuenta);
+  private readonly ventanaSeparado = viewChild.required(CobroSeparado);
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
 
@@ -92,6 +107,7 @@ export class PedidoMesa implements OnInit {
   protected readonly porcentajesDescuento = PORCENTAJES_DESCUENTO;
   protected readonly motivosDescuento = MOTIVOS_DESCUENTO;
   protected readonly porcentajesPropina = PORCENTAJES_PROPINA;
+  protected readonly maxPersonas = MAX_PERSONAS;
   protected readonly esAdmin = computed(() => this.auth.sesion()?.rol === 'ADMIN');
   /** Cobrar es del administrador y del cajero; el mozo solo toma el pedido. */
   protected readonly puedeCobrar = computed(() => {
@@ -122,6 +138,23 @@ export class PedidoMesa implements OnInit {
   /** Todo lo descontado (platos + cuenta). */
   protected readonly descuentos = computed(() => (centavos(this.descuentoItems()) + centavos(this.descuentoCuenta())) / 100);
   protected readonly hayDescuentos = computed(() => this.descuentos() > 0 || !!this.pedido()?.descuentoTipo);
+  /** La cuenta quedó en 0 por un descuento del 100 % (una cortesía): se cierra sin pagos. */
+  protected readonly cuentaEsCortesia = computed(() => this.subtotal() > 0 && centavos(this.total()) === 0);
+  /** Esta pantalla es de una mesa unida a la cuenta de otra (la principal). */
+  protected readonly esMesaUnida = computed(() => {
+    const p = this.pedido();
+    return !!p && p.mesaId !== this.mesaId;
+  });
+  /**
+   * Cobrar por separado tiene sentido si hay algo ya enviado a cocina para cobrar y no es todo lo de la cuenta (para
+   * eso está "Cobrar"): al menos 2 unidades, o 1 y algo más sin enviar.
+   */
+  protected readonly puedeCobrarPorSeparado = computed(() => {
+    const vivos = this.lineas().filter((i) => i.estado !== 'ANULADO');
+    const unidades = vivos.reduce((s, i) => s + i.cantidad, 0);
+    const cobrables = vivos.filter((i) => i.estado !== 'PENDIENTE').reduce((s, i) => s + i.cantidad, 0);
+    return this.puedeCobrar() && cobrables > 0 && unidades > 1;
+  });
   protected readonly pendientes = computed(() => this.pedido()?.pendientes ?? 0);
   /** Platos que cocina ya dejó listos y que el mozo tiene que llevar a la mesa. */
   protected readonly listos = computed(() => this.lineas().filter((i) => i.estado === 'LISTO').length);
@@ -167,6 +200,23 @@ export class PedidoMesa implements OnInit {
   protected readonly imprimiendo = signal(false);
   protected readonly errorImpresion = signal('');
 
+  /** Cobro por separado en curso: lo que paga una persona. Null si se cobra toda la cuenta. */
+  protected readonly parte = signal<SeleccionParte | null>(null);
+  /** Lo que se cobra en la ventana de cobro: toda la cuenta, o la parte elegida. */
+  protected readonly totalCobro = computed(() => this.parte()?.total ?? this.total());
+  protected readonly subtotalCobro = computed(() => this.parte()?.subtotal ?? this.subtotal());
+  protected readonly descuentosCobro = computed(() => this.parte()?.descuentos ?? this.descuentos());
+
+  /** Partes iguales: entre cuántas personas se divide (0 = no se divide). Cada persona es un pago. */
+  protected readonly personas = signal(0);
+  /** "S/ 30.00", o "S/ 33.34 o S/ 33.33" si no sale exacto. */
+  protected readonly textoPorPersona = computed(() => {
+    const partes = partesIguales(this.totalCobro(), this.personas());
+    const mayor = partes[0] ?? 0;
+    const menor = partes[partes.length - 1] ?? 0;
+    return mayor === menor ? soles(mayor) : `${soles(mayor)} o ${soles(menor)}`;
+  });
+
   private readonly centavosPagados = computed(() =>
     this.lineasPago().reduce((suma, l) => {
       const monto = aNumero(l.monto);
@@ -175,10 +225,10 @@ export class PedidoMesa implements OnInit {
   );
 
   /** Lo que falta para completar el total (positivo), o lo que sobra (negativo). */
-  protected readonly faltante = computed(() => (centavos(this.total()) - this.centavosPagados()) / 100);
+  protected readonly faltante = computed(() => (centavos(this.totalCobro()) - this.centavosPagados()) / 100);
 
-  /** La cuenta quedó en 0 por un descuento del 100 % (una cortesía): no hay nada que pagar. */
-  protected readonly esCortesia = computed(() => this.subtotal() > 0 && centavos(this.total()) === 0);
+  /** Lo que se cobra quedó en 0 por un descuento del 100 % (una cortesía): no hay nada que pagar. */
+  protected readonly esCortesia = computed(() => this.subtotalCobro() > 0 && centavos(this.totalCobro()) === 0);
 
   /**
    * Todos los montos son válidos y suman exactamente el total de la cuenta. En una cortesía no va ningún pago.
@@ -204,7 +254,7 @@ export class PedidoMesa implements OnInit {
   protected readonly propina = computed(() => {
     switch (this.modoPropina()) {
       case 'PORCENTAJE':
-        return propinaPorcentaje(this.total(), this.porcentajePropina());
+        return propinaPorcentaje(this.totalCobro(), this.porcentajePropina());
       case 'OTRO': {
         const texto = this.propinaTexto().trim();
         if (texto === '') {
@@ -223,15 +273,15 @@ export class PedidoMesa implements OnInit {
     if (Number.isNaN(propina)) {
       return 'Escribe un monto válido, por ejemplo 5 o 5.50';
     }
-    if (centavos(propina) > centavos(this.subtotal())) {
-      return `La propina no puede pasar del consumo de la mesa (${soles(this.subtotal())}).`;
+    if (centavos(propina) > centavos(this.subtotalCobro())) {
+      return `La propina no puede pasar del consumo (${soles(this.subtotalCobro())}).`;
     }
     return '';
   });
 
   protected readonly totalConPropina = computed(() => {
     const propina = this.propina();
-    return (centavos(this.total()) + (Number.isNaN(propina) ? 0 : centavos(propina))) / 100;
+    return (centavos(this.totalCobro()) + (Number.isNaN(propina) ? 0 : centavos(propina))) / 100;
   });
 
   /** Se puede confirmar el cobro: los pagos cuadran y la propina (si hay) está bien. */
@@ -339,6 +389,11 @@ export class PedidoMesa implements OnInit {
       return;
     }
     this.cargar();
+    // Si se llegó aquí al mover la cuenta, se muestra el aviso.
+    const aviso = (history.state as { aviso?: unknown } | null)?.aviso;
+    if (typeof aviso === 'string') {
+      this.aviso.set(aviso);
+    }
   }
 
   protected cargar(): void {
@@ -373,7 +428,9 @@ export class PedidoMesa implements OnInit {
   private pedidoDeLaMesa(): Observable<Pedido | null> {
     return this.api.abiertos().pipe(
       switchMap((abiertos) => {
-        const resumen = abiertos.find((p) => p.mesaId === this.mesaId);
+        // La cuenta de esta mesa: la suya propia, o la cuenta a la que está unida.
+        const resumen =
+          abiertos.find((p) => p.mesaId === this.mesaId) ?? abiertos.find((p) => p.mesasUnidas.includes(this.mesaId));
         const pedido$: Observable<Pedido | null> = resumen ? this.api.obtener(resumen.id) : of(null);
         return pedido$;
       }),
@@ -549,6 +606,7 @@ export class PedidoMesa implements OnInit {
         this.ocupado.set(false);
         this.cajaCerrada.set(!estado.abierta);
         if (estado.abierta) {
+          this.parte.set(null);
           this.prepararCobro();
         }
       },
@@ -556,10 +614,63 @@ export class PedidoMesa implements OnInit {
     });
   }
 
+  /** Botón "Cobrar por separado": con la caja abierta, se elige lo que paga una persona y luego se cobra eso. */
+  protected cobrarPorSeparado(): void {
+    const actual = this.pedido();
+    if (!actual || !this.puedeCobrarPorSeparado() || this.ocupado()) {
+      return;
+    }
+    this.limpiarMensajes();
+    this.ocupado.set(true);
+
+    this.cajaApi.estado().subscribe({
+      next: (estado) => {
+        this.ocupado.set(false);
+        this.cajaCerrada.set(!estado.abierta);
+        if (estado.abierta) {
+          this.ventanaSeparado().abrir(actual);
+        }
+      },
+      error: (e: HttpErrorResponse) => this.fallo(e),
+    });
+  }
+
+  /** Ya se eligió lo que paga esta persona: se abre la ventana de cobro de siempre, con ese total. */
+  protected alElegirParte(seleccion: SeleccionParte): void {
+    this.parte.set(seleccion);
+    this.prepararCobro();
+  }
+
+  /** Divide lo que se cobra en partes iguales: un pago por persona (cada una elige con qué paga). */
+  protected dividirEnPartes(n: number): void {
+    const maximo = Math.min(MAX_PERSONAS, centavos(this.totalCobro()));
+    const personas = Math.min(Math.max(2, n), maximo);
+    if (personas < 2) {
+      return;
+    }
+    this.personas.set(personas);
+    this.lineasPago.set(
+      partesIguales(this.totalCobro(), personas).map((monto) => ({ metodo: 'EFECTIVO', monto: monto.toFixed(2) })),
+    );
+  }
+
+  /** Vuelve a un solo pago por todo. */
+  protected noDividir(): void {
+    this.personas.set(0);
+    this.lineasPago.set([{ metodo: 'EFECTIVO', monto: this.totalCobro().toFixed(2) }]);
+  }
+
+  /** Al cerrarse la ventana de cobro (se cobró o se canceló), se olvida la parte y la división. */
+  protected alCerrarCobro(): void {
+    this.parte.set(null);
+    this.personas.set(0);
+  }
+
   private prepararCobro(): void {
     // Por defecto, toda la cuenta en efectivo; se puede cambiar el método o repartirla en varios. Una cortesía
     // (cuenta en 0) no lleva ningún pago.
-    this.lineasPago.set(this.esCortesia() ? [] : [{ metodo: 'EFECTIVO', monto: this.total().toFixed(2) }]);
+    this.lineasPago.set(this.esCortesia() ? [] : [{ metodo: 'EFECTIVO', monto: this.totalCobro().toFixed(2) }]);
+    this.personas.set(0);
     this.efectivoRecibido.set('');
     this.errorCobro.set('');
     this.modoPropina.set('NINGUNA');
@@ -640,10 +751,14 @@ export class PedidoMesa implements OnInit {
     const vuelto = this.vuelto();
     const propina = this.propina();
     const metodoPropina = propina > 0 ? this.metodoPropina() : null;
+    const parte = this.parte();
     this.errorCobro.set('');
     this.cobrando.set(true);
 
-    this.cajaApi.cobrar(actual.id, pagos, propina, metodoPropina).subscribe({
+    const cobro$ = parte
+      ? this.cajaApi.cobrarParte(actual.id, parte.items, pagos, propina, metodoPropina)
+      : this.cajaApi.cobrar(actual.id, pagos, propina, metodoPropina);
+    cobro$.subscribe({
       next: (cobro) => {
         this.cobrando.set(false);
         this.dialogoCobro().nativeElement.close();
@@ -656,6 +771,7 @@ export class PedidoMesa implements OnInit {
           vuelto,
           propina: cobro.propina,
           metodoPropina,
+          parte: parte !== null,
         });
         this.dialogoTicket().nativeElement.showModal();
       },
@@ -700,10 +816,68 @@ export class PedidoMesa implements OnInit {
   }
 
   protected terminarTicket(): void {
-    if (this.ticket()) {
-      this.ticket.set(null);
+    const t = this.ticket();
+    if (!t) {
+      return;
+    }
+    this.ticket.set(null);
+    if (t.parte) {
+      // Se cobró una parte: el resto sigue en la mesa.
+      this.actualizar();
+      this.aviso.set(`Se cobró la parte (ticket ${ticketNumero(t.ticket)}). El resto sigue en la cuenta.`);
+    } else {
       void this.router.navigateByUrl('/mesas');
     }
+  }
+
+  // ---------------------------------------------------- mover y juntar mesas
+
+  protected abrirMover(): void {
+    const p = this.pedido();
+    if (p) {
+      this.limpiarMensajes();
+      this.ventanaMesas().abrir('MOVER', p);
+    }
+  }
+
+  protected abrirJuntar(): void {
+    const p = this.pedido();
+    if (p) {
+      this.limpiarMensajes();
+      this.ventanaMesas().abrir('JUNTAR', p);
+    }
+  }
+
+  /** Se movió la cuenta o se juntaron mesas. Si la cuenta se fue a otra mesa, se pasa a la pantalla de esa mesa. */
+  protected alCambiarMesa(cambio: CambioDeMesa): void {
+    if (cambio.pedido.mesaId !== this.mesaId && !cambio.pedido.mesasUnidas.some((u) => u.id === this.mesaId)) {
+      // Angular reutiliza esta pantalla si solo cambia el número de mesa: se pasa por el mapa para recargarla.
+      void this.router
+        .navigateByUrl('/mesas', { skipLocationChange: true })
+        .then(() => this.router.navigate(['/mesas', cambio.pedido.mesaId], { state: { aviso: cambio.mensaje } }));
+      return;
+    }
+    this.pedido.set(cambio.pedido);
+    this.aviso.set(cambio.mensaje);
+  }
+
+  /** Separa una mesa unida: vuelve a quedar libre y lo pedido se queda en esta cuenta. */
+  protected separarMesa(mesa: MesaUnida): void {
+    const actual = this.pedido();
+    if (!actual || this.ocupado()) {
+      return;
+    }
+    this.limpiarMensajes();
+    this.ocupado.set(true);
+    this.api.separarMesa(actual.id, mesa.id).subscribe({
+      next: (p) => {
+        // Si esta pantalla era de la mesa que se separó, ahora esa mesa está libre.
+        this.pedido.set(mesa.id === this.mesaId ? null : p);
+        this.aviso.set(`La ${mesa.nombre} quedó libre. Lo pedido sigue en la cuenta de la ${p.mesa}.`);
+        this.ocupado.set(false);
+      },
+      error: (e: HttpErrorResponse) => this.fallo(e),
+    });
   }
 
   // ---------------------------------------------------------------- descuento

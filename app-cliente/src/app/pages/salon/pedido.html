@@ -10,9 +10,33 @@
         }
       </p>
     }
+    @if (pedido(); as p) {
+      @if (esMesaUnida()) {
+        <p class="aviso-unida">Esta mesa está unida a la cuenta de la {{ p.mesa }}.</p>
+      }
+      @if (p.mesasUnidas.length > 0) {
+        <div class="mesas-unidas">
+          <span>{{ esMesaUnida() ? 'La cuenta ocupa también:' : 'Unida con:' }}</span>
+          @for (u of p.mesasUnidas; track u.id) {
+            <span class="mesa-unida">
+              {{ u.nombre }}
+              <button type="button" class="enlace" [disabled]="ocupado()" (click)="separarMesa(u)">
+                Separar<span class="oculto"> la {{ u.nombre }}</span>
+              </button>
+            </span>
+          }
+        </div>
+      }
+    }
   </div>
   @if (mesa()) {
-    <button type="button" class="secundario" [disabled]="ocupado()" (click)="actualizar()">Actualizar cuenta</button>
+    <div class="acciones-mesa">
+      @if (pedido()) {
+        <button type="button" class="secundario" [disabled]="ocupado()" (click)="abrirMover()">Mover a otra mesa</button>
+        <button type="button" class="secundario" [disabled]="ocupado()" (click)="abrirJuntar()">Juntar mesas</button>
+      }
+      <button type="button" class="secundario" [disabled]="ocupado()" (click)="actualizar()">Actualizar cuenta</button>
+    </div>
   }
 </header>
 
@@ -246,8 +270,13 @@
             [disabled]="ocupado() || pendientes() > 0 || subtotal() <= 0"
             (click)="cobrar()"
           >
-            {{ esCortesia() ? 'Cerrar como cortesía' : 'Cobrar ' + soles(total()) }}
+            {{ cuentaEsCortesia() ? 'Cerrar como cortesía' : 'Cobrar ' + soles(total()) }}
           </button>
+          @if (puedeCobrarPorSeparado()) {
+            <button type="button" class="secundario ancho cobrar-separado" [disabled]="ocupado()" (click)="cobrarPorSeparado()">
+              Cobrar por separado
+            </button>
+          }
           @if (pendientes() > 0) {
             <p class="nota-cobro">Envía a cocina los productos nuevos para poder cobrar.</p>
           }
@@ -283,26 +312,31 @@
   </form>
 </dialog>
 
-<dialog #dlgCobro aria-labelledby="titulo-cobro">
+<dialog #dlgCobro aria-labelledby="titulo-cobro" (close)="alCerrarCobro()">
   <form (submit)="enviarCobro($event)" novalidate>
-    <h2 id="titulo-cobro">Cobrar {{ mesa()?.nombre ?? 'la cuenta' }}</h2>
+    @if (parte(); as pt) {
+      <h2 id="titulo-cobro">Cobrar por separado</h2>
+      <p class="ayuda resumen-parte">{{ pt.resumen }}</p>
+    } @else {
+      <h2 id="titulo-cobro">Cobrar {{ mesa()?.nombre ?? 'la cuenta' }}</h2>
+    }
 
-    @if (hayDescuentos()) {
+    @if (descuentosCobro() > 0) {
       <dl class="desglose cobro-desglose">
         <div>
           <dt>Consumo</dt>
-          <dd>{{ soles(subtotal()) }}</dd>
+          <dd>{{ soles(subtotalCobro()) }}</dd>
         </div>
         <div>
           <dt>Descuentos</dt>
-          <dd>−{{ soles(descuentos()) }}</dd>
+          <dd>−{{ soles(descuentosCobro()) }}</dd>
         </div>
       </dl>
     }
 
     <p class="cobro-total">
       <span>Total a cobrar</span>
-      <strong>{{ soles(total()) }}</strong>
+      <strong>{{ soles(totalCobro()) }}</strong>
     </p>
 
     @if (errorCobro()) {
@@ -312,11 +346,45 @@
     @if (esCortesia()) {
       <p class="balance cuadra" role="status">La cuenta quedó en {{ soles(0) }} por el descuento: no hay nada que cobrar.</p>
     } @else {
+      <div class="partes-iguales">
+        @if (personas() === 0) {
+          <button type="button" class="enlace" (click)="dividirEnPartes(2)">Dividir en partes iguales</button>
+        } @else {
+          <div class="partes-control" role="group" aria-label="Personas que pagan">
+            <span>Entre</span>
+            <button
+              type="button"
+              class="paso"
+              [disabled]="personas() <= 2"
+              aria-label="Una persona menos"
+              (click)="dividirEnPartes(personas() - 1)"
+            >
+              −
+            </button>
+            <span class="cantidad-valor" aria-live="polite">{{ personas() }}</span>
+            <button
+              type="button"
+              class="paso"
+              [disabled]="personas() >= maxPersonas"
+              aria-label="Una persona más"
+              (click)="dividirEnPartes(personas() + 1)"
+            >
+              +
+            </button>
+            <span>personas</span>
+          </div>
+          <span class="por-persona">{{ textoPorPersona() }} c/u</span>
+          <button type="button" class="enlace" (click)="noDividir()">No dividir</button>
+        }
+      </div>
+
       <div class="pagos">
         @for (l of lineasPago(); track $index) {
           <div class="pago">
             <div>
-              <label [attr.for]="'p-metodo-' + $index">Método</label>
+              <label [attr.for]="'p-metodo-' + $index">
+                {{ personas() > 0 ? 'Persona ' + ($index + 1) : 'Método' }}
+              </label>
               <select
                 [id]="'p-metodo-' + $index"
                 [value]="l.metodo"
@@ -338,7 +406,7 @@
                 (input)="cambiarMonto($index, $any($event.target).value)"
               />
             </div>
-            @if (lineasPago().length > 1) {
+            @if (lineasPago().length > 1 && personas() === 0) {
               <button type="button" class="enlace peligro" (click)="quitarMetodo($index)">
                 Quitar<span class="oculto"> el pago {{ $index + 1 }}</span>
               </button>
@@ -347,7 +415,7 @@
         }
       </div>
 
-      @if (lineasPago().length < metodos.length) {
+      @if (lineasPago().length < metodos.length && personas() === 0) {
         <button type="button" class="enlace" (click)="agregarMetodo()">+ Pagar con otro método</button>
       }
 
@@ -382,7 +450,7 @@
             class="chip"
             [class.elegida]="modoPropina() === 'PORCENTAJE' && porcentajePropina() === p"
             [attr.aria-pressed]="modoPropina() === 'PORCENTAJE' && porcentajePropina() === p"
-            [disabled]="total() <= 0"
+            [disabled]="totalCobro() <= 0"
             (click)="elegirPropina('PORCENTAJE', p)"
           >
             {{ p }} %
@@ -471,7 +539,7 @@
 
 <dialog #dlgTicket aria-labelledby="titulo-ticket" (close)="terminarTicket()">
   @if (ticket(); as t) {
-    <h2 id="titulo-ticket">Cuenta cobrada</h2>
+    <h2 id="titulo-ticket">{{ t.parte ? 'Parte cobrada' : 'Cuenta cobrada' }}</h2>
     <p class="ticket-numero">Ticket N.° {{ ticketNumero(t.ticket) }}</p>
     <p class="cobro-total">
       <span>{{ t.mesa }}</span>
@@ -488,7 +556,7 @@
     @if (t.vuelto !== null && t.vuelto > 0) {
       <p class="vuelto-grande">Entrega de vuelto: <strong>{{ soles(t.vuelto ?? 0) }}</strong></p>
     }
-    <p class="ayuda">La mesa ya quedó libre.</p>
+    <p class="ayuda">{{ t.parte ? 'El resto de la cuenta sigue abierto en la mesa.' : 'La mesa ya quedó libre.' }}</p>
     @if (errorImpresion()) {
       <p class="error" role="alert">{{ errorImpresion() }}</p>
     }
@@ -616,3 +684,6 @@
     </div>
   }
 </dialog>
+
+<app-mesas-cuenta (listo)="alCambiarMesa($event)" />
+<app-cobro-separado (elegido)="alElegirParte($event)" />

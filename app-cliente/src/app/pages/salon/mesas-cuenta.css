@@ -1,0 +1,84 @@
+/* Ventana para mover la cuenta o juntar mesas. Los botones, la ventana y los textos usan pedido.css. */
+
+dialog {
+  width: min(560px, 94vw);
+}
+
+.ayuda-mesas {
+  margin: -8px 0 16px;
+}
+
+.grupo-mesas {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-mesas legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.opciones-mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.opcion-mesa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 2px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.opcion-mesa:hover:not(:disabled) {
+  background: #f1f5ee;
+}
+
+.opcion-mesa.con-cuenta {
+  border-color: var(--yuzu);
+  background: #fffbe8;
+}
+
+.opcion-mesa.elegida {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+}
+
+.opcion-mesa:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.opcion-mesa:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.opcion-nombre {
+  font-weight: 800;
+}
+
+.opcion-detalle {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+.resumen-mesa {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff6d6;
+  color: #5c4500;
+}

@@ -1,10 +1,12 @@
 package com.yuzu.backend.pedido;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Lo mínimo de cada cuenta abierta, para pintar el mapa de mesas.
  * enCocina = platos que cocina todavía prepara; listos = platos listos para que el mozo los sirva.
+ * mesasUnidas = las otras mesas que ocupa esta cuenta (también se ven ocupadas en el mapa).
  */
 public record PedidoResumenDto(
         Long id,
@@ -15,5 +17,6 @@ public record PedidoResumenDto(
         int productos,
         int pendientes,
         int enCocina,
-        int listos) {
+        int listos,
+        List<Long> mesasUnidas) {
 }

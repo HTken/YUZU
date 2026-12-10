@@ -1,0 +1,10 @@
+/* Mesas unidas en el mapa (va aparte de salon.css). */
+
+/* Una mesa unida a la cuenta de otra: ocupada, pero con borde de línea para distinguirla de la principal. */
+.mesa.unida {
+  border-style: dashed;
+}
+
+.mesa-con {
+  font-weight: 700;
+}

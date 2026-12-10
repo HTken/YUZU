@@ -1,0 +1,75 @@
+<dialog #dlg aria-labelledby="titulo-mesas">
+  @if (pedido(); as p) {
+    <h2 id="titulo-mesas">{{ modo() === 'MOVER' ? 'Mover la cuenta a otra mesa' : 'Juntar mesas' }}</h2>
+    <p class="ayuda ayuda-mesas">
+      @if (modo() === 'MOVER') {
+        La cuenta de la {{ p.mesa }} pasa a la mesa que elijas, con todo lo pedido. Solo se puede mover a una mesa libre.
+      } @else {
+        La mesa que elijas queda unida a esta cuenta y se ve ocupada en el mapa. Si ya tenía su propia cuenta, las dos
+        cuentas se juntan en una.
+      }
+    </p>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    @if (cargando()) {
+      <p class="ayuda">Cargando las mesas…</p>
+    } @else {
+      @for (g of grupos(); track g.salon.id) {
+        <fieldset class="grupo-mesas">
+          <legend>{{ g.salon.nombre }}</legend>
+          <div class="opciones-mesas">
+            @for (o of g.opciones; track o.mesa.id) {
+              <button
+                type="button"
+                class="opcion-mesa"
+                [class.elegida]="elegida()?.mesa?.id === o.mesa.id"
+                [class.con-cuenta]="o.estado === 'CON_CUENTA'"
+                [attr.aria-pressed]="elegida()?.mesa?.id === o.mesa.id"
+                [disabled]="!o.disponible || ocupado()"
+                (click)="elegir(o)"
+              >
+                <span class="opcion-nombre">{{ o.mesa.nombre }}</span>
+                <span class="opcion-detalle">{{ o.detalle }}</span>
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+      @if (!hayDisponibles()) {
+        <p class="ayuda">
+          {{ modo() === 'MOVER' ? 'No hay mesas libres ahora.' : 'No hay mesas que se puedan juntar ahora.' }}
+        </p>
+      }
+    }
+
+    @if (elegida(); as o) {
+      <p class="resumen-mesa" role="status">
+        @if (modo() === 'MOVER') {
+          La cuenta pasará de la {{ p.mesa }} a la <strong>{{ o.mesa.nombre }}</strong>.
+        } @else if (o.estado === 'CON_CUENTA') {
+          La cuenta de la <strong>{{ o.mesa.nombre }}</strong> ({{ soles(o.cuenta?.total ?? 0) }},
+          {{ o.cuenta?.productos ?? 0 }} {{ (o.cuenta?.productos ?? 0) === 1 ? 'producto' : 'productos' }}) se juntará
+          con esta. Quedará una sola cuenta.
+        } @else {
+          La <strong>{{ o.mesa.nombre }}</strong> quedará unida a esta cuenta.
+        }
+      </p>
+    }
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="button" class="primario" [disabled]="!elegida() || ocupado()" (click)="confirmar()">
+        @if (ocupado()) {
+          Guardando…
+        } @else if (modo() === 'MOVER') {
+          Mover
+        } @else {
+          Juntar
+        }
+      </button>
+    </div>
+  }
+</dialog>

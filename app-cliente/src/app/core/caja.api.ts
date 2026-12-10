@@ -165,6 +165,12 @@ export interface PagoRequest {
   monto: number;
 }
 
+/** Al cobrar por separado: de qué plato de la cuenta y cuántas de sus unidades. */
+export interface PlatoParte {
+  itemId: number;
+  cantidad: number;
+}
+
 /** Caja. El restaurante lo decide el servidor según tu sesión, nunca se envía desde aquí. */
 @Injectable({ providedIn: 'root' })
 export class CajaApi {
@@ -198,6 +204,25 @@ export class CajaApi {
    */
   cobrar(pedidoId: number, pagos: PagoRequest[], propina = 0, metodoPropina: MetodoPago | null = null): Observable<Cobro> {
     return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar`, {
+      pagos,
+      propina: propina > 0 ? propina : null,
+      metodoPropina: propina > 0 ? metodoPropina : null,
+    });
+  }
+
+  /**
+   * Cobra por separado una parte de la cuenta (lo que consumió una persona): se vuelve una venta aparte, con su propio
+   * ticket, y el resto sigue en la mesa. Los pagos suman exactamente lo que cuesta la parte.
+   */
+  cobrarParte(
+    pedidoId: number,
+    items: PlatoParte[],
+    pagos: PagoRequest[],
+    propina = 0,
+    metodoPropina: MetodoPago | null = null,
+  ): Observable<Cobro> {
+    return this.http.post<Cobro>(`${this.url}/pedidos/${pedidoId}/cobrar-parte`, {
+      items,
       pagos,
       propina: propina > 0 ? propina : null,
       metodoPropina: propina > 0 ? metodoPropina : null,

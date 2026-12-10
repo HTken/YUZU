@@ -64,6 +64,12 @@ public class CajaController {
     }
 
     /** Los datos del ticket de una venta cobrada, para imprimirlo o volver a imprimirlo. */
+    /** Cobrar por separado lo que consumió una persona: se vuelve una venta aparte y el resto sigue en la mesa. */
+    @PostMapping("/pedidos/{pedidoId}/cobrar-parte")
+    public CobroDto cobrarParte(@PathVariable Long pedidoId, @Valid @RequestBody CobrarParteRequest request) {
+        return cobros.cobrarParte(pedidoId, request);
+    }
+
     @GetMapping("/ventas/{pedidoId}/ticket")
     public TicketVentaDto ticket(@PathVariable Long pedidoId) {
         return tickets.ticket(pedidoId);

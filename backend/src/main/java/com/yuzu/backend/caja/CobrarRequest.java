@@ -11,14 +11,15 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Cómo se paga la cuenta. La suma de los pagos tiene que ser igual al total de la cuenta (ya con descuentos).
- * Si la cuenta quedó en 0 (una cortesía), no hace falta ningún pago.
+ * Si la cuenta quedó en 0 (una cortesía), no hace falta ningún pago. Puede haber varios pagos con el mismo método
+ * (por ejemplo, la cuenta dividida en partes iguales entre varias personas).
  *
  * La propina es opcional y va aparte de los pagos: no suma en el total de la cuenta. Si hay propina, metodoPropina
  * dice con qué se pagó (EFECTIVO, YAPE, PLIN o TARJETA).
  */
 public record CobrarRequest(
         @NotNull(message = "Indica cómo se paga la cuenta")
-        @Size(max = 6, message = "Son demasiados pagos para una sola cuenta")
+        @Size(max = 20, message = "Son demasiados pagos para una sola cuenta")
         @Valid
         List<PagoRequest> pagos,
 

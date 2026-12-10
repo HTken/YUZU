@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.pedido.MesaUnidaRepository;
 import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoRepository;
 import com.yuzu.backend.suscripcion.SuscripcionService;
@@ -31,15 +32,18 @@ public class MesasService {
     private final SalonRepository salones;
     private final MesaRepository mesas;
     private final PedidoRepository pedidos;
+    private final MesaUnidaRepository mesasUnidas;
     private final SuscripcionService suscripcion;
 
     public MesasService(SalonRepository salones,
                         MesaRepository mesas,
                         PedidoRepository pedidos,
+                        MesaUnidaRepository mesasUnidas,
                         SuscripcionService suscripcion) {
         this.salones = salones;
         this.mesas = mesas;
         this.pedidos = pedidos;
+        this.mesasUnidas = mesasUnidas;
         this.suscripcion = suscripcion;
     }
 
@@ -175,6 +179,12 @@ public class MesasService {
                 && pedidos.existsByRestauranteIdAndMesaIdAndEstado(restauranteId, id, Pedido.ABIERTO)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La mesa " + mesa.getNombre() + " tiene una cuenta abierta. Anúlala antes de desactivar la mesa.");
+        }
+
+        // Tampoco una mesa unida a la cuenta de otra mesa.
+        if (mesa.isActivo() && !request.activo() && mesasUnidas.existsByRestauranteIdAndMesaId(restauranteId, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La mesa " + mesa.getNombre() + " está unida a una cuenta abierta. Sepárala antes de desactivarla.");
         }
 
         // Volver a activar una mesa también consume un cupo del plan.

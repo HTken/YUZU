@@ -17,6 +17,7 @@ import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.inventario.ConsumoProducto;
 import com.yuzu.backend.inventario.ConsumoService;
 import com.yuzu.backend.pedido.CalculosPedido;
+import com.yuzu.backend.pedido.MesaUnidaRepository;
 import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoItem;
 import com.yuzu.backend.pedido.PedidoItemRepository;
@@ -40,36 +41,31 @@ public class CobroService {
     private final PagoPedidoRepository pagos;
     private final UsuarioRepository usuarios;
     private final ConsumoService consumo;
+    private final MesaUnidaRepository mesasUnidas;
 
     public CobroService(TurnoRepository turnos,
                         PedidoRepository pedidos,
                         PedidoItemRepository items,
                         PagoPedidoRepository pagos,
                         UsuarioRepository usuarios,
-                        ConsumoService consumo) {
+                        ConsumoService consumo,
+                        MesaUnidaRepository mesasUnidas) {
         this.turnos = turnos;
         this.pedidos = pedidos;
         this.items = items;
         this.pagos = pagos;
         this.usuarios = usuarios;
         this.consumo = consumo;
+        this.mesasUnidas = mesasUnidas;
     }
 
     @Transactional
     public CobroDto cobrar(Long pedidoId, CobrarRequest request) {
         Long restauranteId = SesionActual.restauranteId();
 
-        // 1) La caja primero.
-        Turno turno = turnos.bloquearAbierto(restauranteId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Abre la caja antes de cobrar"));
-
-        // 2) La cuenta (si es de otro restaurante, responde "no encontrada").
-        Pedido pedido = pedidos.bloquearPorId(pedidoId, restauranteId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
-        if (!Pedido.ABIERTO.equals(pedido.getEstado())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta cuenta ya fue cobrada o anulada");
-        }
+        // 1) La caja primero. 2) La cuenta (si es de otro restaurante, responde "no encontrada").
+        Turno turno = cajaAbierta(restauranteId);
+        Pedido pedido = cuentaAbierta(pedidoId, restauranteId);
 
         List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
         if (lista.stream().anyMatch(i -> PedidosService.PENDIENTE.equals(i.getEstado()))) {
@@ -79,23 +75,114 @@ public class CobroService {
         // Con los descuentos ya aplicados. Una cuenta puede quedar en 0 si se le dio el 100 % (una cortesía), pero
         // tiene que tener algo pedido.
         CalculosPedido.Totales totales = CalculosPedido.totales(pedido, lista);
-        BigDecimal total = totales.total();
         if (totales.subtotal().signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La cuenta no tiene nada que cobrar. Si no se va a cobrar, anúlala.");
         }
-        if (total.signum() > 0 && request.pagos().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Indica cómo se paga la cuenta");
-        }
 
-        // La propina va aparte: no puede pasar del consumo de la mesa y necesita su método de pago.
+        // 3) Pagos y propina.
+        Map<String, BigDecimal> porMetodo = pagosQueCuadran(request.pagos(), totales.total());
         ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
                 totales.subtotal());
 
-        // 3) Los pagos deben sumar exactamente el total.
+        // 4) Se cobra. Las mesas que la cuenta tenía unidas quedan libres.
+        CobroDto cobro = registrar(pedido, turno, totales, propina, porMetodo, restauranteId);
+        mesasUnidas.liberarDeLaCuenta(restauranteId, pedido.getId());
+
+        // 5) Se descuentan del inventario los insumos de lo vendido (lo anulado no cuenta).
+        descontarInsumos(restauranteId, pedido, lista);
+        return cobro;
+    }
+
+    /**
+     * Cobra por separado una parte de la cuenta (lo que consumió una persona): lo elegido pasa a una venta nueva, con
+     * su propio ticket, y el resto sigue en la mesa. Mismo orden de bloqueos que al cobrar.
+     */
+    @Transactional
+    public CobroDto cobrarParte(Long pedidoId, CobrarParteRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        Turno turno = cajaAbierta(restauranteId);
+        Pedido cuenta = cuentaAbierta(pedidoId, restauranteId);
+
+        List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, cuenta.getId());
+        ReglasDivision.exigirDescuentoDeCuentaDivisible(cuenta.getDescuentoTipo(), cuenta.getDescuentoValor());
+        Map<Long, Integer> elegidas = ReglasDivision.validar(lista, request.items().stream()
+                .map(i -> new ReglasDivision.Parte(i.itemId(), i.cantidad()))
+                .toList());
+
+        // Lo elegido: los platos enteros pasan tal cual; de los demás se sacan las unidades a una línea nueva.
+        List<PedidoItem> parte = new ArrayList<>();
+        List<PedidoItem> partidos = new ArrayList<>();
+        for (PedidoItem plato : lista) {
+            Integer unidades = elegidas.get(plato.getId());
+            if (unidades == null) {
+                continue;
+            }
+            if (unidades == plato.getCantidad()) {
+                parte.add(plato);
+            } else {
+                parte.add(ReglasDivision.partir(plato, unidades));
+                partidos.add(plato);
+            }
+        }
+
+        // Un descuento en porcentaje a toda la cuenta también vale para la parte.
+        CalculosPedido.Totales totales = CalculosPedido.totales(parte, cuenta.getDescuentoTipo(),
+                cuenta.getDescuentoValor());
+        Map<String, BigDecimal> porMetodo = pagosQueCuadran(request.pagos(), totales.total());
+        ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
+                totales.subtotal());
+
+        // La venta nueva nace ya cobrada (así no ocupa la mesa, que sigue con la cuenta abierta).
+        Pedido venta = new Pedido();
+        venta.setRestauranteId(restauranteId);
+        venta.setMesaId(cuenta.getMesaId());
+        venta.setMozo(cuenta.getMozo());
+        venta.setAbiertoEn(cuenta.getAbiertoEn());
+        venta.setEstado(Pedido.PAGADO);
+        venta.setDescuentoTipo(cuenta.getDescuentoTipo());
+        venta.setDescuentoValor(cuenta.getDescuentoValor());
+        venta.setDescuentoMotivo(cuenta.getDescuentoMotivo());
+        venta.setDescuentoPor(cuenta.getDescuentoPor());
+        CobroDto cobro = registrar(venta, turno, totales, propina, porMetodo, restauranteId);
+
+        for (PedidoItem plato : parte) {
+            plato.setPedidoId(venta.getId());
+        }
+        items.saveAll(partidos);
+        items.saveAll(parte);
+
+        descontarInsumos(restauranteId, venta, parte);
+        return cobro;
+    }
+
+    // ------------------------------------------------------------------ ayudas
+
+    private Turno cajaAbierta(Long restauranteId) {
+        return turnos.bloquearAbierto(restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Abre la caja antes de cobrar"));
+    }
+
+    private Pedido cuentaAbierta(Long pedidoId, Long restauranteId) {
+        Pedido pedido = pedidos.bloquearPorId(pedidoId, restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        if (!Pedido.ABIERTO.equals(pedido.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta cuenta ya fue cobrada o anulada");
+        }
+        return pedido;
+    }
+
+    /**
+     * Los pagos tienen que sumar exactamente el total (una cortesía, en 0, va sin pagos). Devuelve lo pagado con cada
+     * método, sumando los pagos del mismo método (por ejemplo, tres personas que pagan en efectivo).
+     */
+    private static Map<String, BigDecimal> pagosQueCuadran(List<PagoRequest> lista, BigDecimal total) {
+        if (total.signum() > 0 && lista.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Indica cómo se paga la cuenta");
+        }
         Map<String, BigDecimal> porMetodo = new LinkedHashMap<>();
         BigDecimal suma = BigDecimal.ZERO;
-        for (PagoRequest pago : request.pagos()) {
+        for (PagoRequest pago : lista) {
             String metodo = pago.metodo().trim().toUpperCase(Locale.ROOT);
             if (!CajaService.METODOS.contains(metodo)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El método de pago no es válido");
@@ -109,8 +196,12 @@ public class CobroService {
                             + total.setScale(2).toPlainString()
                             + ". Si alguien agregó o anuló productos o cambió un descuento, vuelve a abrir la cuenta.");
         }
+        return porMetodo;
+    }
 
-        // 4) Se cobra.
+    /** Deja la cuenta cobrada (número de ticket, totales, propina, quién cobró) y guarda sus pagos. */
+    private CobroDto registrar(Pedido pedido, Turno turno, CalculosPedido.Totales totales, ReglasPropina.Propina propina,
+                               Map<String, BigDecimal> porMetodo, Long restauranteId) {
         int ticket = pedidos.ultimoTicket(restauranteId) + 1;
         var ahora = Tiempo.ahora();
 
@@ -118,7 +209,7 @@ public class CobroService {
         pedido.setCerradoEn(ahora);
         pedido.setTurnoId(turno.getId());
         pedido.setNumeroTicket(ticket);
-        pedido.setTotalCobrado(total);
+        pedido.setTotalCobrado(totales.total());
         pedido.setDescuentoTotal(totales.descuentos());
         pedido.setPropina(propina.monto());
         pedido.setPropinaMetodo(propina.metodo());
@@ -136,16 +227,19 @@ public class CobroService {
             filas.add(fila);
         }
         pagos.saveAll(filas);
+        return new CobroDto(pedido.getId(), ticket, totales.total(), propina.monto(), Tiempo.iso(ahora));
+    }
 
-        // 5) Se descuentan del inventario los insumos de lo vendido (lo anulado no cuenta). Va en esta misma
-        //    transacción: o se cobra y se descuenta todo, o no se hace nada. Si falta stock registrado la venta
-        //    sigue igual; eso se anota en el inventario.
-        List<ConsumoProducto> vendidos = lista.stream()
+    /**
+     * Se descuentan del inventario los insumos de lo vendido (lo anulado no cuenta). Va en la misma transacción que
+     * el cobro: o se cobra y se descuenta todo, o no se hace nada. Si falta stock registrado la venta sigue igual;
+     * eso se anota en el inventario.
+     */
+    private void descontarInsumos(Long restauranteId, Pedido venta, List<PedidoItem> platos) {
+        List<ConsumoProducto> vendidos = platos.stream()
                 .filter(i -> !PedidoItem.ANULADO.equals(i.getEstado()))
                 .map(i -> new ConsumoProducto(i.getProductoId(), i.getCantidad()))
                 .toList();
-        consumo.descontarVenta(restauranteId, pedido.getId(), ticket, pedido.getCobradoPor(), vendidos);
-
-        return new CobroDto(pedido.getId(), ticket, total, propina.monto(), Tiempo.iso(ahora));
+        consumo.descontarVenta(restauranteId, venta.getId(), venta.getNumeroTicket(), venta.getCobradoPor(), vendidos);
     }
 }

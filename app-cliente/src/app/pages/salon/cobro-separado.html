@@ -1,0 +1,79 @@
+<dialog #dlg aria-labelledby="titulo-separado">
+  @if (pedido(); as p) {
+    <h2 id="titulo-separado">Cobrar por separado</h2>
+    <p class="ayuda ayuda-separado">
+      Elige lo que paga esta persona. Se cobra aparte, con su propio ticket, y el resto sigue en la {{ p.mesa }}.
+    </p>
+
+    @if (descuentoEnSoles()) {
+      <p class="error" role="alert">
+        La cuenta tiene un descuento en soles a toda la cuenta y no se puede repartir. Cámbialo a porcentaje o quítalo
+        para cobrar por separado.
+      </p>
+    }
+
+    @if (cobrables().length === 0) {
+      <p class="ayuda">No hay platos enviados a cocina para cobrar.</p>
+    } @else {
+      <ul class="platos-separado">
+        @for (i of cobrables(); track i.id) {
+          <li class="plato-separado" [class.elegido]="cantidad(i) > 0">
+            <button type="button" class="plato-nombre" [attr.aria-pressed]="cantidad(i) > 0" (click)="alternar(i)">
+              <span>{{ i.nombre }}</span>
+              <small>
+                {{ i.cantidad }} × {{ soles(i.precioUnitario) }}
+                @if (i.descuento > 0) {
+                  · con descuento
+                }
+              </small>
+            </button>
+            <div class="cantidad" role="group" [attr.aria-label]="'Unidades de ' + i.nombre + ' que paga esta persona'">
+              <button
+                type="button"
+                class="paso"
+                [disabled]="cantidad(i) === 0"
+                [attr.aria-label]="'Una unidad menos de ' + i.nombre"
+                (click)="cambiar(i, -1)"
+              >
+                −
+              </button>
+              <span class="cantidad-valor">{{ cantidad(i) }}</span>
+              <button
+                type="button"
+                class="paso"
+                [disabled]="cantidad(i) >= i.cantidad"
+                [attr.aria-label]="'Una unidad más de ' + i.nombre"
+                (click)="cambiar(i, 1)"
+              >
+                +
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (hayPendientes()) {
+      <small class="ayuda">Los productos sin enviar a cocina no se pueden cobrar todavía.</small>
+    }
+
+    <div class="total-separado" role="status">
+      @if (esTodaLaCuenta()) {
+        <span class="aviso">Elegiste toda la cuenta: para eso usa "Cobrar".</span>
+      } @else {
+        <span>
+          Paga esta persona
+          @if (totales().descuentos > 0) {
+            <small>(con {{ soles(totales().descuentos) }} de descuento)</small>
+          }
+        </span>
+        <strong>{{ soles(totales().total) }}</strong>
+      }
+    </div>
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="button" class="primario" [disabled]="!puedeSeguir()" (click)="seguir()">Seguir al cobro</button>
+    </div>
+  }
+</dialog>

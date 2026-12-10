@@ -22,6 +22,8 @@ public class Pedido {
     public static final String ABIERTO = "ABIERTO";
     public static final String ANULADO = "ANULADO";
     public static final String PAGADO = "PAGADO";
+    /** Se juntó con la cuenta de otra mesa: sus platos pasaron a esa cuenta. No es venta ni anulación. */
+    public static final String UNIDA = "UNIDA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,7 +35,7 @@ public class Pedido {
     @Column(name = "mesa_id", nullable = false)
     private Long mesaId;
 
-    /** ABIERTO, PAGADO o ANULADO. Solo la cuenta ABIERTA ocupa la mesa. */
+    /** ABIERTO, PAGADO, ANULADO o UNIDA. Solo la cuenta ABIERTA ocupa la mesa. */
     @Column(nullable = false, length = 20)
     private String estado = "ABIERTO";
 

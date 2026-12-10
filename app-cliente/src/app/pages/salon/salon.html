@@ -34,14 +34,21 @@
             <a
               class="mesa"
               [class.ocupada]="m.pedido !== null"
-              [routerLink]="['/mesas', m.mesa.id]"
+              [class.unida]="m.unidaA !== null"
+              [routerLink]="['/mesas', m.irA]"
               [attr.aria-label]="etiquetaMesa(m)"
             >
               <span class="mesa-nombre">{{ m.mesa.nombre }}</span>
-              @if (m.pedido; as p) {
+              @if (m.unidaA) {
+                <span class="mesa-estado">Unida</span>
+                <span class="mesa-detalle">A la cuenta de la {{ m.unidaA }}</span>
+              } @else if (m.pedido; as p) {
                 <span class="mesa-estado">Ocupada</span>
                 <span class="mesa-total">{{ soles(p.total) }}</span>
                 <span class="mesa-detalle">{{ p.mozo }} · {{ tiempo(p) }}</span>
+                @if (m.conMesas) {
+                  <span class="mesa-detalle mesa-con">Con {{ m.conMesas }}</span>
+                }
                 @if (p.listos > 0) {
                   <span class="mesa-aviso listo">{{ p.listos }} {{ p.listos === 1 ? 'listo' : 'listos' }} para servir</span>
                 }

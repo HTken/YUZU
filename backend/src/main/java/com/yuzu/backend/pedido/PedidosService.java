@@ -2,6 +2,7 @@ package com.yuzu.backend.pedido;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,7 @@ public class PedidosService {
     private final ProductoRepository productos;
     private final CategoriaRepository categorias;
     private final UsuarioRepository usuarios;
+    private final MesaUnidaRepository mesasUnidas;
 
     public PedidosService(PedidoRepository pedidos,
                           PedidoItemRepository items,
@@ -54,7 +56,8 @@ public class PedidosService {
                           SalonRepository salones,
                           ProductoRepository productos,
                           CategoriaRepository categorias,
-                          UsuarioRepository usuarios) {
+                          UsuarioRepository usuarios,
+                          MesaUnidaRepository mesasUnidas) {
         this.pedidos = pedidos;
         this.items = items;
         this.mesas = mesas;
@@ -62,6 +65,7 @@ public class PedidosService {
         this.productos = productos;
         this.categorias = categorias;
         this.usuarios = usuarios;
+        this.mesasUnidas = mesasUnidas;
     }
 
     // ------------------------------------------------------------------ consultas
@@ -79,6 +83,9 @@ public class PedidosService {
         List<Long> ids = abiertos.stream().map(Pedido::getId).toList();
         Map<Long, List<PedidoItem>> porPedido = items.findByRestauranteIdAndPedidoIdIn(restauranteId, ids).stream()
                 .collect(Collectors.groupingBy(PedidoItem::getPedidoId));
+        Map<Long, List<Long>> unidasPorPedido = mesasUnidas.findByRestauranteIdAndPedidoIdIn(restauranteId, ids).stream()
+                .collect(Collectors.groupingBy(MesaUnida::getPedidoId,
+                        Collectors.mapping(MesaUnida::getMesaId, Collectors.toList())));
 
         return abiertos.stream()
                 .map(p -> {
@@ -86,7 +93,8 @@ public class PedidosService {
                     return new PedidoResumenDto(
                             p.getId(), p.getMesaId(), p.getMozo(), iso(p.getAbiertoEn()),
                             CalculosPedido.totales(p, lista).total(), unidades(lista), pendientes(lista),
-                            cuantos(lista, ENVIADO), cuantos(lista, LISTO));
+                            cuantos(lista, ENVIADO), cuantos(lista, LISTO),
+                            unidasPorPedido.getOrDefault(p.getId(), List.of()));
                 })
                 .toList();
     }
@@ -103,11 +111,19 @@ public class PedidosService {
     public PedidoDto abrir(Long mesaId) {
         Long restauranteId = SesionActual.restauranteId();
 
-        // Si la mesa es de otro restaurante, se responde "no encontrada".
-        Mesa mesa = mesas.findByIdAndRestauranteId(mesaId, restauranteId)
+        // Si la mesa es de otro restaurante, se responde "no encontrada". Se bloquea la mesa para que nadie la junte
+        // con otra cuenta mientras se abre la suya.
+        Mesa mesa = mesas.bloquearPorId(mesaId, restauranteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mesa no encontrada"));
         if (!mesa.isActivo()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La mesa " + mesa.getNombre() + " está desactivada");
+        }
+
+        // Una mesa unida a otra cuenta ya está ocupada por esa cuenta: se trabaja sobre ella.
+        MesaUnida unida = mesasUnidas.findByRestauranteIdAndMesaId(restauranteId, mesaId).orElse(null);
+        if (unida != null) {
+            return armar(pedidos.findByIdAndRestauranteId(unida.getPedidoId(), restauranteId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado")));
         }
 
         Pedido existente = pedidos.findByRestauranteIdAndMesaIdAndEstado(restauranteId, mesaId, ABIERTO).orElse(null);
@@ -132,6 +148,7 @@ public class PedidosService {
 
         pedido.setEstado(ANULADO);
         pedido.setCerradoEn(ahora);
+        mesasUnidas.liberarDeLaCuenta(restauranteId, pedido.getId());
 
         // Lo que ya estaba en cocina se anula también, y cocina recibe el aviso para no prepararlo.
         for (PedidoItem item : items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId())) {
@@ -267,6 +284,108 @@ public class PedidosService {
         return armar(pedido);
     }
 
+    // ------------------------------------------------------- mover y juntar mesas
+    // Mozo, cajero y administrador (ver SecurityConfig). Primero se bloquea la cuenta y luego la mesa de destino, para
+    // que nadie abra una cuenta en esa mesa (ni la junte con otra) mientras tanto.
+
+    /** Pasa la cuenta a otra mesa libre. Las mesas que tenía unidas siguen unidas. */
+    @Transactional
+    public PedidoDto mover(Long pedidoId, Long mesaId) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        Mesa destino = mesaBloqueada(mesaId, restauranteId);
+
+        ReglasMesas.exigirMover(pedido.getId(), pedido.getMesaId(), destinoDe(destino, restauranteId));
+        pedido.setMesaId(destino.getId());
+        pedidos.save(pedido);
+        return armar(pedido);
+    }
+
+    /**
+     * Une otra mesa a la cuenta. Si esa mesa tenía su propia cuenta abierta, sus platos (y sus mesas unidas) pasan a
+     * esta cuenta, y la otra queda cerrada como "UNIDA" (no es venta ni anulación).
+     */
+    @Transactional
+    public PedidoDto juntar(Long pedidoId, Long mesaId) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        Mesa destino = mesaBloqueada(mesaId, restauranteId);
+        ReglasMesas.Destino estado = destinoDe(destino, restauranteId);
+
+        ReglasMesas.Juntar accion = ReglasMesas.exigirJuntar(pedido.getId(), pedido.getMesaId(), estado,
+                mesasUnidas.countByRestauranteIdAndPedidoId(restauranteId, pedido.getId()));
+
+        if (accion == ReglasMesas.Juntar.JUNTAR_CUENTAS) {
+            Pedido otra = pedidos.bloquearPorId(estado.cuentaPropia(), restauranteId)
+                    .filter(p -> ABIERTO.equals(p.getEstado()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                            "La cuenta de la " + destino.getNombre() + " cambió. Actualiza e inténtalo de nuevo."));
+            List<PedidoItem> platosDeLaOtra = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, otra.getId());
+            boolean otraTienePlatos = platosDeLaOtra.stream().anyMatch(i -> !ANULADO.equals(i.getEstado()));
+            ReglasMesas.exigirSinDescuentoDeCuenta(pedido.getDescuentoTipo() != null, otra.getDescuentoTipo() != null,
+                    otraTienePlatos, destino.getNombre());
+
+            // Los platos (con su estado de cocina y sus descuentos) pasan a esta cuenta.
+            for (PedidoItem plato : platosDeLaOtra) {
+                plato.setPedidoId(pedido.getId());
+            }
+            items.saveAll(platosDeLaOtra);
+
+            // Las mesas que la otra cuenta tenía unidas también pasan a esta.
+            List<MesaUnida> unidasDeLaOtra = mesasUnidas.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId,
+                    otra.getId());
+            for (MesaUnida u : unidasDeLaOtra) {
+                u.setPedidoId(pedido.getId());
+            }
+            mesasUnidas.saveAll(unidasDeLaOtra);
+
+            otra.setEstado(Pedido.UNIDA);
+            otra.setCerradoEn(ahora());
+            pedidos.saveAndFlush(otra);
+        }
+
+        MesaUnida unida = new MesaUnida();
+        unida.setRestauranteId(restauranteId);
+        unida.setPedidoId(pedido.getId());
+        unida.setMesaId(destino.getId());
+        unida.setUnidaEn(ahora());
+        mesasUnidas.save(unida);
+        return armar(pedido);
+    }
+
+    /** Separa una mesa unida: vuelve a quedar libre. Los platos se quedan en la cuenta. */
+    @Transactional
+    public PedidoDto separarMesa(Long pedidoId, Long mesaId) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        MesaUnida unida = mesasUnidas.findByRestauranteIdAndMesaId(restauranteId, mesaId)
+                .filter(u -> u.getPedidoId().equals(pedido.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Esa mesa no está unida a esta cuenta"));
+        mesasUnidas.delete(unida);
+        return armar(pedido);
+    }
+
+    private Mesa mesaBloqueada(Long mesaId, Long restauranteId) {
+        return mesas.bloquearPorId(mesaId, restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mesa no encontrada"));
+    }
+
+    /** Cómo está la mesa: si tiene su propia cuenta abierta o si está unida a una. */
+    private ReglasMesas.Destino destinoDe(Mesa mesa, Long restauranteId) {
+        Long cuentaPropia = pedidos.findByRestauranteIdAndMesaIdAndEstado(restauranteId, mesa.getId(), ABIERTO)
+                .map(Pedido::getId)
+                .orElse(null);
+        Long unidaACuenta = mesasUnidas.findByRestauranteIdAndMesaId(restauranteId, mesa.getId())
+                .map(MesaUnida::getPedidoId)
+                .orElse(null);
+        return new ReglasMesas.Destino(mesa.getId(), mesa.getNombre(), mesa.isActivo(), cuentaPropia, unidaACuenta);
+    }
+
+    private String nombreDeMesa(Long mesaId, Long restauranteId) {
+        return mesas.findByIdAndRestauranteId(mesaId, restauranteId).map(Mesa::getNombre).orElse("—");
+    }
+
     // ---------------------------------------------------------------- descuentos
     // Solo el administrador (ver SecurityConfig). Se guarda la regla (porcentaje o monto), no el monto: el monto se
     // calcula siempre con lo que hay en la cuenta (CalculosPedido). Solo en cuentas abiertas.
@@ -390,6 +509,10 @@ public class PedidosService {
     private Pedido abierto(Long id) {
         Pedido pedido = pedidos.bloquearPorId(id, SesionActual.restauranteId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        if (Pedido.UNIDA.equals(pedido.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esta cuenta se juntó con la de otra mesa. Vuelve al mapa de mesas y ábrela de nuevo.");
+        }
         if (!ABIERTO.equals(pedido.getEstado())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya está cerrado");
         }
@@ -453,6 +576,11 @@ public class PedidosService {
         List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
         CalculosPedido.Totales totales = CalculosPedido.totales(pedido, lista);
 
+        List<MesaUnidaDto> unidas = new ArrayList<>();
+        for (MesaUnida u : mesasUnidas.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId())) {
+            unidas.add(new MesaUnidaDto(u.getMesaId(), nombreDeMesa(u.getMesaId(), restauranteId)));
+        }
+
         return new PedidoDto(
                 pedido.getId(),
                 pedido.getMesaId(),
@@ -461,6 +589,7 @@ public class PedidosService {
                 pedido.getEstado(),
                 pedido.getMozo(),
                 iso(pedido.getAbiertoEn()),
+                unidas,
                 lista.stream().map(ItemDto::desde).toList(),
                 totales.subtotal(),
                 totales.descuentoItems(),

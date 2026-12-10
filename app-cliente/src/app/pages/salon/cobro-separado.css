@@ -1,0 +1,81 @@
+/* Ventana para elegir lo que paga una persona. Los botones, la ventana y los textos usan pedido.css. */
+
+dialog {
+  width: min(520px, 94vw);
+}
+
+.ayuda-separado {
+  margin: -8px 0 14px;
+}
+
+.platos-separado {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.plato-separado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+}
+
+.plato-separado.elegido {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+}
+
+.plato-nombre {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plato-nombre small {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.plato-nombre:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.total-separado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.total-separado small {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.total-separado strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}

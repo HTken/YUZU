@@ -15,23 +15,96 @@ respuestas van **en español**.
 Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
-descuentos y propinas al cobrar,
+descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
+mesa y juntar mesas,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V18` (la última es `V18__descuentos_propinas.sql`; la próxima será `V19__...`).
+Migraciones Flyway: `V2` a `V19` (la última es `V19__mesas_unidas.sql`; la próxima será `V20__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (10 dic 2026): **Mejora 1 — descuentos y propinas al cobrar** (ver justo abajo). Antes de
-esto (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
+Última sesión (10 dic 2026): **Mejora 2 — dividir la cuenta, mover la cuenta a otra mesa y juntar mesas** y,
+antes en el mismo día, **Mejora 1 — descuentos y propinas al cobrar** (las dos justo abajo). Antes de esto
+(6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 2: dividir la cuenta, mover la cuenta a otra mesa y juntar mesas**
+
+Decisiones del dueño: dividir **por platos y en partes iguales**; juntar mesas = **una cuenta que ocupa varias
+mesas** (las otras se ven ocupadas en el mapa); mover y juntar lo pueden hacer **mozo, cajero y administrador**
+(dividir va con el cobro, así que solo cajero y administrador).
+
+- **Juntar mesas** (botón "Juntar mesas" arriba en la pantalla de la mesa): se abre una ventana con las mesas
+  del local y su estado (Libre / Ocupada · S/ X / Unida a otra / Es de esta cuenta).
+  - Con una mesa **libre**: queda unida a la cuenta. En el mapa se ve "Unida · A la cuenta de la Mesa 1" (con
+    borde de línea) y tocarla abre la cuenta de la Mesa 1; la Mesa 1 dice "Con Mesa 2".
+  - Con una mesa **que ya tenía su cuenta**: avisa ("La cuenta de la Mesa 3 (S/ 35.50, 1 producto) se juntará
+    con esta") y al confirmar los platos pasan a esta cuenta (con su estado de cocina y sus descuentos), igual
+    que las mesas que esa cuenta tuviera unidas. La otra cuenta queda cerrada con un estado nuevo, `UNIDA` (no
+    es venta ni anulación: no sale en caja ni en informes).
+  - Si alguna de las dos cuentas tiene un **descuento a toda la cuenta**, pide quitarlo antes (después se puede
+    volver a dar a la cuenta ya junta), para no aplicarlo a platos para los que no se dio.
+  - "Separar" al lado de cada mesa unida: la mesa vuelve a quedar libre; los platos se quedan en la cuenta.
+  - Máximo 10 mesas unidas por cuenta. Una mesa unida no se puede desactivar en Configuración (pide separarla).
+- **Mover a otra mesa**: solo a una mesa libre (si está ocupada, sugiere "Juntar mesas"). La cuenta pasa entera,
+  las mesas unidas siguen unidas y la pantalla cambia sola a la mesa nueva.
+- **Cobrar por separado** (botón debajo de "Cobrar"): se elige cuántas unidades de cada plato paga esta
+  persona (solo lo ya enviado a cocina) y se ve "Paga esta persona S/ X". Luego se abre la misma ventana de
+  cobro de siempre (pagos, propina, vuelto) con ese total. Lo elegido se vuelve **una venta aparte con su
+  propio ticket**; el resto sigue en la mesa. Un plato del que se cobran solo algunas unidades se parte en dos
+  líneas. Descuentos: el de cada plato va con él (uno en soles se reparte por unidades, sin perder céntimos);
+  uno en porcentaje a toda la cuenta también se aplica a la parte; uno en soles a toda la cuenta no se puede
+  repartir y pide cambiarlo a porcentaje o quitarlo. Si se elige toda la cuenta, pide usar "Cobrar".
+- **Partes iguales** (dentro de la ventana de cobro, también al cobrar por separado): "Dividir en partes
+  iguales", con − / + para el número de personas (2 a 20). Arma un pago por persona ("Persona 1", "Persona 2"…)
+  y cada una elige con qué paga. Si no sale exacto, los céntimos que sobran van a las primeras (S/ 74.50 entre
+  3 = 24.84 + 24.83 + 24.83). Queda **un solo ticket** con varios pagos (los del mismo método se suman).
+- Cocina no cambia: trabaja por plato, así que los platos cobrados por separado o pasados de una cuenta a otra
+  siguen en su pantalla igual (con el nombre de la mesa de la cuenta).
+- Backend: `V19__mesas_unidas.sql` (tabla `pedido_mesas_unidas`, con clave única por mesa; una fila solo
+  existe mientras la cuenta está abierta). Endpoints nuevos: `POST /api/pedidos/{id}/mover` y
+  `POST /api/pedidos/{id}/juntar` (`{"mesaId"}`), `DELETE /api/pedidos/{id}/mesas/{mesaId}` (separar) —
+  entran en la regla de `/api/pedidos/**` (ADMIN, CAJERO, MOZO) — y `POST /api/caja/pedidos/{id}/cobrar-parte`
+  (`{"items": [{"itemId", "cantidad"}], "pagos", "propina", "metodoPropina"}`, regla de `/api/caja/**`: ADMIN
+  y CAJERO). `PedidoDto` y `PedidoResumenDto` traen `mesasUnidas`. Una cuenta se puede cobrar con hasta 20
+  pagos (antes 6). Al abrir la cuenta de una mesa unida se trabaja sobre la cuenta a la que está unida. Para
+  que dos personas no ocupen la misma mesa a la vez, abrir, mover y juntar bloquean la fila de la mesa
+  (`MesaRepository.bloquearPorId`). Lógica pura: `pedido/ReglasMesas.java` y `caja/ReglasDivision.java`.
+
+**Verificado de verdad:** `mvn clean test` (**167 pruebas en verde**, 26 nuevas: `ReglasMesasTest` y
+`ReglasDivisionTest`; la migración V19 corrió en un MySQL 8 real con Testcontainers), `ng build` de los 2
+frontends sin errores. **Probado en un navegador** (Playwright) con backend y base temporales (ya borrados):
+la Mesa 1 (S/ 72) se unió a la Mesa 2 libre → el mapa mostró la Mesa 2 "Unida" y tocarla abrió la Mesa 1;
+luego se juntó con la cuenta de la Mesa 3 (S/ 35.50) → una cuenta de S/ 107.50; se movió a la Mesa 4 (la
+pantalla cambió sola); se separó la Mesa 3; con 10 % de descuento al lomo se cobró por separado 1 lomo
+(S/ 27.00, ticket aparte) y quedaron S/ 74.50 en la mesa; el resto se cobró en partes iguales entre 3
+(24.84 + 24.83 Yape + 24.83) → el mapa quedó con las 4 mesas libres y la caja con 2 ventas por S/ 101.50
+(efectivo 76.67, Yape 24.83). En celular (390 px) las ventanas se ven bien y sin scroll de lado. Por la API:
+un MOZO puede mover y juntar pero recibe 403 al cobrar por separado; desactivar una mesa unida, juntar una
+mesa con la de la propia cuenta o cobrar "por separado" toda la cuenta responden con el aviso en español; la
+cocina siguió mostrando los platos ya cobrados por separado. **No probado:** en tu PC — falta que lo pruebes
+con `ng serve`.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V19__mesas_unidas.sql`; nuevos
+`pedido/MesaUnida.java`, `pedido/MesaUnidaRepository.java`, `pedido/MesaUnidaDto.java`,
+`pedido/MesaDestinoRequest.java`, `pedido/ReglasMesas.java`, `caja/ReglasDivision.java`,
+`caja/CobrarParteRequest.java` y las pruebas `ReglasMesasTest`, `ReglasDivisionTest`; modificados
+`pedido/Pedido.java` (estado `UNIDA`), `pedido/PedidoDto.java`, `pedido/PedidoResumenDto.java`,
+`pedido/PedidosService.java`, `pedido/PedidoController.java`, `mesa/MesaRepository.java`,
+`mesa/MesasService.java`, `caja/CobroService.java`, `caja/CobrarRequest.java`, `caja/CajaController.java`.
+`app-cliente/`: nuevos `core/division.ts`, `pages/salon/mesas-cuenta.ts/.html/.css`,
+`pages/salon/cobro-separado.ts/.html/.css`, `pages/salon/pedido-division.css`, `pages/salon/salon-unidas.css`;
+modificados `core/pedidos.api.ts`, `core/caja.api.ts`, `pages/salon/pedido.ts`, `pages/salon/pedido.html`,
+`pages/salon/salon.ts`, `pages/salon/salon.html`. Ningún `.css` existente se tocó (las ventanas nuevas usan
+`pedido.css` tal como está, más su propio archivo). `app-plataforma/`: sin cambios (no usa mesas ni pedidos;
+se confirmó que sigue compilando).
 
 **Mejora 1: descuentos y propinas al cobrar**
 
@@ -447,7 +520,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 2 (dividir cuenta, mover un pedido a otra mesa y juntar mesas), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 3 (clientes frecuentes: datos, historial de consumo, puntos), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -462,7 +535,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V18__...`). Nunca se edita una migración ya aplicada.
+  (`V20__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -495,7 +568,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 **Mejoras elegidas por el dueño para el aplicativo** (orden propuesto, el dueño puede cambiarlo):
 
 1. ~~Descuentos y propinas al cobrar.~~ **Hecho (10 dic 2026).**
-2. Dividir cuenta, mover un pedido a otra mesa y juntar mesas.
+2. ~~Dividir cuenta, mover un pedido a otra mesa y juntar mesas.~~ **Hecho (10 dic 2026).**
 3. Clientes frecuentes (datos, historial de consumo, puntos) — va antes que delivery y reservas porque los
    dos necesitan al cliente.
 4. Pedidos para llevar y delivery (sin mesa).

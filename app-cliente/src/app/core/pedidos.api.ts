@@ -29,8 +29,15 @@ export interface ItemPedido {
   descuentoPor: string | null;
 }
 
+/** Una mesa unida a la cuenta, además de la principal. */
+export interface MesaUnida {
+  id: number;
+  nombre: string;
+}
+
 export interface Pedido {
   id: number;
+  /** La mesa principal de la cuenta. */
   mesaId: number;
   mesa: string;
   salon: string;
@@ -38,6 +45,8 @@ export interface Pedido {
   mozo: string;
   /** Fecha en formato 2026-11-18T07:05:12Z (hora UTC). */
   abiertoEn: string;
+  /** Las otras mesas que ocupa la cuenta (vacío si es una sola). */
+  mesasUnidas: MesaUnida[];
   items: ItemPedido[];
   /** Lo pedido sin descuentos (sin contar lo anulado). */
   subtotal: number;
@@ -75,6 +84,8 @@ export interface PedidoResumen {
   enCocina: number;
   /** Platos listos para que el mozo los sirva. */
   listos: number;
+  /** Ids de las otras mesas que ocupa esta cuenta: en el mapa también se ven ocupadas. */
+  mesasUnidas: number[];
 }
 
 export interface ItemRequest {
@@ -139,6 +150,21 @@ export class PedidosApi {
 
   anularItem(pedidoId: number, itemId: number): Observable<Pedido> {
     return this.http.post<Pedido>(`${this.url}/${pedidoId}/items/${itemId}/anular`, {});
+  }
+
+  /** Pasa la cuenta a otra mesa libre. Las mesas que tenía unidas siguen unidas. */
+  mover(pedidoId: number, mesaId: number): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/mover`, { mesaId });
+  }
+
+  /** Une otra mesa a la cuenta. Si esa mesa tenía su propia cuenta, las dos cuentas se juntan en una. */
+  juntar(pedidoId: number, mesaId: number): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.url}/${pedidoId}/juntar`, { mesaId });
+  }
+
+  /** Separa una mesa unida: vuelve a quedar libre. Los platos se quedan en la cuenta. */
+  separarMesa(pedidoId: number, mesaId: number): Observable<Pedido> {
+    return this.http.delete<Pedido>(`${this.url}/${pedidoId}/mesas/${mesaId}`);
   }
 
   /** Descuento a toda la cuenta (reemplaza al que hubiera). Solo el administrador. */
