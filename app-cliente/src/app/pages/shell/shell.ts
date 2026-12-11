@@ -6,10 +6,11 @@ import { EnVivo } from '../../core/en-vivo.service';
 import { MiPlan, PlanService, textoVencimiento } from '../../core/plan.service';
 import { Sonido } from '../../core/sonido';
 import { AvisosListos } from './avisos-listos';
+import { AvisosLlamadas } from './avisos-llamadas';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas],
   templateUrl: './shell.html',
   styleUrls: ['./shell.css', './shell-en-vivo.css'],
 })
@@ -21,7 +22,7 @@ export class Shell implements OnInit {
   private readonly sonido = inject(Sonido);
   private readonly destruccion = inject(DestroyRef);
 
-  /** El sonido de "platos listos" en este equipo. */
+  /** El sonido de los avisos (platos listos y mesas que llaman) en este equipo. */
   protected readonly sonidoAvisos = this.sonido.activado('avisos');
 
   protected readonly textoEnVivo = computed(() => {

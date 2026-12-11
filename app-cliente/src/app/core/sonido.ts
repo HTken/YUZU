@@ -3,8 +3,11 @@ import { Injectable, WritableSignal, signal } from '@angular/core';
 /** cocina = pedidos nuevos en la pantalla de cocina; avisos = "platos listos" para el mozo. */
 export type UsoDeSonido = 'cocina' | 'avisos';
 
-/** nuevo = llegó un pedido a cocina; anulado = se anuló un plato; listo = platos listos para el mozo. */
-export type TipoDePitido = 'nuevo' | 'anulado' | 'listo';
+/**
+ * nuevo = llegó un pedido a cocina; anulado = se anuló un plato; listo = platos listos para el mozo; llamada = una mesa
+ * llama al mozo o pide la cuenta desde la carta QR.
+ */
+export type TipoDePitido = 'nuevo' | 'anulado' | 'listo' | 'llamada';
 
 const PREFIJO = 'yuzu.sonido.';
 
@@ -70,6 +73,11 @@ export class Sonido {
         // Dos pitidos graves.
         tono(440, 0, 0.3);
         tono(440, 0.45, 0.3);
+      } else if (tipo === 'llamada') {
+        // Tres pitidos agudos y cortos: alguien espera en una mesa.
+        tono(1046, 0, 0.12);
+        tono(1046, 0.18, 0.12);
+        tono(1318, 0.36, 0.2);
       } else if (tipo === 'listo') {
         // Dos tonos que suben: distinto del de cocina, para que el mozo lo reconozca.
         tono(660, 0, 0.18);

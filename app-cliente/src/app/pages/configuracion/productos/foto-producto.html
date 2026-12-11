@@ -1,0 +1,39 @@
+<dialog #dlgFoto aria-labelledby="titulo-foto-producto">
+  @if (producto(); as p) {
+    <h2 id="titulo-foto-producto">Foto de {{ p.nombre }}</h2>
+    <p class="ayuda">
+      Se ve en la carta digital (QR de las mesas). Usa una foto clara del plato; se achica sola para que cargue rápido.
+    </p>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="marco-foto">
+      @if (vistaPrevia(); as vista) {
+        <img [src]="vista" [alt]="'Foto nueva de ' + p.nombre" />
+      } @else if (p.foto) {
+        <img [src]="urlFoto(p.foto)" [alt]="'Foto de ' + p.nombre" />
+      } @else {
+        <span class="sin-foto">{{ preparando() ? 'Preparando la foto…' : 'Todavía no tiene foto' }}</span>
+      }
+    </div>
+
+    <input #archivo class="oculto" type="file" accept="image/*" (change)="alElegir($event)" />
+
+    <div class="botones botones-foto">
+      @if (p.foto && !vistaPrevia()) {
+        <button type="button" class="enlace peligro-foto" [disabled]="ocupado()" (click)="quitar()">Quitar la foto</button>
+      }
+      <button type="button" class="secundario" [disabled]="ocupado() || preparando()" (click)="elegir()">
+        {{ p.foto || vistaPrevia() ? 'Elegir otra foto' : 'Elegir una foto' }}
+      </button>
+      <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
+      @if (vistaPrevia()) {
+        <button type="button" class="primario" [disabled]="ocupado()" (click)="guardar()">
+          {{ ocupado() ? 'Guardando…' : 'Guardar la foto' }}
+        </button>
+      }
+    </div>
+  }
+</dialog>

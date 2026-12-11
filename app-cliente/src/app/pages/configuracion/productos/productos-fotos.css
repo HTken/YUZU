@@ -1,0 +1,19 @@
+/* La miniatura de la foto de cada plato en la lista (Mejora 7). */
+.con-miniatura {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miniatura {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--hoja-suave);
+}
+
+.textos-producto {
+  min-width: 0;
+}

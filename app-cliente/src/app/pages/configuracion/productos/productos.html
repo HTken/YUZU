@@ -120,10 +120,17 @@
               @for (p of productosFiltrados(); track p.id) {
                 <tr>
                   <td>
-                    <span class="nombre">{{ p.nombre }}</span>
-                    @if (p.descripcion) {
-                      <small class="detalle">{{ p.descripcion }}</small>
-                    }
+                    <div class="con-miniatura">
+                      @if (p.foto) {
+                        <img class="miniatura" [src]="urlFoto(p.foto)" alt="" loading="lazy" width="44" height="44" />
+                      }
+                      <div class="textos-producto">
+                        <span class="nombre">{{ p.nombre }}</span>
+                        @if (p.descripcion) {
+                          <small class="detalle">{{ p.descripcion }}</small>
+                        }
+                      </div>
+                    </div>
                   </td>
                   <td>{{ p.categoria }}</td>
                   <td class="derecha precio">{{ soles(p.precio) }}</td>
@@ -136,6 +143,9 @@
                     <td class="acciones">
                       <button type="button" class="enlace" (click)="editarProducto(p)">
                         Editar<span class="oculto"> {{ p.nombre }}</span>
+                      </button>
+                      <button type="button" class="enlace" (click)="editarFoto(p)">
+                        Foto<span class="oculto"> de {{ p.nombre }}</span>
                       </button>
                     </td>
                   }
@@ -265,3 +275,5 @@
     </div>
   </form>
 </dialog>
+
+<app-foto-producto (cambiada)="alCambiarFoto($event)" />

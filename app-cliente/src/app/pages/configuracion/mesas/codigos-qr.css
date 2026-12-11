@@ -1,0 +1,86 @@
+/* Códigos QR de las mesas (Mejora 7). La base (cabecera, botones, ventana) viene de mesas.css. */
+
+.mensaje {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.mensaje.error {
+  background: #fde2e0;
+  color: var(--error);
+}
+
+.mensaje.ok {
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.nota-local {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--yuzu-oscuro);
+  border-radius: 10px;
+  background: #fff8d6;
+}
+
+.grupo-qr h2 {
+  margin: 8px 0 12px;
+}
+
+.tarjetas-qr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+}
+
+.qr-mesa {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.qr-imagen {
+  width: 170px;
+}
+
+.qr-enlace {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.qr-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.secundario.chico {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.enlace.peligro {
+  color: var(--error);
+}

@@ -3,6 +3,7 @@ package com.yuzu.backend.envivo;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -41,7 +42,8 @@ public class CanalEnVivo {
     /** Cuánto espera el navegador para reconectarse si se corta la conexión. */
     private static final long RECONECTAR_MS = 5000;
 
-    private record Oyente(Long usuarioId, SseEmitter emisor) {
+    /** Una pantalla abierta: de qué usuario y con qué rol (ADMIN, CAJERO, MOZO o COCINA). */
+    private record Oyente(Long usuarioId, String rol, SseEmitter emisor) {
     }
 
     private final Map<Long, CopyOnWriteArrayList<Oyente>> porRestaurante = new ConcurrentHashMap<>();
@@ -57,9 +59,9 @@ public class CanalEnVivo {
     });
 
     /** Abre una conexión en vivo para un usuario de un restaurante. */
-    public SseEmitter suscribir(Long restauranteId, Long usuarioId) {
+    public SseEmitter suscribir(Long restauranteId, Long usuarioId, String rol) {
         SseEmitter emisor = new SseEmitter(DURACION_MS);
-        Oyente oyente = new Oyente(usuarioId, emisor);
+        Oyente oyente = new Oyente(usuarioId, rol, emisor);
         CopyOnWriteArrayList<Oyente> oyentes = porRestaurante.computeIfAbsent(restauranteId,
                 id -> new CopyOnWriteArrayList<>());
         oyentes.add(oyente);
@@ -105,6 +107,21 @@ public class CanalEnVivo {
         envios.execute(() -> {
             for (Oyente oyente : oyentes(restauranteId)) {
                 if (usuarioId.equals(oyente.usuarioId())) {
+                    enviar(restauranteId, oyente,
+                            () -> SseEmitter.event().name(evento).data(datos, MediaType.APPLICATION_JSON));
+                }
+            }
+        });
+    }
+
+    /** Un aviso para las pantallas del restaurante abiertas por usuarios con alguno de esos roles. */
+    public void avisarRoles(Long restauranteId, Set<String> roles, String evento, Object datos) {
+        if (roles.isEmpty() || sinOyentes(restauranteId)) {
+            return;
+        }
+        envios.execute(() -> {
+            for (Oyente oyente : oyentes(restauranteId)) {
+                if (roles.contains(oyente.rol())) {
                     enviar(restauranteId, oyente,
                             () -> SseEmitter.event().name(evento).data(datos, MediaType.APPLICATION_JSON));
                 }

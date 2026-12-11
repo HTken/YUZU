@@ -46,4 +46,10 @@ public class MesaController {
     public MesaDto actualizar(@PathVariable Long id, @Valid @RequestBody MesaRequest request) {
         return servicio.actualizarMesa(id, request);
     }
+
+    /** Un código QR nuevo para la mesa (el impreso de antes deja de servir). Solo el administrador. */
+    @PostMapping("/{id}/codigo-qr")
+    public MesaDto cambiarCodigoQr(@PathVariable Long id) {
+        return servicio.cambiarCodigoQr(id);
+    }
 }

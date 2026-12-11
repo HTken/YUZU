@@ -1,0 +1,285 @@
+/* La carta digital del comensal (Mejora 7). Pensada primero para el celular. */
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f6f7f3;
+}
+
+.carta-pagina {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 96px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.estado-carta {
+  margin: 48px 16px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.error-carta {
+  border: 1px solid #f1c4c0;
+}
+
+.error-titulo {
+  margin: 0 0 6px;
+  color: var(--error);
+  font-weight: 700;
+}
+
+/* ---------- Encabezado ---------- */
+
+.encabezado {
+  padding: 22px 16px 18px;
+  background: var(--hoja);
+  color: #fff;
+}
+
+.restaurante {
+  margin: 0;
+  color: var(--yuzu);
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.mesa-actual {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ---------- Buscar y categorías (quedan arriba al bajar) ---------- */
+
+.barra-busqueda {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 10px 16px 8px;
+  background: #f6f7f3;
+  box-shadow: 0 1px 0 var(--borde);
+}
+
+.barra-busqueda input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+}
+
+.barra-busqueda input:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 1px;
+}
+
+.fichas-categorias {
+  display: flex;
+  gap: 8px;
+  margin: 8px -16px 0;
+  padding: 0 16px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fichas-categorias::-webkit-scrollbar {
+  display: none;
+}
+
+.ficha-categoria {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ficha-categoria:focus-visible {
+  outline: 3px solid var(--yuzu);
+}
+
+/* ---------- Platos ---------- */
+
+.platos {
+  padding: 6px 16px 0;
+}
+
+.categoria {
+  scroll-margin-top: 110px;
+}
+
+.categoria h2 {
+  margin: 18px 0 8px;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.categoria ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plato {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.plato-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.plato h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.descripcion {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.precio {
+  margin: 8px 0 0;
+  color: var(--hoja);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.plato-foto {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--hoja-suave);
+  cursor: zoom-in;
+}
+
+.plato-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.plato-foto:focus-visible {
+  outline: 3px solid var(--yuzu);
+}
+
+.pie-carta {
+  margin: 24px 0 8px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.pie-carta p {
+  margin: 2px 0;
+}
+
+.pie-carta a {
+  color: var(--hoja);
+}
+
+/* ---------- Botones de la mesa (abajo, siempre a mano) ---------- */
+
+.botones-mesa {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(246, 247, 243, 0.96);
+  box-shadow: 0 -1px 0 var(--borde);
+}
+
+.boton-mesa {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.boton-mesa.cuenta {
+  background: var(--yuzu);
+  color: var(--hoja);
+}
+
+.boton-mesa:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.boton-mesa:focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.mensaje-llamada {
+  position: fixed;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  left: 16px;
+  z-index: 11;
+  max-width: 688px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--texto);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.mensaje-llamada.con-error {
+  background: var(--error);
+}

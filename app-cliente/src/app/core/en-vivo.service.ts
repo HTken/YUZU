@@ -2,16 +2,18 @@ import { DestroyRef, Injectable, signal } from '@angular/core';
 import { Observable, Subject, debounceTime, filter } from 'rxjs';
 
 import { API_URL } from './config';
+import { LlamadaMesa } from './llamadas.api';
 import { TipoPedido } from './pedidos.api';
 
 /**
  * Qué cambió en el restaurante (el servidor lo decide, ver ReglasEnVivo en el backend):
  * PEDIDOS = el mapa de mesas, una cuenta o el tablero de para llevar; COCINA = la pantalla de cocina;
- * CAJA = la pantalla de caja; RESERVAS = la pantalla de reservas.
+ * CAJA = la pantalla de caja; RESERVAS = la pantalla de reservas; LLAMADAS = los avisos de "llama al mozo" y "pide la
+ * cuenta" de la carta QR.
  */
-export type TemaEnVivo = 'PEDIDOS' | 'COCINA' | 'CAJA' | 'RESERVAS';
+export type TemaEnVivo = 'PEDIDOS' | 'COCINA' | 'CAJA' | 'RESERVAS' | 'LLAMADAS';
 
-const TODOS_LOS_TEMAS: TemaEnVivo[] = ['PEDIDOS', 'COCINA', 'CAJA', 'RESERVAS'];
+const TODOS_LOS_TEMAS: TemaEnVivo[] = ['PEDIDOS', 'COCINA', 'CAJA', 'RESERVAS', 'LLAMADAS'];
 
 /**
  * apagado: sin sesión. conectando: abriendo la conexión (o reconectando sola). en-vivo: conectada.
@@ -55,6 +57,10 @@ export class EnVivo {
 
   private readonly listosSubject = new Subject<AvisoListos>();
   readonly listos: Observable<AvisoListos> = this.listosSubject.asObservable();
+
+  /** Una mesa llamó desde la carta QR (solo llega a administradores, cajeros y mozos). */
+  private readonly llamadasSubject = new Subject<LlamadaMesa>();
+  readonly llamadas: Observable<LlamadaMesa> = this.llamadasSubject.asObservable();
 
   constructor() {
     // Al volver a la pestaña o desbloquear el celular: si se había cortado, se reconecta de inmediato.
@@ -149,6 +155,13 @@ export class EnVivo {
       const aviso = leer<AvisoListos>(evento);
       if (aviso && typeof aviso.pedidoId === 'number' && typeof aviso.etiqueta === 'string') {
         this.listosSubject.next({ ...aviso, tipo: aviso.tipo ?? 'MESA', platos: aviso.platos ?? 1 });
+      }
+    });
+
+    fuente.addEventListener('llamada', (evento) => {
+      const llamada = leer<LlamadaMesa>(evento);
+      if (llamada && typeof llamada.id === 'number' && typeof llamada.texto === 'string') {
+        this.llamadasSubject.next(llamada);
       }
     });
 

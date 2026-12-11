@@ -5,14 +5,16 @@ import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 
 import { AuthService } from '../../../core/auth.service';
+import { urlFoto } from '../../../core/carta.api';
 import { CatalogoApi, Categoria, Producto } from '../../../core/catalogo.api';
 import { PlanService } from '../../../core/plan.service';
+import { FotoProducto } from './foto-producto';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, FotoProducto],
   templateUrl: './productos.html',
-  styleUrl: './productos.css',
+  styleUrls: ['./productos.css', './productos-fotos.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);
@@ -20,6 +22,9 @@ export class Productos implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dialogoCategoria = viewChild.required<ElementRef<HTMLDialogElement>>('dlgCategoria');
   private readonly dialogoProducto = viewChild.required<ElementRef<HTMLDialogElement>>('dlgProducto');
+  private readonly ventanaFoto = viewChild.required(FotoProducto);
+
+  protected readonly urlFoto = urlFoto;
 
   protected readonly planes = inject(PlanService);
 
@@ -242,5 +247,15 @@ export class Productos implements OnInit {
         );
       },
     });
+  }
+
+  // ---------------------------------------------------------- fotos (carta QR)
+
+  protected editarFoto(producto: Producto): void {
+    this.ventanaFoto().abrir(producto);
+  }
+
+  protected alCambiarFoto(cambio: { id: number; foto: string | null }): void {
+    this.productos.update((lista) => lista.map((p) => (p.id === cambio.id ? { ...p, foto: cambio.foto } : p)));
   }
 }

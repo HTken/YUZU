@@ -17,26 +17,110 @@ avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de gua
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
 mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
-reservas de mesas,
+reservas de mesas, carta digital con QR,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V23` (la última es `V23__reservas.sql`; la próxima será `V24__...`).
+Migraciones Flyway: `V2` a `V24` (la última es `V24__carta_digital.sql`; la próxima será `V25__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en
-tiempo real**, **Mejora 4 — pedidos para llevar y delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo
-del mapa de mesas que se quedaba cargando), **Mejora 2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 —
-descuentos y propinas** (las seis justo abajo). Antes de esto
+Última sesión (11 dic 2026): **Mejora 7 — carta digital con QR** y, antes el mismo día, **Mejora 6 — reservas de
+mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
+delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
+2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las siete justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 7: carta digital con QR para los comensales**
+
+Decisiones del dueño: el comensal **solo ve la carta** (pide al mozo como siempre); **un QR por mesa**; con botones
+**"Llamar al mozo" y "Pedir la cuenta"**; y cada plato puede tener una **foto opcional**.
+
+- **Lo que ve el comensal** (`https://<restaurante>.yuzusato.com/carta/<código>`, en su celular, sin iniciar sesión):
+  el nombre del local y su mesa, un buscador ("Buscar un plato…", sin importar tildes), botones para saltar a cada
+  categoría, los platos activos con descripción, precio y foto (tocarla la muestra en grande) y, abajo, siempre a
+  mano, **"Llamar al mozo"** y **"Pedir la cuenta"**. Al tocarlos ve "Listo, ya avisamos al personal…" y el botón queda
+  "Mozo avisado ✓" un rato. Un QR viejo o de una mesa desactivada dice "Este código QR ya no es válido. Pide la carta
+  al personal."; un local suspendido, que la carta no está disponible.
+- **Lo que ve el personal** (administrador, cajero y mozo; cocina no): arriba a la derecha, en cualquier pantalla,
+  "**Mesa 3 llama al mozo**" o "**Mesa 3 pide la cuenta**" con cuánto hace y quién atiende esa mesa; suena (tres
+  pitidos) y vibra en el celular. **"Voy"** lo quita de todas las pantallas; tocar el texto abre la mesa (y también lo
+  quita). En el mapa, la mesa lleva la etiqueta "Llama al mozo" / "Pide la cuenta". El botón del menú ahora dice
+  **"Sonido de avisos"** (vale para platos listos y para las mesas que llaman).
+- **Para que no se abuse de los botones**: el código de cada QR es al azar (20 letras y números, imposible de
+  adivinar); si el comensal toca otra vez enseguida no se avisa de nuevo ("Ya avisamos hace un momento"); si nadie
+  atendió en 2 minutos, tocarlo de nuevo vuelve a avisar; como mucho 12 avisos nuevos por mesa en una hora; un aviso
+  sin atender desaparece solo a los 30 minutos.
+- **Configuración > Mesas > Códigos QR** (solo administrador): el QR de cada mesa, "Abrir la carta" (para probarla),
+  "Imprimir" (una) e **"Imprimir todos"** (una hoja A4 con 6 tarjetas para recortar: nombre del local, mesa, el QR y
+  "Escanea con la cámara de tu celular"). **"Cambiar el QR"** le da un código nuevo a la mesa y el impreso deja de
+  servir (por si alguien se llevó el QR o lo usa desde fuera del local). **Ojo en tu PC:** ahí los QR apuntan a
+  `localhost`, que un celular no puede abrir (la pantalla lo avisa); sirven de verdad cuando YUZU esté en internet.
+- **Configuración > Productos**: botón **"Foto"** en cada plato (solo administrador): elegir una foto (en el celular
+  se puede tomar con la cámara), se ve antes de guardar, "Guardar la foto", "Elegir otra" o "Quitar la foto". La
+  lista muestra la miniatura. La foto se **achica en el propio equipo antes de subirla** (una de 7 MB subió como
+  150 KB) y el servidor la vuelve a revisar, la deja en 900 px como máximo y en JPG (quitándole los datos ocultos de
+  la cámara, como dónde se tomó). Hasta 8 MB por foto; lo que no es foto se rechaza.
+- Backend: `V24__carta_digital.sql` (`mesas.codigo_qr` único; tablas `producto_fotos` (la foto guardada en la base,
+  así entra en los backups) y `llamadas_mesa`). Las mesas que ya existían reciben su código al arrancar el backend
+  (`mesa/CodigosQrIniciales`); las nuevas, al crearse. Paquete nuevo `carta`. Endpoints **públicos** (en
+  `SecurityConfig`): `GET /api/carta/{codigo}`, `POST /api/carta/{codigo}/llamar` (`{"tipo": "MOZO" | "CUENTA"}`) y
+  `GET /api/fotos/{clave}` (la clave cambia con cada foto, así el navegador la guarda un año sin mostrar una vieja).
+  En la carta el restaurante **no sale de un token** (no hay sesión): sale de la mesa del código QR, y todo se busca
+  con ese restaurante. Para el personal: `GET /api/llamadas` y `POST /api/llamadas/{id}/atender` (ADMIN, CAJERO,
+  MOZO); `POST /api/mesas/{id}/codigo-qr` (cambiar el QR) y `POST`/`DELETE /api/productos/{id}/foto` (caen en las
+  reglas de administrador que ya existían). `MesaDto` trae `codigoQr` y `ProductoDto` trae `foto`. El aviso en vivo
+  "llamada" va solo a las pantallas de administrador, cajero y mozo (`CanalEnVivo.avisarRoles`; ahora cada conexión
+  en vivo sabe su rol) y el tema nuevo `LLAMADAS` actualiza los avisos y el mapa. Lógica pura: `carta/ReglasCarta.java`
+  (avisos y límites), `carta/ReglasFotos.java` (tamaños) y `carta/ProcesadorFotos.java` (achicar con lo que trae Java,
+  sin librerías; revisa el tamaño de la imagen antes de abrirla, para que una imagen trampa de 20 000 × 20 000 no deje
+  sin memoria al servidor). `application.properties`: subidas de hasta 8 MB.
+- **Librería nueva en `app-cliente`**: `qrcode-generator` 2.0.4 (MIT, sin otras dependencias) para dibujar los QR
+  en el navegador; también servirá para el QR del 2FA (Mejora 9). **Después del `git pull` hay que correr
+  `npm install` dentro de `app-cliente`** (si no, `ng serve` avisa que no encuentra `qrcode-generator`).
+
+**Verificado de verdad:** `mvn clean test` (**246 pruebas en verde**, 19 nuevas: `ReglasCartaTest`,
+`ReglasFotosTest`, `ProcesadorFotosTest` (con imágenes de verdad, incluida la imagen trampa), `CodigosQrTest`, una
+en `ReglasEnVivoTest` y una en `AislamientoEntreRestaurantesTest` que confirma que **la carta de una mesa solo
+muestra los platos de su restaurante y sus avisos solo le llegan a ese restaurante**; la migración V24 corrió en un
+MySQL 8 real con Testcontainers), `ng build` de los 2 frontends sin errores. **Los QR se leen de verdad**: se
+pasaron por un lector de QR (jsQR) el de la pantalla y el de la hoja impresa, y los dos llevaron a la carta de la
+Mesa 1. **Probado en un navegador** (Playwright) con backend y base temporales (ya borrados): foto de 4000 × 3000 (7 MB)
+→ subió como 150 KB y quedó en 900 × 675; 4 QR en pantalla y en la hoja A4; "Cambiar el QR" de la Mesa 4 → el QR
+viejo dijo "ya no es válido"; el comensal (celular, sin sesión) vio la carta con categorías en orden, foto, búsqueda
+y foto en grande; "Llamar al mozo" → al mozo le llegó "Mesa 1 llama al mozo" en 0.1 s con sonido, el mapa mostró
+"Llama al mozo", el administrador en Caja también lo vio y cocina no; "Pedir la cuenta" llegó igual; "Voy" lo quitó
+también de la Caja; tocar el aviso abrió la Mesa 1; en el celular del mozo el aviso se ve sin scroll de lado. Por la
+API: el mozo recibe 403 al subir fotos o cambiar un QR, cocina 403 al pedir los avisos, un archivo que no es foto da
+400 y uno de 9.5 MB da 413, los dos con su aviso en español. **No probado:** escanear un QR impreso con un celular de
+verdad (en esta PC de pruebas apunta a localhost; se comprobó con el lector jsQR) ni en tu PC.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V24__carta_digital.sql`; paquete nuevo `carta/`
+(`ReglasCarta`, `ReglasFotos`, `ProcesadorFotos`, `ProductoFoto`, `LlamadaMesa` y sus repositorios, `FotosService`,
+`LlamadasService`, `CartaService`, `CartaController`, `FotosController`, `LlamadasController`, `AvisosDeLlamadas`,
+`CartaDto`, `LlamadaDto`, `LlamadaNueva`, `LlamadaRequest`, `LlamadaRespuestaDto`, `FotoDto`), nuevos
+`mesa/CodigosQr.java` y `mesa/CodigosQrIniciales.java` y las pruebas `ReglasCartaTest`, `ReglasFotosTest`,
+`ProcesadorFotosTest`, `CodigosQrTest`; modificados `application.properties`, `config/SecurityConfig.java`,
+`config/ManejadorErrores.java`, `config/SesionActual.java` (`rol()`), `mesa/Mesa.java`, `mesa/MesaDto.java`,
+`mesa/MesaRepository.java`, `mesa/MesasService.java`, `mesa/MesaController.java`, `catalogo/ProductoDto.java`,
+`catalogo/CatalogoService.java`, `envivo/CanalEnVivo.java`, `envivo/EventosController.java`, `envivo/ReglasEnVivo.java`
+y las pruebas `ReglasEnVivoTest` y `AislamientoEntreRestaurantesTest`. `app-cliente/`: `package.json` y
+`package-lock.json` (`qrcode-generator`); nuevos `core/qr.ts`, `core/fotos.ts`, `core/carta.api.ts`,
+`core/llamadas.api.ts`, `pages/carta/carta.ts/.html/.css` y `carta-foto.css`,
+`pages/configuracion/mesas/codigos-qr.ts/.html/.css`, `qr-codigo.ts` y `mesas-qr.css`,
+`pages/configuracion/productos/foto-producto.ts/.html/.css` y `productos-fotos.css`,
+`pages/shell/avisos-llamadas.ts/.html/.css`, `pages/salon/salon-llamadas.css`; modificados `core/catalogo.api.ts`,
+`core/mesas.api.ts`, `core/en-vivo.service.ts`, `core/sonido.ts`, `pages/configuracion/mesas/mesas.ts` y
+`mesas.html` (botón "Códigos QR"), `pages/configuracion/productos/productos.ts` y `productos.html`,
+`pages/shell/shell.ts` y `shell.html`, `pages/salon/salon.ts` y `salon.html`, `app.routes.ts`. Ningún `.css` existente
+se tocó. `app-plataforma/`: sin cambios (no usa la carta; se confirmó que sigue compilando).
 
 **Mejora 6: reservas de mesas**
 
@@ -818,7 +902,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 7 (carta digital con QR para los comensales), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 8 (proveedores y compras), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -826,7 +910,8 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
   **dentro de la carpeta `backend`** (si se corre en la carpeta principal del repo dice "there is no POM in this
   directory"). Después de cada `git pull` que traiga cambios del backend hay que volver a compilar y reiniciarlo. En el log debe aparecer
   `now at version vN` con la última migración. Necesita MySQL 8 corriendo en Docker.
-- Frontends: `ng serve` dentro de `app-cliente` (4200) y de `app-plataforma` (4300).
+- Frontends: `ng serve` dentro de `app-cliente` (4200) y de `app-plataforma` (4300). Si un `git pull` cambió el
+  `package.json` (por ejemplo, la librería de QR de la Mejora 7), antes corre `npm install` en esa carpeta.
 - Las claves (Culqi, contraseña de MySQL, secreto del JWT) están en `backend/src/main/resources/application-local.properties`.
   **Ese archivo no se sube nunca.** Nunca pidas ni escribas claves o contraseñas en el chat ni en el código.
 
@@ -835,7 +920,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V24__...`). Nunca se edita una migración ya aplicada.
+  (`V25__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -873,7 +958,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 4. ~~Pedidos para llevar y delivery (sin mesa).~~ **Hecho (10 dic 2026).**
 5. ~~Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).~~ **Hecho (10 dic 2026).**
 6. ~~Reservas de mesas.~~ **Hecho (11 dic 2026).**
-7. Carta digital con QR para los comensales.
+7. ~~Carta digital con QR para los comensales.~~ **Hecho (11 dic 2026).**
 8. Proveedores y compras (órdenes de compra, deudas, el stock sube al recibir).
 9. QR para activar el 2FA.
 10. Editar planes desde la consola de plataforma.

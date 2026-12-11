@@ -36,6 +36,10 @@ public class Mesa {
     @Column(nullable = false)
     private boolean activo = true;
 
+    /** El código del QR de la carta de esta mesa (ver CodigosQr). */
+    @Column(name = "codigo_qr", length = 24)
+    private String codigoQr;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

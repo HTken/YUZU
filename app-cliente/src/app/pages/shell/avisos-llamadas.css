@@ -1,0 +1,113 @@
+/* Avisos de la carta QR: "Mesa 3 llama al mozo" (Mejora 7). Arriba a la derecha, sobre cualquier pantalla. */
+.avisos-llamadas {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.avisos-llamadas ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso-llamada {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid #f0b3ad;
+  border-left: 6px solid var(--error);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  animation: llamada-entra 0.25s ease-out;
+}
+
+.aviso-llamada.cuenta {
+  border-color: #e8d48a;
+  border-left-color: var(--yuzu-oscuro);
+}
+
+.llamada-abrir {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.llamada-abrir strong {
+  overflow-wrap: anywhere;
+}
+
+.llamada-abrir small {
+  color: var(--texto-suave);
+}
+
+.llamada-abrir:hover,
+.llamada-abrir:focus-visible {
+  background: #fdf3f2;
+}
+
+.llamada-voy {
+  flex: none;
+  min-width: 64px;
+  border: 0;
+  border-left: 1px solid var(--borde);
+  background: var(--hoja);
+  color: var(--yuzu);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.llamada-voy:disabled {
+  opacity: 0.6;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes llamada-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* En el celular, debajo de la barra de arriba. */
+@media (max-width: 880px) {
+  .avisos-llamadas {
+    top: 64px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso-llamada {
+    animation: none;
+  }
+}

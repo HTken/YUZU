@@ -27,6 +27,8 @@ export interface Mesa {
   nombre: string;
   capacidad: number;
   activo: boolean;
+  /** El código del QR de su carta (va en el enlace /carta/<codigo>). Falta si el servidor es de antes de la carta QR. */
+  codigoQr?: string | null;
 }
 
 export interface MesaRequest {
@@ -78,5 +80,10 @@ export class MesasApi {
 
   actualizarMesa(id: number, datos: MesaRequest): Observable<Mesa> {
     return this.http.put<Mesa>(`${this.urlMesas}/${id}`, datos);
+  }
+
+  /** Un código QR nuevo para la mesa: el impreso de antes deja de servir. Solo el administrador. */
+  cambiarCodigoQr(id: number): Observable<Mesa> {
+    return this.http.post<Mesa>(`${this.urlMesas}/${id}/codigo-qr`, {});
   }
 }

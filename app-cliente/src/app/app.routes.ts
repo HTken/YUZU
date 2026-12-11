@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    // La carta digital del comensal (QR de cada mesa): pública, sin iniciar sesión.
+    path: 'carta/:codigo',
+    loadComponent: () => import('./pages/carta/carta').then((m) => m.CartaPublica),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/shell/shell').then((m) => m.Shell),
@@ -110,6 +115,12 @@ export const routes: Routes = [
           {
             path: 'mesas',
             loadComponent: () => import('./pages/configuracion/mesas/mesas').then((m) => m.Mesas),
+          },
+          {
+            path: 'mesas/qr',
+            canActivate: [soloRoles('ADMIN')],
+            loadComponent: () =>
+              import('./pages/configuracion/mesas/codigos-qr').then((m) => m.CodigosQrMesas),
           },
           {
             path: 'negocio',

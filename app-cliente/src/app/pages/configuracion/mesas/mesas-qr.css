@@ -1,0 +1,6 @@
+/* El enlace "Códigos QR" de la cabecera se ve como los demás botones (Mejora 7). */
+.boton-qr {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

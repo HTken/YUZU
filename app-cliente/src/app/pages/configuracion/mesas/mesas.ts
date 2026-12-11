@@ -12,7 +12,7 @@ import { PlanService } from '../../../core/plan.service';
   selector: 'app-mesas',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './mesas.html',
-  styleUrl: './mesas.css',
+  styleUrls: ['./mesas.css', './mesas-qr.css'],
 })
 export class Mesas implements OnInit {
   private readonly api = inject(MesasApi);

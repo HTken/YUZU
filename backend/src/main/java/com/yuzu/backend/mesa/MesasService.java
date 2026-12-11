@@ -161,6 +161,21 @@ public class MesasService {
         mesa.setNombre(nombre);
         mesa.setCapacidad(request.capacidad());
         mesa.setActivo(request.activo());
+        mesa.setCodigoQr(CodigosQr.nuevo());
+        return MesaDto.desde(mesas.save(mesa), salon.getNombre());
+    }
+
+    /**
+     * Le da a la mesa un código QR nuevo: el QR impreso de antes deja de servir (por ejemplo, si alguien se lo llevó o lo
+     * fotografió para llamar al mozo desde fuera del local). Solo el administrador (ver SecurityConfig).
+     */
+    @Transactional
+    public MesaDto cambiarCodigoQr(Long id) {
+        Long restauranteId = SesionActual.restauranteId();
+        Mesa mesa = mesas.findByIdAndRestauranteId(id, restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mesa no encontrada"));
+        mesa.setCodigoQr(CodigosQr.nuevo());
+        Salon salon = salon(mesa.getSalonId(), restauranteId);
         return MesaDto.desde(mesas.save(mesa), salon.getNombre());
     }
 
@@ -243,6 +258,7 @@ public class MesasService {
             mesa.setNombre(nombre);
             mesa.setCapacidad(request.capacidad());
             mesa.setActivo(true);
+            mesa.setCodigoQr(CodigosQr.nuevo());
             nuevas.add(mesa);
         }
 

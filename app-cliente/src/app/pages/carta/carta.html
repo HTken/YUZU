@@ -1,0 +1,116 @@
+<div class="carta-pagina">
+  @if (cargando()) {
+    <p class="estado-carta">Cargando la carta…</p>
+  } @else if (error()) {
+    <div class="estado-carta error-carta" role="alert">
+      <p class="error-titulo">No se pudo abrir la carta</p>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (carta(); as c) {
+    <header class="encabezado">
+      <p class="restaurante">{{ c.restaurante }}</p>
+      <p class="mesa-actual">{{ c.mesa }}</p>
+    </header>
+
+    <div class="barra-busqueda">
+      <label class="oculto" for="buscar-carta">Buscar en la carta</label>
+      <input
+        id="buscar-carta"
+        type="search"
+        placeholder="Buscar un plato…"
+        autocomplete="off"
+        [value]="busqueda()"
+        (input)="buscar($any($event.target).value)"
+      />
+      @if (!busqueda() && c.categorias.length > 1) {
+        <nav class="fichas-categorias" aria-label="Categorías">
+          @for (cat of c.categorias; track cat.id) {
+            <button type="button" class="ficha-categoria" (click)="irA(cat)">{{ cat.nombre }}</button>
+          }
+        </nav>
+      }
+    </div>
+
+    <main class="platos">
+      @for (cat of categorias(); track cat.id) {
+        <section class="categoria" [id]="'cat-' + cat.id" [attr.aria-labelledby]="'titulo-cat-' + cat.id">
+          <h2 [id]="'titulo-cat-' + cat.id">{{ cat.nombre }}</h2>
+          <ul>
+            @for (p of cat.productos; track p.id) {
+              <li class="plato" [class.con-foto]="!!p.foto">
+                <div class="plato-texto">
+                  <h3>{{ p.nombre }}</h3>
+                  @if (p.descripcion) {
+                    <p class="descripcion">{{ p.descripcion }}</p>
+                  }
+                  <p class="precio">{{ soles(p.precio) }}</p>
+                </div>
+                @if (p.foto) {
+                  <button type="button" class="plato-foto" (click)="verEnGrande(p)">
+                    <img [src]="urlFoto(p.foto)" [alt]="p.nombre" loading="lazy" width="96" height="96" />
+                    <span class="oculto">Ver la foto de {{ p.nombre }} en grande</span>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="estado-carta">
+          @if (busqueda()) {
+            No encontramos «{{ busqueda() }}» en la carta.
+          } @else {
+            Todavía no hay platos en la carta.
+          }
+        </p>
+      }
+
+      <footer class="pie-carta">
+        <p>Precios en soles (S/).</p>
+        @if (c.direccion) {
+          <p>{{ c.direccion }}</p>
+        }
+        @if (c.telefono) {
+          <p>Teléfono: <a [href]="'tel:' + c.telefono">{{ c.telefono }}</a></p>
+        }
+      </footer>
+    </main>
+
+    @if (mensaje()) {
+      <p class="mensaje-llamada" [class.con-error]="mensajeError()" role="status">{{ mensaje() }}</p>
+    }
+
+    <div class="botones-mesa">
+      <button
+        type="button"
+        class="boton-mesa"
+        [disabled]="enviando() !== null || esperando().has('MOZO')"
+        (click)="llamar('MOZO')"
+      >
+        {{ enviando() === 'MOZO' ? 'Avisando…' : esperando().has('MOZO') ? 'Mozo avisado ✓' : 'Llamar al mozo' }}
+      </button>
+      <button
+        type="button"
+        class="boton-mesa cuenta"
+        [disabled]="enviando() !== null || esperando().has('CUENTA')"
+        (click)="llamar('CUENTA')"
+      >
+        {{ enviando() === 'CUENTA' ? 'Avisando…' : esperando().has('CUENTA') ? 'Cuenta pedida ✓' : 'Pedir la cuenta' }}
+      </button>
+    </div>
+
+    <dialog #dlgFoto class="foto-grande" aria-labelledby="titulo-foto" (click)="cerrarFoto()">
+      @if (enGrande(); as p) {
+        <img [src]="urlFoto(p.foto)" [alt]="p.nombre" />
+        <div class="foto-texto">
+          <h2 id="titulo-foto">{{ p.nombre }}</h2>
+          @if (p.descripcion) {
+            <p>{{ p.descripcion }}</p>
+          }
+          <p class="precio">{{ soles(p.precio) }}</p>
+        </div>
+        <button type="button" class="cerrar-foto" (click)="cerrarFoto()">Cerrar</button>
+      }
+    </dialog>
+  }
+</div>

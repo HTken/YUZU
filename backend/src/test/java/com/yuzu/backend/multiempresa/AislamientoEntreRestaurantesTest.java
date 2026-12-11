@@ -38,6 +38,11 @@ import com.yuzu.backend.catalogo.Categoria;
 import com.yuzu.backend.catalogo.CategoriaRepository;
 import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
+import com.yuzu.backend.mesa.CodigosQr;
+import com.yuzu.backend.mesa.Mesa;
+import com.yuzu.backend.mesa.MesaRepository;
+import com.yuzu.backend.mesa.Salon;
+import com.yuzu.backend.mesa.SalonRepository;
 import com.yuzu.backend.plan.Plan;
 import com.yuzu.backend.plan.PlanRepository;
 import com.yuzu.backend.restaurante.Restaurante;
@@ -89,6 +94,12 @@ class AislamientoEntreRestaurantesTest {
 
     @Autowired
     private ProductoRepository productos;
+
+    @Autowired
+    private SalonRepository salones;
+
+    @Autowired
+    private MesaRepository mesas;
 
     private Long restauranteA;
     private Long restauranteB;
@@ -248,6 +259,69 @@ class AislamientoEntreRestaurantesTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].estado").value("PENDIENTE"));
+    }
+
+    /**
+     * Carta digital (pública, sin token): con el QR de una mesa del restaurante A se ve solo la carta de A, y su aviso
+     * "llama al mozo" le llega solo al personal de A.
+     */
+    @Test
+    void laCartaDeUnaMesaSoloMuestraYAvisaASuRestaurante() throws Exception {
+        String codigo = crearMesaConQr(restauranteA);
+        mockMvc.perform(get("/api/carta/" + codigo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mesa").value("Mesa 1"))
+                .andExpect(jsonPath("$.categorias", hasSize(1)))
+                .andExpect(jsonPath("$.categorias[0].productos", hasSize(1)))
+                .andExpect(jsonPath("$.categorias[0].productos[0].nombre").value("Lomo saltado"))
+                .andExpect(jsonPath("$.categorias[0].productos[0].precio").value(35.00));
+        mockMvc.perform(get("/api/carta/abcdefghij0123456789"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensaje").value("Este código QR ya no es válido. Pide la carta al personal."));
+
+        String cuerpo = "{\"tipo\":\"MOZO\"}";
+        mockMvc.perform(post("/api/carta/" + codigo + "/llamar").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("Listo, ya avisamos al personal. En un momento te atienden."));
+        // Un segundo toque enseguida no crea otro aviso.
+        mockMvc.perform(post("/api/carta/" + codigo + "/llamar").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("Ya avisamos hace un momento. En breve te atienden."));
+
+        String tokenA = token(restauranteA, usuarioAdminA, "admin.a", "ADMIN");
+        String tokenB = token(restauranteB, usuarioAdminB, "admin.b", "ADMIN");
+        String pendientes = mockMvc.perform(get("/api/llamadas").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].texto").value("Mesa 1 llama al mozo"))
+                .andReturn().getResponse().getContentAsString();
+        long llamada = objectMapper.readTree(pendientes).get(0).get("id").asLong();
+
+        mockMvc.perform(get("/api/llamadas").header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(post("/api/llamadas/" + llamada + "/atender").header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/llamadas/" + llamada + "/atender").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    private String crearMesaConQr(Long restauranteId) {
+        Salon salon = new Salon();
+        salon.setRestauranteId(restauranteId);
+        salon.setNombre("Salón principal");
+        salon.setOrden(1);
+        salon.setActivo(true);
+        salones.save(salon);
+        Mesa mesa = new Mesa();
+        mesa.setRestauranteId(restauranteId);
+        mesa.setSalonId(salon.getId());
+        mesa.setNombre("Mesa 1");
+        mesa.setCapacidad(4);
+        mesa.setActivo(true);
+        mesa.setCodigoQr(CodigosQr.nuevo());
+        return mesas.save(mesa).getCodigoQr();
     }
 
     private static void assertThatSigueIntacto(Producto producto) {

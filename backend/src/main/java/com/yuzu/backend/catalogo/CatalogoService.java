@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.carta.FotosService;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.suscripcion.SuscripcionService;
 
@@ -24,13 +25,16 @@ public class CatalogoService {
     private final CategoriaRepository categorias;
     private final ProductoRepository productos;
     private final SuscripcionService suscripcion;
+    private final FotosService fotos;
 
     public CatalogoService(CategoriaRepository categorias,
                            ProductoRepository productos,
-                           SuscripcionService suscripcion) {
+                           SuscripcionService suscripcion,
+                           FotosService fotos) {
         this.categorias = categorias;
         this.productos = productos;
         this.suscripcion = suscripcion;
+        this.fotos = fotos;
     }
 
     // ---------------------------------------------------------------- categorías
@@ -111,9 +115,10 @@ public class CatalogoService {
     public List<ProductoDto> listarProductos() {
         Long restauranteId = SesionActual.restauranteId();
         Map<Long, String> nombres = nombresDeCategorias(restauranteId);
+        Map<Long, String> fotosPorProducto = fotos.rutasDe(restauranteId);
 
         return productos.findByRestauranteIdOrderByNombreAsc(restauranteId).stream()
-                .map(p -> ProductoDto.desde(p, nombres.get(p.getCategoriaId())))
+                .map(p -> ProductoDto.desde(p, nombres.get(p.getCategoriaId()), fotosPorProducto.get(p.getId())))
                 .toList();
     }
 
@@ -136,7 +141,7 @@ public class CatalogoService {
         Producto producto = new Producto();
         producto.setRestauranteId(restauranteId);
         aplicar(producto, request, nombre);
-        return ProductoDto.desde(productos.save(producto), categoria.getNombre());
+        return ProductoDto.desde(productos.save(producto), categoria.getNombre(), null);
     }
 
     @Transactional
@@ -158,7 +163,7 @@ public class CatalogoService {
         }
 
         aplicar(producto, request, nombre);
-        return ProductoDto.desde(productos.save(producto), categoria.getNombre());
+        return ProductoDto.desde(productos.save(producto), categoria.getNombre(), fotos.rutaDe(restauranteId, id));
     }
 
     // ------------------------------------------------------------------- ayudas

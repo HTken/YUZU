@@ -43,6 +43,12 @@ public final class SesionActual {
                 .anyMatch(autoridad -> ("ROLE_" + rol).equals(autoridad.getAuthority()));
     }
 
+    /** El rol de quien hace la petición (ADMIN, CAJERO, MOZO, COCINA o SUPERADMIN), según el token verificado. */
+    public static String rol() {
+        String rol = jwt().getClaimAsString("rol");
+        return rol != null ? rol : "";
+    }
+
     /** Nombre de usuario de quien hace la petición, para dejar constancia de quién registró algo. */
     public static String usuario() {
         String usuario = jwt().getClaimAsString("usuario");

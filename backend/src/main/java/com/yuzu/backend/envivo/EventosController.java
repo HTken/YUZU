@@ -26,9 +26,10 @@ public class EventosController {
     public SseEmitter eventos(HttpServletResponse response) {
         Long restauranteId = SesionActual.restauranteId();
         Long usuarioId = SesionActual.usuarioId();
+        String rol = SesionActual.rol();
         response.setHeader("Cache-Control", "no-cache");
         // Si algún día hay un nginx delante del backend: que no guarde los avisos en un búfer.
         response.setHeader("X-Accel-Buffering", "no");
-        return canal.suscribir(restauranteId, usuarioId);
+        return canal.suscribir(restauranteId, usuarioId, rol);
     }
 }

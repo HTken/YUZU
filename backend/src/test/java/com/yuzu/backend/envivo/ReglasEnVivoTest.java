@@ -45,6 +45,13 @@ class ReglasEnVivoTest {
     }
 
     @Test
+    void atenderUnaLlamadaActualizaLosAvisos() {
+        assertEquals(List.of("LLAMADAS"), ReglasEnVivo.temas("POST", "/api/llamadas/3/atender", 200));
+        // La carta pública no tiene sesión: sus llamadas se avisan aparte (ver AvisosEnVivo).
+        assertTrue(ReglasEnVivo.temas("POST", "/api/carta/abc/llamar", 200).isEmpty());
+    }
+
+    @Test
     void lasConsultasNoAvisanANadie() {
         assertTrue(ReglasEnVivo.temas("GET", "/api/pedidos/abiertos", 200).isEmpty());
         assertTrue(ReglasEnVivo.temas("OPTIONS", "/api/pedidos/1", 200).isEmpty());

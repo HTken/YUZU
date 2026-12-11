@@ -72,6 +72,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/pagos/culqi/webhook").permitAll()
                 // Lo llama Caddy (el reverse proxy), no el navegador: ver DominioController.
                 .requestMatchers("/api/dominios/verificar").permitAll()
+                // La carta digital (QR de cada mesa) la ve el comensal sin iniciar sesión; el restaurante sale de la mesa
+                // del código QR (ver CartaService). Las fotos de los platos también son públicas.
+                .requestMatchers("/api/carta/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/fotos/**").permitAll()
                 .requestMatchers("/api/plataforma/**").hasRole("SUPERADMIN")
                 .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                 .requestMatchers("/api/pagos/**").hasRole("ADMIN")
@@ -92,6 +96,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/clientes/*/ajustes").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/clientes/programa").hasRole("ADMIN")
                 .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
+                // Avisos de las mesas ("llama al mozo", "pide la cuenta"): administrador, cajero y mozo los atienden.
+                .requestMatchers("/api/llamadas/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
                 // Reservas de mesas: administrador, cajero y mozo las toman, cambian y cancelan. Cocina no las usa.
                 .requestMatchers("/api/reservas/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
                 // Cocina (ver lo que hay que preparar y marcarlo como listo): administrador y cocina.

@@ -9,10 +9,12 @@ public record ProductoDto(
         String nombre,
         String descripcion,
         BigDecimal precio,
-        boolean activo) {
+        boolean activo,
+        /** La ruta de su foto en la API (/api/fotos/...), o null si no tiene. */
+        String foto) {
 
-    public static ProductoDto desde(Producto p, String categoria) {
+    public static ProductoDto desde(Producto p, String categoria, String foto) {
         return new ProductoDto(p.getId(), p.getCategoriaId(), categoria, p.getNombre(), p.getDescripcion(),
-                p.getPrecio(), p.isActivo());
+                p.getPrecio(), p.isActivo(), foto);
     }
 }

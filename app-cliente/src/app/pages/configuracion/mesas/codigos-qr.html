@@ -1,0 +1,83 @@
+<header class="cabecera">
+  <div>
+    <a routerLink="/configuracion/mesas" class="volver">Mesas</a>
+    <h1>Códigos QR de las mesas</h1>
+    <p class="descripcion">
+      Imprime y pon cada código en su mesa. El comensal lo escanea con la cámara de su celular y ve la carta, llama al
+      mozo o pide la cuenta. Las fotos de los platos se suben en Configuración &gt; Productos.
+    </p>
+  </div>
+  <div class="acciones-cabecera">
+    <button type="button" class="primario" [disabled]="conCodigo().length === 0" (click)="imprimirTodas()">
+      Imprimir todos
+    </button>
+  </div>
+</header>
+
+@if (enLocal) {
+  <p class="nota-local" role="note">
+    Estás en tu PC de pruebas: estos códigos apuntan a <strong>localhost</strong>, así que un celular no los puede abrir.
+    Cuando YUZU esté en internet (yuzusato.com) imprímelos desde ahí. Para probar ahora, usa «Abrir la carta».
+  </p>
+}
+
+@if (error()) {
+  <p class="mensaje error" role="alert">{{ error() }}</p>
+}
+@if (aviso()) {
+  <p class="mensaje ok" role="status">{{ aviso() }}</p>
+}
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando las mesas…</p>
+} @else if (errorCarga()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ errorCarga() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (grupos().length === 0) {
+  <p class="aviso-estado">Todavía no hay mesas activas. Créalas en Configuración &gt; Mesas.</p>
+} @else {
+  @if (sinCodigo()) {
+    <p class="mensaje error" role="alert">
+      Algunas mesas todavía no tienen su código. Reinicia el backend (se crean solos al arrancar) y vuelve a entrar.
+    </p>
+  }
+  @for (g of grupos(); track g.salon.id) {
+    <section class="grupo-qr" [attr.aria-label]="g.salon.nombre">
+      <h2>{{ g.salon.nombre }}</h2>
+      <ul class="tarjetas-qr">
+        @for (m of g.mesas; track m.id) {
+          <li class="tarjeta-qr">
+            <p class="qr-mesa">{{ m.nombre }}</p>
+            @if (m.codigoQr; as codigo) {
+              <app-qr-codigo class="qr-imagen" [texto]="enlaceCarta(codigo)" [etiqueta]="'Código QR de la ' + m.nombre" />
+              <p class="qr-enlace">{{ enlaceCarta(codigo) }}</p>
+              <div class="qr-acciones">
+                <a class="secundario chico" [href]="'/carta/' + codigo" target="_blank" rel="noopener">Abrir la carta</a>
+                <button type="button" class="secundario chico" (click)="imprimirUna(m)">Imprimir</button>
+                <button type="button" class="enlace peligro" (click)="pedirCambio(m)">Cambiar el QR</button>
+              </div>
+            } @else {
+              <p class="qr-enlace">Sin código todavía</p>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+<dialog #dlgCambiar aria-labelledby="titulo-cambiar-qr">
+  @if (cambiando(); as m) {
+    <h2 id="titulo-cambiar-qr">Cambiar el QR de la {{ m.nombre }}</h2>
+    <p>
+      El QR que está ahora en la mesa <strong>dejará de funcionar</strong> y tendrás que imprimir el nuevo. Úsalo si el QR
+      se perdió o si alguien lo usa para llamar al mozo desde fuera del local.
+    </p>
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelarCambio()">No, volver</button>
+      <button type="button" class="primario" [disabled]="ocupado()" (click)="confirmarCambio()">Sí, cambiar el QR</button>
+    </div>
+  }
+</dialog>

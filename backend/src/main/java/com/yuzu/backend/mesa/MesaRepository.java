@@ -17,6 +17,11 @@ public interface MesaRepository extends JpaRepository<Mesa, Long> {
 
     Optional<Mesa> findByIdAndRestauranteId(Long id, Long restauranteId);
 
+    /** La mesa del QR que escaneó un comensal (el código es único en todo YUZU). */
+    Optional<Mesa> findByCodigoQr(String codigoQr);
+
+    List<Mesa> findByCodigoQrIsNull();
+
     boolean existsByRestauranteIdAndSalonIdAndNombreIgnoreCase(Long restauranteId, Long salonId, String nombre);
 
     boolean existsByRestauranteIdAndSalonIdAndNombreIgnoreCaseAndIdNot(

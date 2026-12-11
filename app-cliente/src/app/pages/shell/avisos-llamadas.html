@@ -1,0 +1,22 @@
+@if (llamadas().length > 0) {
+  <section class="avisos-llamadas" aria-label="Mesas que llaman">
+    <ul role="status" aria-live="assertive">
+      @for (l of llamadas(); track l.id) {
+        <li class="aviso-llamada" [class.cuenta]="l.tipo === 'CUENTA'">
+          <button type="button" class="llamada-abrir" (click)="abrir(l)">
+            <strong>{{ l.texto }}</strong>
+            <small>
+              {{ hace(l) }}
+              @if (l.mozo) {
+                · la atiende {{ l.mozo }}
+              }
+            </small>
+          </button>
+          <button type="button" class="llamada-voy" [disabled]="ocupado() === l.id" (click)="voy(l)">
+            Voy<span class="oculto"> a la {{ l.mesa }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}

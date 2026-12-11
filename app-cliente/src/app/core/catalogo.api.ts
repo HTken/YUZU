@@ -31,6 +31,8 @@ export interface Producto {
   descripcion: string | null;
   precio: number;
   activo: boolean;
+  /** La ruta de su foto en la API (/api/fotos/...), o null si no tiene (o el servidor es de antes de la carta QR). */
+  foto?: string | null;
 }
 
 export interface ProductoRequest {
@@ -70,5 +72,16 @@ export class CatalogoApi {
 
   actualizarProducto(id: number, datos: ProductoRequest): Observable<Producto> {
     return this.http.put<Producto>(`${this.urlProductos}/${id}`, datos);
+  }
+
+  /** Sube (o cambia) la foto de un plato. Solo el administrador. */
+  subirFoto(id: number, foto: Blob): Observable<{ foto: string | null }> {
+    const datos = new FormData();
+    datos.append('foto', foto, 'foto.jpg');
+    return this.http.post<{ foto: string | null }>(`${this.urlProductos}/${id}/foto`, datos);
+  }
+
+  quitarFoto(id: number): Observable<{ foto: string | null }> {
+    return this.http.delete<{ foto: string | null }>(`${this.urlProductos}/${id}/foto`);
   }
 }

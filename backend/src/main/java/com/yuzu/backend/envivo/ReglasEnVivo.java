@@ -16,6 +16,7 @@ import java.util.Objects;
  *   <li>{@link #COCINA}: la pantalla de cocina.</li>
  *   <li>{@link #CAJA}: la pantalla de caja.</li>
  *   <li>{@link #RESERVAS}: la pantalla de reservas.</li>
+ *   <li>{@link #LLAMADAS}: los avisos de "llama al mozo" y "pide la cuenta" (menú y mapa de mesas).</li>
  * </ul>
  */
 public final class ReglasEnVivo {
@@ -24,6 +25,7 @@ public final class ReglasEnVivo {
     public static final String COCINA = "COCINA";
     public static final String CAJA = "CAJA";
     public static final String RESERVAS = "RESERVAS";
+    public static final String LLAMADAS = "LLAMADAS";
 
     private ReglasEnVivo() {
     }
@@ -59,6 +61,10 @@ public final class ReglasEnVivo {
         if (empiezaCon(ruta, "/api/reservas")) {
             // La lista de reservas y el mapa de mesas (que muestra las mesas reservadas). "Llegó" abre una cuenta.
             return List.of(RESERVAS, PEDIDOS);
+        }
+        if (empiezaCon(ruta, "/api/llamadas")) {
+            // Alguien tocó "Voy": el aviso desaparece de las demás pantallas y del mapa.
+            return List.of(LLAMADAS);
         }
         if (empiezaCon(ruta, "/api/mesas") || empiezaCon(ruta, "/api/salones")) {
             return List.of(PEDIDOS);

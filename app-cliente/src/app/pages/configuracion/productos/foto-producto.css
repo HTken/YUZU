@@ -1,0 +1,34 @@
+/* Ventana de la foto de un plato (Mejora 7). La base (ventana, botones) viene de productos.css. */
+dialog {
+  width: min(520px, 94vw);
+}
+
+.marco-foto {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin: 12px 0 16px;
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  background: #f4f6f3;
+  overflow: hidden;
+}
+
+.marco-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sin-foto {
+  color: var(--texto-suave);
+}
+
+.botones-foto {
+  flex-wrap: wrap;
+}
+
+.peligro-foto {
+  margin-right: auto;
+  color: var(--error);
+}

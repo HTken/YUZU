@@ -6,6 +6,7 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { EnVivo } from '../../core/en-vivo.service';
 import { textoTiempo, soles } from '../../core/formato';
 import { Mesa, MesasApi, Salon } from '../../core/mesas.api';
+import { LlamadaMesa, LlamadasApi } from '../../core/llamadas.api';
 import { PedidoResumen, PedidosApi } from '../../core/pedidos.api';
 import { Reserva, ReservasApi } from '../../core/reservas.api';
 import { horaReserva, textoCorto } from '../../core/reservas';
@@ -22,6 +23,8 @@ interface MesaEnSalon {
   conMesas: string;
   /** La reserva que ahora mismo tiene esta mesa (desde 1 hora antes hasta 15 minutos después), o null. */
   reserva: Reserva | null;
+  /** Avisos sin atender desde la carta QR de esta mesa ("Llama al mozo", "Pide la cuenta"). */
+  llamadas: LlamadaMesa[];
 }
 
 interface GrupoSalon {
@@ -34,12 +37,13 @@ interface GrupoSalon {
   selector: 'app-salon-mesas',
   imports: [RouterLink],
   templateUrl: './salon.html',
-  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css'],
+  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
   private readonly pedidosApi = inject(PedidosApi);
   private readonly reservasApi = inject(ReservasApi);
+  private readonly llamadasApi = inject(LlamadasApi);
   private readonly destruccion = inject(DestroyRef);
   private readonly enVivo = inject(EnVivo);
 
@@ -51,6 +55,7 @@ export class SalonMesas implements OnInit {
   protected readonly mesas = signal<Mesa[]>([]);
   protected readonly abiertos = signal<PedidoResumen[]>([]);
   protected readonly reservas = signal<Reserva[]>([]);
+  protected readonly llamadas = signal<LlamadaMesa[]>([]);
   protected readonly cargando = signal(true);
   protected readonly errorLista = signal('');
 
@@ -91,6 +96,7 @@ export class SalonMesas implements OnInit {
               irA: unida ? unida.mesaId : mesa.id,
               conMesas: propia ? propia.mesasUnidas.map((id) => nombres.get(id) ?? '').filter(Boolean).join(', ') : '',
               reserva: reservadas.get(mesa.id) ?? null,
+              llamadas: this.llamadas().filter((l) => l.mesaId === mesa.id),
             };
           }),
       }))
@@ -114,7 +120,7 @@ export class SalonMesas implements OnInit {
     this.cargar();
 
     // En vivo: cuando otro mozo abre una mesa, cocina deja algo listo o se cobra, el mapa se actualiza al instante.
-    this.enVivo.alCambiar(['PEDIDOS'], this.destruccion, () => this.cargar(true));
+    this.enVivo.alCambiar(['PEDIDOS', 'LLAMADAS'], this.destruccion, () => this.cargar(true));
 
     // Por si se corta la conexión en vivo: igual se refresca solo cada 15 segundos.
     const reloj = setInterval(() => this.cargar(true), 15000);
@@ -128,7 +134,8 @@ export class SalonMesas implements OnInit {
   protected etiquetaMesa(m: MesaEnSalon): string {
     const estado = m.unidaA ? `unida a ${m.unidaA}` : m.pedido ? 'ocupada' : 'libre';
     const reserva = m.reserva ? `, reservada a las ${horaReserva(m.reserva.fechaHora)}` : '';
-    return `${m.mesa.nombre}, ${estado}${reserva}`;
+    const llama = m.llamadas.map((l) => (l.tipo === 'CUENTA' ? ', pide la cuenta' : ', llama al mozo')).join('');
+    return `${m.mesa.nombre}, ${estado}${reserva}${llama}`;
   }
 
   /** Con silencioso = true no se muestra "Cargando…" y, si falla, se conserva lo que ya había. */
@@ -144,8 +151,11 @@ export class SalonMesas implements OnInit {
       abiertos: this.pedidosApi.abiertos(),
       // Si las reservas no cargan (por ejemplo, un servidor sin esta mejora), el mapa se dibuja igual, sin ellas.
       reservas: this.reservasApi.enElMapa().pipe(catchError(() => of([] as Reserva[]))),
+      // Igual con los avisos de la carta QR.
+      llamadas: this.llamadasApi.pendientes().pipe(catchError(() => of([] as LlamadaMesa[]))),
     }).subscribe({
-      next: ({ salones, mesas, abiertos, reservas }) => {
+      next: ({ salones, mesas, abiertos, reservas, llamadas }) => {
+        this.llamadas.set(llamadas);
         this.salones.set(salones);
         this.mesas.set(mesas);
         this.abiertos.set(abiertos);

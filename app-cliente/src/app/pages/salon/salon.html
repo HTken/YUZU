@@ -43,6 +43,11 @@
               [attr.aria-label]="etiquetaMesa(m)"
             >
               <span class="mesa-nombre">{{ m.mesa.nombre }}</span>
+              @for (l of m.llamadas; track l.id) {
+                <span class="mesa-llama" [class.cuenta]="l.tipo === 'CUENTA'">
+                  {{ l.tipo === 'CUENTA' ? 'Pide la cuenta' : 'Llama al mozo' }}
+                </span>
+              }
               @if (m.unidaA) {
                 <span class="mesa-estado">Unida</span>
                 <span class="mesa-detalle">A la cuenta de la {{ m.unidaA }}</span>

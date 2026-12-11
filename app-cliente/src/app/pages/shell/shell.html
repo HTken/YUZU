@@ -143,7 +143,7 @@
       </p>
       @if (puede('ADMIN', 'CAJERO', 'MOZO')) {
         <button type="button" class="sonido-avisos" [attr.aria-pressed]="sonidoAvisos()" (click)="alternarSonidoAvisos()">
-          Sonido de platos listos: {{ sonidoAvisos() ? 'activado' : 'apagado' }}
+          Sonido de avisos: {{ sonidoAvisos() ? 'activado' : 'apagado' }}
         </button>
       }
       <p class="restaurante">{{ auth.sesion()?.restaurante }}</p>
@@ -172,3 +172,6 @@
 </div>
 
 <app-avisos-listos />
+@if (puede('ADMIN', 'CAJERO', 'MOZO')) {
+  <app-avisos-llamadas />
+}

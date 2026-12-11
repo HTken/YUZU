@@ -1,0 +1,28 @@
+/* Mesas que llaman desde la carta QR (Mejora 7). */
+.mesa-llama {
+  align-self: flex-start;
+  margin: 2px 0 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--error);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  animation: llama-parpadeo 1.4s ease-in-out infinite;
+}
+
+.mesa-llama.cuenta {
+  background: var(--yuzu-oscuro);
+}
+
+@keyframes llama-parpadeo {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesa-llama {
+    animation: none;
+  }
+}
