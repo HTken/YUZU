@@ -1,5 +1,6 @@
 package com.yuzu.backend.pago;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -15,6 +16,15 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CulqiSuscripcion {
+
+    /** Se canceló porque cambió el precio de su plan: hay que pedirle que lo active de nuevo. */
+    public static final String MOTIVO_CAMBIO_PRECIO = "CAMBIO_PRECIO";
+    /** Se canceló porque el restaurante pasó a otro plan (con otro precio). */
+    public static final String MOTIVO_CAMBIO_PLAN = "CAMBIO_PLAN";
+    /** Lo canceló el propio restaurante desde "Mi plan". */
+    public static final String MOTIVO_RESTAURANTE = "RESTAURANTE";
+    /** Lo canceló Culqi (llegó el aviso por webhook). */
+    public static final String MOTIVO_CULQI = "CULQI";
 
     @Id
     @Column(name = "restaurante_id")
@@ -40,6 +50,17 @@ public class CulqiSuscripcion {
 
     @Column(nullable = false)
     private boolean activa = true;
+
+    /** El monto mensual con que se activó (lo que Culqi cobra cada mes). */
+    @Column(name = "monto", precision = 10, scale = 2)
+    private BigDecimal monto;
+
+    /** Por qué se canceló: CAMBIO_PRECIO, CAMBIO_PLAN, RESTAURANTE o CULQI (ver ReglasCulqiSuscripcion). */
+    @Column(name = "cancelada_motivo", length = 20)
+    private String canceladaMotivo;
+
+    @Column(name = "cancelada_en")
+    private LocalDateTime canceladaEn;
 
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;

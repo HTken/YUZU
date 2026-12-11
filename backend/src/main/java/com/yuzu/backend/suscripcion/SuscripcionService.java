@@ -15,6 +15,8 @@ import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.inventario.InsumoRepository;
 import com.yuzu.backend.mesa.MesaRepository;
+import com.yuzu.backend.pago.CulqiSuscripcion;
+import com.yuzu.backend.pago.CulqiSuscripcionRepository;
 import com.yuzu.backend.pago.Pago;
 import com.yuzu.backend.pago.PagoRepository;
 import com.yuzu.backend.plan.Plan;
@@ -35,6 +37,7 @@ public class SuscripcionService {
     private final MesaRepository mesas;
     private final InsumoRepository insumos;
     private final PagoRepository pagos;
+    private final CulqiSuscripcionRepository cobrosAutomaticos;
     private final AvisoVencimientoService avisoVencimiento;
     private final int diasGracia;
     private final int diasAviso;
@@ -46,6 +49,7 @@ public class SuscripcionService {
                               MesaRepository mesas,
                               InsumoRepository insumos,
                               PagoRepository pagos,
+                              CulqiSuscripcionRepository cobrosAutomaticos,
                               AvisoVencimientoService avisoVencimiento,
                               @Value("${yuzu.suscripcion.dias-gracia:3}") int diasGracia,
                               @Value("${yuzu.suscripcion.dias-aviso:3}") int diasAviso) {
@@ -56,6 +60,7 @@ public class SuscripcionService {
         this.mesas = mesas;
         this.insumos = insumos;
         this.pagos = pagos;
+        this.cobrosAutomaticos = cobrosAutomaticos;
         this.avisoVencimiento = avisoVencimiento;
         this.diasGracia = diasGracia;
         this.diasAviso = diasAviso;
@@ -85,7 +90,13 @@ public class SuscripcionService {
                 (int) insumosActivos,
                 restaurante.getVenceEn().toString(),
                 (int) dias,
-                restaurante.getEstado());
+                restaurante.getEstado(),
+                cobrosAutomaticos.findById(restaurante.getId())
+                        .filter(c -> !c.isActiva())
+                        .map(CulqiSuscripcion::getCanceladaMotivo)
+                        .filter(m -> CulqiSuscripcion.MOTIVO_CAMBIO_PRECIO.equals(m)
+                                || CulqiSuscripcion.MOTIVO_CAMBIO_PLAN.equals(m))
+                        .orElse(null));
     }
 
     /** Falla si el restaurante ya usa todos los usuarios que permite su plan. */
@@ -165,6 +176,16 @@ public class SuscripcionService {
      */
     @Transactional
     public void registrarPago(Long restauranteId, int meses, String metodo, String referencia, String registradoPor) {
+        registrarPago(restauranteId, meses, metodo, referencia, registradoPor, null);
+    }
+
+    /**
+     * Igual, pero con el monto que de verdad se cobró (el cobro automático de Culqi cobra el monto con que se activó,
+     * que puede no ser el precio de hoy del plan). Sin monto, se anota el precio del plan por los meses pagados.
+     */
+    @Transactional
+    public void registrarPago(Long restauranteId, int meses, String metodo, String referencia, String registradoPor,
+                              BigDecimal montoCobrado) {
         Restaurante restaurante = restaurante(restauranteId);
         Plan plan = plan(restaurante);
 
@@ -185,7 +206,8 @@ public class SuscripcionService {
         Pago pago = new Pago();
         pago.setRestauranteId(restauranteId);
         pago.setPlanId(plan.getId());
-        pago.setMonto(plan.getPrecioMensual().multiply(BigDecimal.valueOf(meses)));
+        pago.setMonto(montoCobrado != null ? montoCobrado
+                : plan.getPrecioMensual().multiply(BigDecimal.valueOf(meses)));
         pago.setMeses(meses);
         pago.setMetodo(metodo);
         pago.setReferencia(ref);

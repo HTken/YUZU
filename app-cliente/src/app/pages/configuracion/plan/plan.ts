@@ -19,6 +19,7 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
 @Component({
   selector: 'app-plan',
   imports: [RouterLink],
+  styleUrl: './plan-precio.css',
   template: `
     <a routerLink="/configuracion" class="volver">Configuración</a>
     <h1>Mi plan</h1>
@@ -158,6 +159,20 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
                 {{ ocupadoSuscripcion() ? 'Procesando…' : 'Cancelar el cobro automático' }}
               </button>
             } @else {
+              @if (s.canceladoPor === 'CAMBIO_PRECIO' || s.canceladoPor === 'CAMBIO_PLAN') {
+                <div class="aviso-cambio-precio" role="status">
+                  <p>
+                    <strong>{{ s.canceladoPor === 'CAMBIO_PLAN' ? 'Tu plan cambió' : 'El precio de tu plan cambió' }}.</strong>
+                    {{ textoCambioDePrecio(s, p.plan, p.precioMensual) }}
+                    Por eso tu cobro automático se desactivó y ya no se te cobra el monto anterior.
+                  </p>
+                  <p>
+                    Actívalo de nuevo con tu tarjeta para seguir pagando solo: hoy se cobra
+                    S/ {{ p.precioMensual.toFixed(2) }} y se suma un mes a tu plan (no pierdes los días que ya pagaste).
+                    También puedes seguir pagando a mano, arriba.
+                  </p>
+                </div>
+              }
               <p class="nota">
                 Guarda una tarjeta y tu plan se va a renovar solo cada mes, sin que tengas que volver a
                 pagar a mano. Culqi hace una validación de S/ 3.00 que se devuelve de inmediato.
@@ -419,6 +434,15 @@ export class Plan implements OnInit {
     if (this.esAdmin()) {
       this.cargarSuscripcion();
     }
+  }
+
+  /** "Ahora tu plan Estándar cuesta S/ 149.00 al mes (antes pagabas S/ 129.00)." */
+  protected textoCambioDePrecio(s: SuscripcionCulqi, plan: string, precio: number): string {
+    const antes =
+      s.montoAnterior !== null && s.montoAnterior !== undefined ? ` (antes pagabas S/ ${s.montoAnterior.toFixed(2)})` : '';
+    return s.canceladoPor === 'CAMBIO_PLAN'
+      ? `Ahora tienes el plan ${plan}, que cuesta S/ ${precio.toFixed(2)} al mes${antes}.`
+      : `Ahora tu plan ${plan} cuesta S/ ${precio.toFixed(2)} al mes${antes}.`;
   }
 
   private cargarSuscripcion(): void {

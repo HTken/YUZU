@@ -1,0 +1,6 @@
+/* Mejora 10: en la franja del plan, el aviso de que hay que activar de nuevo el cobro automático (se suma a shell.css). */
+
+.cobro-desactivado {
+  color: #8a5a00;
+  font-weight: 700;
+}

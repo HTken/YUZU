@@ -86,4 +86,12 @@ class ReglasCulqiSuscripcionTest {
     void unTelefonoYaLimpioQuedaIgual() {
         assertThat(ReglasCulqiSuscripcion.telefonoCulqi("987654321")).isEqualTo("987654321");
     }
+
+    @Test
+    void elNombreDelPlanEnCulqiLlevaElPrecioParaQueCadaPrecioTengaSuPlan() {
+        assertThat(ReglasCulqiSuscripcion.nombreCortoPlan("ESTANDAR", new java.math.BigDecimal("129.00")))
+                .isEqualTo("yuzu-estandar-12900");
+        assertThat(ReglasCulqiSuscripcion.nombreCortoPlan("PREMIUM_PLUS", new java.math.BigDecimal("149.9")))
+                .isEqualTo("yuzu-premium-plus-14990");
+    }
 }

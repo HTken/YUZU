@@ -22,14 +22,11 @@ import jakarta.validation.Valid;
 public class PlataformaController {
 
     private final PlataformaService servicio;
+    private final PlanesService planes;
 
-    public PlataformaController(PlataformaService servicio) {
+    public PlataformaController(PlataformaService servicio, PlanesService planes) {
         this.servicio = servicio;
-    }
-
-    @GetMapping("/planes")
-    public List<PlanDto> planes() {
-        return servicio.listarPlanes();
+        this.planes = planes;
     }
 
     @GetMapping("/restaurantes")
@@ -45,7 +42,11 @@ public class PlataformaController {
 
     @PutMapping("/restaurantes/{id}/plan")
     public RestauranteResumenDto cambiarPlan(@PathVariable Long id, @Valid @RequestBody CambiarPlanRequest request) {
-        return servicio.cambiarPlan(id, request.planId());
+        RestauranteResumenDto resumen = servicio.cambiarPlan(id, request.planId());
+        // Si pagaba con cobro automático y el monto ya no es el del plan nuevo, se cancela (fuera de la transacción:
+        // lo de Culqi no se puede deshacer). Si Culqi no responde, queda "por cancelar" en la pantalla Planes.
+        planes.alCambiarDePlan(id);
+        return resumen;
     }
 
     @PostMapping("/restaurantes/{id}/suspender")

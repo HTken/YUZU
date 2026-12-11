@@ -1,0 +1,195 @@
+/* Mejora 10: pantalla Planes de la consola (se suma a restaurantes.css, que no se toca). */
+
+.aviso-cobros {
+  max-width: 720px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--alerta);
+  border-radius: 0 10px 10px 0;
+  background: #fff6d6;
+}
+
+.planes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid transparent;
+}
+
+.plan.sin-venta {
+  border-color: var(--borde);
+  background: #f7f8f6;
+}
+
+.plan-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-nombre {
+  margin: 0;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.plan-estado {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.plan-estado.no {
+  background: #eee;
+  color: var(--texto-suave);
+}
+
+.plan-precio {
+  margin: 8px 0 12px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.plan-precio span {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.plan-limites {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  color: var(--texto-suave);
+}
+
+.plan-limites strong {
+  color: var(--texto);
+}
+
+.plan-uso {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.plan-pendiente {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fdecea;
+  color: var(--error);
+  font-size: 0.92rem;
+}
+
+.plan-pendiente p {
+  margin: 0 0 8px;
+}
+
+.plan-cambio {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.plan-botones {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- Ventana ---------- */
+
+.dialogo-plan {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.limites {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.aviso-precio {
+  display: block;
+  margin-top: 6px;
+  color: var(--alerta);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.se-vende {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.se-vende input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.efecto {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff6d6;
+}
+
+.efecto h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.efecto p {
+  margin: 0 0 6px;
+}
+
+.efecto p:last-child {
+  margin-bottom: 0;
+}
+
+.excesos {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.excesos li {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 480px) {
+  .dialogo-plan {
+    padding: 20px 16px;
+  }
+
+  .limites {
+    gap: 0 10px;
+  }
+}

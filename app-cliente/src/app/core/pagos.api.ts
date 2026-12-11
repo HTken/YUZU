@@ -36,6 +36,14 @@ export interface SuscripcionCulqi {
   activa: boolean;
   marcaTarjeta: string | null;
   ultimosCuatro: string | null;
+  /**
+   * Por qué se apagó: CAMBIO_PRECIO (cambió el precio del plan), CAMBIO_PLAN (pasó a otro plan), RESTAURANTE (lo apagó
+   * el propio restaurante) o CULQI. Vacío si está activo.
+   */
+  canceladoPor?: string | null;
+  /** Lo que se cobraba cada mes con ese cobro automático. */
+  montoAnterior?: number | null;
+  canceladoEn?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

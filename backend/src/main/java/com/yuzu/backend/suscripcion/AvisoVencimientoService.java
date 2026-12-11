@@ -1,5 +1,7 @@
 package com.yuzu.backend.suscripcion;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -50,6 +52,17 @@ public class AvisoVencimientoService {
         enviarATodos(restaurante, ReglasAvisoVencimiento.suspendido(restaurante.getNombre()));
     }
 
+    /** El cobro automático se desactivó por un cambio de precio o de plan: se pide activarlo de nuevo. */
+    public void avisarCobroAutomaticoDesactivado(Restaurante restaurante, String nombrePlan, BigDecimal precioAnterior,
+                                                 BigDecimal precioNuevo, boolean porCambioDePlan) {
+        enviarATodos(restaurante, ReglasAvisoVencimiento.cobroAutomaticoDesactivado(restaurante.getNombre(),
+                nombrePlan, soles(precioAnterior), soles(precioNuevo), porCambioDePlan));
+    }
+
+    private static String soles(BigDecimal monto) {
+        return monto == null ? "el monto anterior" : "S/ " + monto.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     private void enviarATodos(Restaurante restaurante, ReglasAvisoVencimiento.Correo correo) {
         List<String> destinatarios = usuarios
                 .findByRestauranteIdAndRolAndActivoTrueAndEmailIsNotNull(restaurante.getId(), "ADMIN")
@@ -73,9 +86,9 @@ public class AvisoVencimientoService {
             mensaje.setSubject(correo.asunto());
             mensaje.setText(correo.cuerpo());
             mailSender.send(mensaje);
-            log.info("Aviso de vencimiento enviado a {} ({})", destinatarios, correo.asunto());
+            log.info("Aviso enviado a {} ({})", destinatarios, correo.asunto());
         } catch (RuntimeException e) {
-            log.error("No se pudo enviar el aviso de vencimiento a {}: {}", destinatarios, e.toString());
+            log.error("No se pudo enviar el aviso a {}: {}", destinatarios, e.toString());
         }
     }
 }

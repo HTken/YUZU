@@ -27,7 +27,47 @@ export interface PlanInfo {
   maxProductos: number;
   maxMesas: number;
   maxInsumos: number;
+  /** false = "ya no se vende": no se ofrece a restaurantes nuevos ni al cambiar de plan. */
   activo: boolean;
+  /** Cuántos restaurantes lo usan y cuántos de ellos pagan con cobro automático. */
+  restaurantes: number;
+  cobrosAutomaticos: number;
+  /** Cobros automáticos que siguen con un precio que ya no es el del plan (Culqi no los canceló): reintentar. */
+  cobrosPorCancelar: number;
+  /** El último cambio desde la consola: cuándo (ISO, UTC) y quién. */
+  actualizadoEn: string | null;
+  actualizadoPor: string | null;
+}
+
+/** Lo que se escribe al crear o cambiar un plan. */
+export interface PlanDatos {
+  nombre: string;
+  precioMensual: number;
+  maxUsuarios: number;
+  maxProductos: number;
+  maxMesas: number;
+  maxInsumos: number;
+  activo: boolean;
+}
+
+/** Qué pasaría al guardar los cambios de un plan (para avisar antes). */
+export interface ImpactoPlan {
+  restaurantes: number;
+  cambiaPrecio: boolean;
+  precioAnterior: number;
+  precioNuevo: number;
+  /** Restaurantes a los que se les cancelará el cobro automático. */
+  cobrosACancelar: string[];
+  /** Restaurantes que ya tienen más de lo que permiten los límites nuevos. */
+  excesos: { restauranteId: number; restaurante: string; detalles: string[] }[];
+  dejaDeVenderse: boolean;
+}
+
+export interface ResultadoPlan {
+  plan: PlanInfo;
+  cobrosCancelados: number;
+  /** Restaurantes a los que Culqi no les canceló el cobro automático (se puede reintentar). */
+  cobrosNoCancelados: string[];
 }
 
 export interface ResultadoVencimientos {
@@ -103,6 +143,24 @@ export class PlataformaApi {
       metodo,
       referencia,
     });
+  }
+
+  crearPlan(datos: PlanDatos): Observable<PlanInfo> {
+    return this.http.post<PlanInfo>(`${this.url}/planes`, datos);
+  }
+
+  /** No cambia nada: dice qué pasaría al guardar. */
+  impactoPlan(id: number, datos: PlanDatos): Observable<ImpactoPlan> {
+    return this.http.post<ImpactoPlan>(`${this.url}/planes/${id}/impacto`, datos);
+  }
+
+  actualizarPlan(id: number, datos: PlanDatos): Observable<ResultadoPlan> {
+    return this.http.put<ResultadoPlan>(`${this.url}/planes/${id}`, datos);
+  }
+
+  /** Reintenta cancelar en Culqi los cobros automáticos que quedaron con el precio anterior. */
+  cancelarCobrosPlan(id: number): Observable<ResultadoPlan> {
+    return this.http.post<ResultadoPlan>(`${this.url}/planes/${id}/cancelar-cobros`, {});
   }
 
   administradores(restauranteId: number): Observable<AdministradorRestaurante[]> {

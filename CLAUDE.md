@@ -12,7 +12,7 @@ respuestas van **en español**.
 | `app-cliente/` | Angular 22: lo que usa el restaurante (mesas, caja, cocina, inventario, informes, configuración) | 4200 |
 | `app-plataforma/` | Angular: consola de YUZU para administrar restaurantes, planes y cobranzas (rol `SUPERADMIN`) | 4300 |
 
-Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
+Módulos hechos: planes y vencimientos (y editar planes desde la consola), Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
@@ -21,22 +21,105 @@ reservas de mesas, carta digital con QR, proveedores y compras,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V26` (la última es `V26__codigos_respaldo_2fa.sql`; la próxima será `V27__...`).
+Migraciones Flyway: `V2` a `V27` (la última es `V27__editar_planes.sql`; la próxima será `V28__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 9 — QR para activar el 2FA (con códigos de respaldo)** y, antes el mismo día,
-**Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
+Última sesión (11 dic 2026): **Mejora 10 — editar planes desde la consola** y, antes el mismo día, **Mejora 9 — QR
+para activar el 2FA (con códigos de respaldo)**, **Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con
+QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
 delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
-2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las nueve justo abajo). Antes de esto
+2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las diez justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 10: editar planes desde la consola**
+
+Decisiones del dueño: si cambia el precio de un plan, **los restaurantes con cobro automático pasan todos al precio
+nuevo** (se les cancela el cobro automático en Culqi y en Mi plan se les pide activarlo de nuevo); si baja un límite y
+un restaurante ya tiene más, **se avisa y se deja guardar** (se queda con lo que tiene, pero no puede agregar más).
+
+- **Consola: pestañas nuevas "Restaurantes / Planes"** debajo de la barra. La pantalla **Planes** muestra cada plan en
+  una tarjeta: precio, los 4 límites (usuarios, productos, mesas, insumos), "A la venta" / "Ya no se vende", cuántos
+  restaurantes lo usan y cuántos pagan con cobro automático, y el último cambio ("11/12/2026, 12:39 por superadmin").
+- **"Nuevo plan"** y **"Cambiar"**: nombre (no se repite, sin importar tildes ni mayúsculas), precio mensual (S/ 5 a
+  S/ 10,000, con céntimos), los 4 límites (1 a 10,000) y "A la venta". El código interno sale del nombre ("Premium
+  Plus" → `PREMIUM_PLUS`) y no cambia después. No se puede dejar de vender el último plan a la venta. Los planes no se
+  borran: se dejan de vender (los restaurantes que lo usan se quedan con él; ya no se ofrece al crear un restaurante ni
+  al cambiar de plan).
+- **Antes de guardar un cambio que afecta a restaurantes**, la ventana muestra qué va a pasar y pide "Guardar igual":
+  "El precio pasa de S/ 129.00 a S/ 149.00", a qué restaurantes se les cancelará el cobro automático, qué restaurantes
+  ya tienen más de lo que permiten los límites nuevos ("Restaurante Demo: 4 mesas activas (el límite nuevo es 2)") y,
+  si deja de venderse, que los que lo usan se quedan con él. Al escribir otro precio ya avisa debajo del campo.
+- **Al cambiar el precio**: los pagos a mano (Mi plan y "Renovar" en la consola) usan el precio nuevo desde ya. A cada
+  restaurante con cobro automático se le **cancela en Culqi** (Culqi seguiría cobrando el monto anterior) y se le
+  avisa: en la franja del plan ("Cambió el precio de tu plan: activa de nuevo tu cobro automático", solo al
+  administrador), en **Mi plan** ("Ahora tu plan Estándar cuesta S/ 149.00 al mes (antes pagabas S/ 129.00). Por eso tu
+  cobro automático se desactivó…") y **por correo** a sus administradores (si hay correo configurado). Al activarlo de
+  nuevo, Culqi cobra el precio nuevo ese día y se suma un mes (como siempre). Si Culqi no responde al cancelar, el plan
+  queda guardado igual y la tarjeta dice "1 cobro automático sigue con un precio que ya no es el del plan" con
+  **"Reintentar"**.
+- **"Cambiar de plan" de un restaurante** (en Restaurantes): si paga con cobro automático y el plan nuevo cuesta
+  distinto, también se le cancela y se le avisa ("Tu plan cambió. Ahora tienes el plan Premium, que cuesta S/ 249.00…").
+  La ventana lo dice.
+- **Cada cobro automático ahora anota lo que Culqi cobró de verdad** (el monto con que se activó), no el precio de hoy
+  del plan: así un cobro que llega tarde con el precio anterior queda bien en los pagos (importa para las métricas de
+  la Mejora 11).
+- **Culqi**: cada precio necesita su propio "plan recurrente" en Culqi. Ahora su nombre corto lleva el precio
+  (`yuzu-estandar-14900`); al cambiar el precio, el próximo cobro automático crea (o reutiliza) el de ese precio. Los
+  planes de Culqi que ya existían (`yuzu-estandar`) siguen sirviendo hasta que cambie el precio.
+- **Arreglos de paso en la consola, en celular** (existían de antes): la barra de arriba (nombre, "Mi cuenta" y
+  "Cerrar sesión") no entraba y la página quedaba más ancha que la pantalla (ahora va en dos líneas y sin el nombre), y
+  en Restaurantes un texto escondido de la tabla se salía de su caja. Los dos con CSS en archivos nuevos.
+- Backend: `V27__editar_planes.sql` (`planes.actualizado_en/por`; en `culqi_suscripciones`: `monto`,
+  `cancelada_motivo` (CAMBIO_PRECIO, CAMBIO_PLAN, RESTAURANTE o CULQI) y `cancelada_en`; el monto de los cobros que ya
+  existían se completa con el precio de su plan de Culqi). Endpoints (regla de `/api/plataforma/**`, SUPERADMIN):
+  `GET /api/plataforma/planes` (ahora en `PlanesController`, con `restaurantes`, `cobrosAutomaticos`,
+  `cobrosPorCancelar`, `actualizadoEn/Por`), `POST /api/plataforma/planes`, `PUT /api/plataforma/planes/{id}` (devuelve
+  `{plan, cobrosCancelados, cobrosNoCancelados}`), `POST /api/plataforma/planes/{id}/impacto` (no cambia nada: dice qué
+  pasaría) y `POST /api/plataforma/planes/{id}/cancelar-cobros` (reintentar). `GET /api/mi-plan` trae
+  `cobroAutomaticoCanceladoPor` y `GET /api/pagos/culqi/suscripcion` trae `canceladoPor`, `montoAnterior` y
+  `canceladoEn`. Cambiar el plan y cancelar en Culqi **no es una sola transacción** (lo de Culqi no se deshace): primero
+  se guarda el plan y luego se cancela cada cobro. Lógica pura: `plan/ReglasPlanes.java` (datos, código, límites que se
+  pasan) y `ReglasCulqiSuscripcion.nombreCortoPlan`.
+
+**Verificado de verdad:** `mvn clean test` (**274 pruebas en verde**, 9 nuevas: `ReglasPlanesTest` (6), una en
+`ReglasCulqiSuscripcionTest`, una en `ReglasAvisoVencimientoTest` (el correo) y **`PlanesConsolaTest`**, contra un MySQL
+8 real con Testcontainers y Culqi simulado: crear un plan, nombre repetido, el aviso de antes de guardar, que al cambiar
+el precio se cancela el cobro de los restaurantes de ese plan y no el de otro plan, el que Culqi no cancela queda
+pendiente y se reintenta, Mi plan avisa, un restaurante con más mesas que el límite nuevo no puede agregar otra,
+pasar a otro plan cancela el cobro, dejar de venderlo y que un ADMIN de restaurante recibe 403; la migración V27 corrió
+ahí), `ng build` de los 2 frontends sin errores. **Probado en un navegador** (Playwright) con backend y base temporales
+(ya borrados) y un **Culqi de prueba** hecho para esto (responde como Culqi y se le puede pedir que falle): Estándar
+(S/ 129, 2 restaurantes con cobro automático) pasó a S/ 149 y 2 mesas → la ventana avisó los 2 cobros y "4 mesas
+activas (el límite nuevo es 2)"; se canceló el de uno y el otro quedó "por cancelar" hasta "Reintentar"; el restaurante
+vio el aviso en la franja y en Mi plan; un cobro tardío se anotó con S/ 129 (lo cobrado de verdad); pasar La Mar a
+Premium le canceló el cobro y vio "Tu plan cambió…"; "Básico" (nuevo, S/ 39) se dejó de vender y ya no se ofrece al
+crear restaurantes; en celular (390 px) Planes, la confirmación y Mi plan se ven sin scroll de lado. **No probado:**
+contra el **Culqi de prueba real** (sin las claves aquí, y su documentación no se pudo leer: no se pudo confirmar los
+límites del nombre corto del plan en Culqi), ni en tu PC. Ver los pasos para probarlo en tu PC en el resumen.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V27__editar_planes.sql`; nuevos `plan/ReglasPlanes.java`,
+`plataforma/PlanesService.java`, `plataforma/PlanesController.java`, `plataforma/PlanRequest.java`,
+`plataforma/ImpactoPlanDto.java`, `plataforma/ResultadoPlanDto.java` y las pruebas `ReglasPlanesTest` y
+`PlanesConsolaTest`; modificados `plan/Plan.java`, `plan/PlanRepository.java`, `plataforma/PlanDto.java`,
+`plataforma/PlataformaController.java`, `plataforma/PlataformaService.java`, `restaurante/RestauranteRepository.java`,
+`pago/CulqiSuscripcion.java`, `pago/CulqiSuscripcionRepository.java`, `pago/CulqiSuscripcionService.java`,
+`pago/SuscripcionCulqiDto.java`, `pago/ReglasCulqiSuscripcion.java`, `suscripcion/SuscripcionService.java`,
+`suscripcion/MiPlanDto.java`, `suscripcion/AvisoVencimientoService.java`, `suscripcion/ReglasAvisoVencimiento.java` y las
+pruebas `ReglasCulqiSuscripcionTest` y `ReglasAvisoVencimientoTest`. `app-cliente/`: nuevos
+`pages/configuracion/plan/plan-precio.css` y `pages/shell/shell-plan-cobro.css`; modificados `core/plan.service.ts`,
+`core/pagos.api.ts`, `pages/configuracion/plan/plan.ts` (aviso en Cobro automático) y `pages/shell/shell.html` y
+`shell.ts` (aviso en la franja del plan). `app-plataforma/`: nuevos `pages/planes/planes.ts/.html/.css`,
+`pages/shell/shell-secciones.css`, `pages/restaurantes/restaurantes-celular.css`; modificados `core/plataforma.api.ts`,
+`app.routes.ts`, `pages/shell/shell.html` y `shell.ts` (pestañas), `pages/restaurantes/restaurantes.html` (aviso en
+"Cambiar de plan") y `restaurantes.ts`. Ningún `.css` existente se tocó.
 
 **Mejora 9: QR para activar el 2FA, códigos de respaldo y quitar el 2FA desde la consola**
 
@@ -1066,7 +1149,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 10 (editar planes desde la consola de plataforma), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 11 (métricas del negocio YUZU en la consola), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -1085,7 +1168,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V27__...`). Nunca se edita una migración ya aplicada.
+  (`V28__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -1126,7 +1209,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 7. ~~Carta digital con QR para los comensales.~~ **Hecho (11 dic 2026).**
 8. ~~Proveedores y compras (deudas, el stock sube al recibir).~~ **Hecho (11 dic 2026).**
 9. ~~QR para activar el 2FA.~~ **Hecho (11 dic 2026)**, con códigos de respaldo y quitar el 2FA desde la consola.
-10. Editar planes desde la consola de plataforma.
+10. ~~Editar planes desde la consola de plataforma.~~ **Hecho (11 dic 2026).**
 11. Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).
 12. Varias sucursales — regla del dueño: **cada sucursal paga su propio plan**, pero quedan vinculadas
     entre sí (mismo dueño, informes juntos). Es el cambio más grande (toca a todo el sistema), por eso va

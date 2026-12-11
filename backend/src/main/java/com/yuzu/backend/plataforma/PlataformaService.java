@@ -67,11 +67,6 @@ public class PlataformaService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlanDto> listarPlanes() {
-        return planes.findAll(Sort.by("precioMensual")).stream().map(PlanDto::desde).toList();
-    }
-
-    @Transactional(readOnly = true)
     public List<RestauranteResumenDto> listarRestaurantes() {
         Map<Long, Plan> planesPorId = planes.findAll().stream()
                 .collect(Collectors.toMap(Plan::getId, Function.identity()));

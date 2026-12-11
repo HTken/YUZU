@@ -1,6 +1,7 @@
 package com.yuzu.backend.plan;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,4 +49,11 @@ public class Plan {
     /** El plan recurrente en Culqi que cobra este plan cada mes. Se crea solo, la primera vez que hace falta. */
     @Column(name = "culqi_plan_id", length = 40)
     private String culqiPlanId;
+
+    /** El último cambio desde la consola: cuándo (UTC) y quién. */
+    @Column(name = "actualizado_en")
+    private LocalDateTime actualizadoEn;
+
+    @Column(name = "actualizado_por", length = 60)
+    private String actualizadoPor;
 }

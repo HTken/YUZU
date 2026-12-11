@@ -169,12 +169,18 @@
     @if (planes.plan(); as p) {
       <div
         class="franja-plan"
-        [class.aviso]="nivel(p) === 'aviso'"
+        [class.aviso]="nivel(p) === 'aviso' || (puede('ADMIN') && !!p.cobroAutomaticoCanceladoPor)"
         [class.critico]="nivel(p) === 'critico'"
       >
         <strong>Plan {{ p.plan }}</strong>
         <span>{{ p.usuariosActivos }} de {{ p.maxUsuarios }} usuarios</span>
         <span>{{ p.estado === 'SUSPENDIDO' ? 'Suscripción suspendida' : textoVencimiento(p.diasRestantes) }}</span>
+        @if (puede('ADMIN') && p.cobroAutomaticoCanceladoPor) {
+          <span class="cobro-desactivado">
+            {{ p.cobroAutomaticoCanceladoPor === 'CAMBIO_PLAN' ? 'Cambió tu plan' : 'Cambió el precio de tu plan' }}: activa
+            de nuevo tu cobro automático
+          </span>
+        }
         <a routerLink="/configuracion/plan">Ver mi plan</a>
       </div>
     }

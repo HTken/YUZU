@@ -1,0 +1,208 @@
+<header class="cabecera">
+  <div>
+    <h1>Planes</h1>
+    <p class="resumen">
+      {{ resumen().total }} {{ resumen().total === 1 ? 'plan' : 'planes' }} · {{ resumen().aLaVenta }} a la venta
+    </p>
+  </div>
+  <div class="acciones-cabecera">
+    <button type="button" class="primario" (click)="nuevo()">Nuevo plan</button>
+  </div>
+</header>
+
+@if (mensaje()) {
+  <p class="resultado" role="status">{{ mensaje() }}</p>
+}
+@if (avisoCobros()) {
+  <p class="aviso-cobros" role="status">{{ avisoCobros() }}</p>
+}
+
+@if (cargando() && lista().length === 0) {
+  <p class="aviso-estado">Cargando los planes…</p>
+} @else if (errorLista()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ errorLista() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <ul class="planes">
+    @for (p of lista(); track p.id) {
+      <li class="plan" [class.sin-venta]="!p.activo">
+        <div class="plan-cabecera">
+          <h2 class="plan-nombre">{{ p.nombre }}</h2>
+          <span class="plan-estado" [class.no]="!p.activo">{{ p.activo ? 'A la venta' : 'Ya no se vende' }}</span>
+        </div>
+        <p class="plan-precio">{{ soles(p.precioMensual) }} <span>al mes</span></p>
+        <ul class="plan-limites">
+          <li><strong>{{ p.maxUsuarios }}</strong> usuarios</li>
+          <li><strong>{{ p.maxProductos }}</strong> productos</li>
+          <li><strong>{{ p.maxMesas }}</strong> mesas</li>
+          <li><strong>{{ p.maxInsumos }}</strong> insumos</li>
+        </ul>
+        <p class="plan-uso">
+          {{ p.restaurantes === 1 ? '1 restaurante' : p.restaurantes + ' restaurantes' }}
+          @if (p.cobrosAutomaticos > 0) {
+            · {{ p.cobrosAutomaticos }} con cobro automático
+          }
+        </p>
+        @if (p.cobrosPorCancelar > 0) {
+          <div class="plan-pendiente" role="alert">
+            <p>
+              {{ p.cobrosPorCancelar === 1 ? '1 cobro automático sigue' : p.cobrosPorCancelar + ' cobros automáticos siguen' }}
+              con un precio que ya no es el del plan (Culqi no {{ p.cobrosPorCancelar === 1 ? 'lo' : 'los' }} canceló).
+            </p>
+            <button
+              type="button"
+              class="secundario"
+              [disabled]="reintentando() === p.id"
+              (click)="reintentar(p)"
+            >
+              {{ reintentando() === p.id ? 'Reintentando…' : 'Reintentar' }}
+            </button>
+          </div>
+        }
+        @if (p.actualizadoEn) {
+          <p class="plan-cambio">
+            Último cambio: {{ fechaHoraLima(p.actualizadoEn) }}{{ p.actualizadoPor ? ' por ' + p.actualizadoPor : '' }}
+          </p>
+        }
+        <div class="plan-botones">
+          <button type="button" class="secundario" (click)="cambiar(p)">Cambiar</button>
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+<dialog #dialogo class="dialogo-plan" aria-labelledby="titulo-plan">
+  @if (impacto(); as i) {
+    <h2 id="titulo-plan">Antes de guardar {{ editando()?.nombre }}</h2>
+    @if (i.cambiaPrecio) {
+      <div class="efecto">
+        <h3>El precio pasa de {{ soles(i.precioAnterior) }} a {{ soles(i.precioNuevo) }} al mes</h3>
+        <p>
+          {{ i.restaurantes === 1 ? 'El restaurante con este plan paga' : 'Los ' + i.restaurantes + ' restaurantes con este plan pagan' }}
+          el precio nuevo desde su próximo pago a mano.
+        </p>
+        @if (i.cobrosACancelar.length > 0) {
+          <p>
+            <strong>
+              Se cancelará el cobro automático de
+              {{ i.cobrosACancelar.length === 1 ? '1 restaurante' : i.cobrosACancelar.length + ' restaurantes' }}:
+            </strong>
+            {{ i.cobrosACancelar.join(', ') }}. En Mi plan (y por correo) se les pedirá activarlo de nuevo: ese día Culqi
+            les cobra {{ soles(i.precioNuevo) }} y se suma un mes. Si no lo activan, siguen pagando a mano.
+          </p>
+        }
+      </div>
+    }
+    @if (i.excesos.length > 0) {
+      <div class="efecto">
+        <h3>Estos restaurantes ya tienen más de lo que permiten los límites nuevos</h3>
+        <p>Se quedan con lo que ya tienen, pero no podrán agregar más hasta quedar por debajo.</p>
+        <ul class="excesos">
+          @for (e of i.excesos; track e.restauranteId) {
+            <li>
+              <strong>{{ e.restaurante }}:</strong> {{ e.detalles.join(' · ') }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (i.dejaDeVenderse && i.restaurantes > 0) {
+      <div class="efecto">
+        <h3>Ya no se va a vender</h3>
+        <p>
+          No se podrá elegir para restaurantes nuevos ni al cambiar de plan.
+          {{ i.restaurantes === 1 ? 'El restaurante que lo usa se queda' : 'Los ' + i.restaurantes + ' restaurantes que lo usan se quedan' }}
+          con él.
+        </p>
+      </div>
+    }
+
+    @if (errorForm()) {
+      <p class="error" role="alert">{{ errorForm() }}</p>
+    }
+    <div class="botones">
+      <button type="button" class="secundario" (click)="volver()">Volver</button>
+      <button type="button" class="primario" [disabled]="guardando()" (click)="guardar()">
+        {{ guardando() ? 'Guardando…' : 'Guardar igual' }}
+      </button>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <h2 id="titulo-plan">{{ editando() ? 'Cambiar el plan ' + editando()!.nombre : 'Nuevo plan' }}</h2>
+
+      <div class="campo">
+        <label for="pl-nombre">Nombre del plan</label>
+        <input id="pl-nombre" type="text" formControlName="nombre" maxlength="40" autocomplete="off" />
+        @if (campoMal('nombre')) {
+          <small class="aviso">Escribe el nombre (hasta 40 letras)</small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="pl-precio">Precio mensual (S/)</label>
+        <input id="pl-precio" type="number" inputmode="decimal" min="5" max="10000" step="0.01" formControlName="precioMensual" />
+        @if (campoMal('precioMensual')) {
+          <small class="aviso">Entre S/ 5.00 y S/ 10,000.00</small>
+        } @else if (cambiaPrecio() && (editando()?.cobrosAutomaticos ?? 0) > 0) {
+          <small class="aviso-precio">
+            Al cambiar el precio se cancelará el cobro automático de los restaurantes que lo tienen y se les pedirá
+            activarlo de nuevo. Antes de guardar verás a quiénes.
+          </small>
+        } @else {
+          <small class="ayuda">Los restaurantes con este plan lo pagan desde su próximo pago.</small>
+        }
+      </div>
+
+      <h3>Límites</h3>
+      <div class="limites">
+        <div class="campo">
+          <label for="pl-usuarios">Usuarios</label>
+          <input id="pl-usuarios" type="number" inputmode="numeric" min="1" max="10000" step="1" formControlName="maxUsuarios" />
+          @if (campoMal('maxUsuarios')) {
+            <small class="aviso">Entre 1 y 10,000</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="pl-productos">Productos</label>
+          <input id="pl-productos" type="number" inputmode="numeric" min="1" max="10000" step="1" formControlName="maxProductos" />
+          @if (campoMal('maxProductos')) {
+            <small class="aviso">Entre 1 y 10,000</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="pl-mesas">Mesas</label>
+          <input id="pl-mesas" type="number" inputmode="numeric" min="1" max="10000" step="1" formControlName="maxMesas" />
+          @if (campoMal('maxMesas')) {
+            <small class="aviso">Entre 1 y 10,000</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="pl-insumos">Insumos</label>
+          <input id="pl-insumos" type="number" inputmode="numeric" min="1" max="10000" step="1" formControlName="maxInsumos" />
+          @if (campoMal('maxInsumos')) {
+            <small class="aviso">Entre 1 y 10,000</small>
+          }
+        </div>
+      </div>
+
+      <label class="se-vende">
+        <input type="checkbox" formControlName="activo" />
+        A la venta (se puede elegir para restaurantes nuevos y al cambiar de plan)
+      </label>
+
+      @if (errorForm()) {
+        <p class="error" role="alert">{{ errorForm() }}</p>
+      }
+
+      <div class="botones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Crear plan' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

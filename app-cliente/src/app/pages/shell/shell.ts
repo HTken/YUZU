@@ -12,7 +12,7 @@ import { AvisosLlamadas } from './avisos-llamadas';
   selector: 'app-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas],
   templateUrl: './shell.html',
-  styleUrls: ['./shell.css', './shell-en-vivo.css'],
+  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css'],
 })
 export class Shell implements OnInit {
   protected readonly auth = inject(AuthService);

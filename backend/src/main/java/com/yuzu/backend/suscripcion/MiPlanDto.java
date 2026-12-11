@@ -16,5 +16,10 @@ public record MiPlanDto(
         int insumosActivos,
         String venceEn,
         int diasRestantes,
-        String estado) {
+        String estado,
+        /**
+         * Si su cobro automático se desactivó porque cambió el precio del plan (CAMBIO_PRECIO) o pasó a otro plan
+         * (CAMBIO_PLAN) y todavía no lo activó de nuevo. Si no, viene vacío.
+         */
+        String cobroAutomaticoCanceladoPor) {
 }

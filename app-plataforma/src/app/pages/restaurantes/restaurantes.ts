@@ -13,7 +13,7 @@ type Modo = 'nuevo' | 'renovar' | 'plan' | 'suspender' | 'reactivar';
   selector: 'app-restaurantes',
   imports: [ReactiveFormsModule, Administradores],
   templateUrl: './restaurantes.html',
-  styleUrl: './restaurantes.css',
+  styleUrls: ['./restaurantes.css', './restaurantes-celular.css'],
 })
 export class Restaurantes implements OnInit {
   private readonly api = inject(PlataformaApi);

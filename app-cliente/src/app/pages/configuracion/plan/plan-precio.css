@@ -1,0 +1,19 @@
+/* Mejora 10: aviso de que el cobro automático se desactivó por un cambio de precio o de plan (se suma a los estilos
+   que están dentro de plan.ts, que no se tocan). */
+
+.aviso-cambio-precio {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 4px solid #e0a100;
+  border-radius: 0 10px 10px 0;
+  background: #fff6d6;
+  color: var(--texto);
+}
+
+.aviso-cambio-precio p {
+  margin: 0 0 6px;
+}
+
+.aviso-cambio-precio p:last-child {
+  margin-bottom: 0;
+}

@@ -1,6 +1,8 @@
 package com.yuzu.backend.pago;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.negocio.NegocioDto;
 import com.yuzu.backend.negocio.NegocioService;
 import com.yuzu.backend.plan.Plan;
@@ -73,8 +76,8 @@ public class CulqiSuscripcionService {
     public SuscripcionCulqiDto estado() {
         Long restauranteId = SesionActual.restauranteId();
         return culqiSuscripciones.findById(restauranteId)
-                .map(f -> new SuscripcionCulqiDto(f.isActiva(), f.getMarcaTarjeta(), f.getUltimosCuatro()))
-                .orElseGet(() -> new SuscripcionCulqiDto(false, null, null));
+                .map(CulqiSuscripcionService::dto)
+                .orElseGet(() -> new SuscripcionCulqiDto(false, null, null, null, null, null));
     }
 
     /**
@@ -152,9 +155,12 @@ public class CulqiSuscripcionService {
         fila.setCulqiPlanId(culqiPlanId);
         fila.setCulqiSuscripcionId(suscripcionId);
         fila.setActiva(true);
+        fila.setMonto(plan.getPrecioMensual());
+        fila.setCanceladaMotivo(null);
+        fila.setCanceladaEn(null);
         culqiSuscripciones.save(fila);
 
-        return new SuscripcionCulqiDto(true, marca, ultimosCuatro);
+        return dto(fila);
     }
 
     /** Cancela el cobro automático. Culqi no vuelve a cobrar a partir de este momento. */
@@ -174,8 +180,59 @@ public class CulqiSuscripcionService {
                     "No se pudo cancelar el cobro automático en Culqi. Inténtalo de nuevo.");
         }
         fila.setActiva(false);
+        fila.setCanceladaMotivo(CulqiSuscripcion.MOTIVO_RESTAURANTE);
+        fila.setCanceladaEn(Tiempo.ahora());
         culqiSuscripciones.save(fila);
-        return new SuscripcionCulqiDto(false, fila.getMarcaTarjeta(), fila.getUltimosCuatro());
+        return dto(fila);
+    }
+
+    /**
+     * Cancela el cobro automático de un restaurante porque cambió el precio de su plan o pasó a otro plan: Culqi
+     * seguiría cobrando el monto anterior. En "Mi plan" se le pide activarlo de nuevo (con el precio nuevo).
+     * Devuelve false si Culqi no lo canceló (queda activo y se puede reintentar desde la consola).
+     */
+    public boolean cancelarPorCambio(Long restauranteId, String motivo) {
+        CulqiSuscripcion fila = culqiSuscripciones.findById(restauranteId).filter(CulqiSuscripcion::isActiva).orElse(null);
+        if (fila == null) {
+            return true;
+        }
+        if (!culqi.estaConfigurado()) {
+            log.warn("Culqi no está configurado: no se pudo cancelar la suscripción {} (restaurante={})",
+                    fila.getCulqiSuscripcionId(), restauranteId);
+            return false;
+        }
+        RespuestaCulqi resp;
+        try {
+            resp = culqi.cancelarSuscripcion(fila.getCulqiSuscripcionId());
+        } catch (RuntimeException e) {
+            log.warn("No se pudo llamar a Culqi para cancelar la suscripción {}: {}", fila.getCulqiSuscripcionId(),
+                    e.toString());
+            return false;
+        }
+        if (!resp.esExitosa()) {
+            log.warn("Culqi no canceló la suscripción {} (http={}): {}",
+                    fila.getCulqiSuscripcionId(), resp.estado(), resp.cuerpo());
+            return false;
+        }
+        fila.setActiva(false);
+        fila.setCanceladaMotivo(motivo);
+        fila.setCanceladaEn(Tiempo.ahora());
+        culqiSuscripciones.save(fila);
+        log.info("Cobro automático cancelado por {}: restaurante={} suscripcion={}", motivo, restauranteId,
+                fila.getCulqiSuscripcionId());
+        return true;
+    }
+
+    /** Los cobros automáticos activos de estos restaurantes. */
+    @Transactional(readOnly = true)
+    public List<CulqiSuscripcion> activasDe(Collection<Long> restauranteIds) {
+        return restauranteIds.isEmpty() ? List.of() : culqiSuscripciones.findByRestauranteIdInAndActivaTrue(restauranteIds);
+    }
+
+    private static SuscripcionCulqiDto dto(CulqiSuscripcion f) {
+        return new SuscripcionCulqiDto(f.isActiva(), f.getMarcaTarjeta(), f.getUltimosCuatro(),
+                f.isActiva() ? null : f.getCanceladaMotivo(), f.getMonto(),
+                f.isActiva() || f.getCanceladaEn() == null ? null : Tiempo.iso(f.getCanceladaEn()));
     }
 
     /**
@@ -278,13 +335,21 @@ public class CulqiSuscripcionService {
         }
 
         Long restauranteId = Long.valueOf(restauranteIdTexto);
-        suscripcion.registrarPago(restauranteId, 1, "TARJETA", chargeId, "webhook:culqi");
+        // Lo que Culqi cobró de verdad es el monto con que se activó (puede no ser el precio de hoy del plan).
+        BigDecimal montoCobrado = culqiSuscripciones.findByCulqiSuscripcionId(suscripcionId)
+                .map(CulqiSuscripcion::getMonto).orElse(null);
+        suscripcion.registrarPago(restauranteId, 1, "TARJETA", chargeId, "webhook:culqi", montoCobrado);
         log.info("Cobro automático registrado: restaurante={} suscripcion={} cargo={}",
                 restauranteId, suscripcionId, chargeId);
     }
 
     private void marcarInactiva(String suscripcionId) {
         culqiSuscripciones.findByCulqiSuscripcionId(suscripcionId).ifPresent(f -> {
+            // Si la cancelamos nosotros (cambio de precio, de plan o el restaurante), se respeta ese motivo.
+            if (f.isActiva() || f.getCanceladaMotivo() == null) {
+                f.setCanceladaMotivo(CulqiSuscripcion.MOTIVO_CULQI);
+                f.setCanceladaEn(Tiempo.ahora());
+            }
             f.setActiva(false);
             culqiSuscripciones.save(f);
             log.info("Suscripción de Culqi {} quedó cancelada (restaurante={})", suscripcionId, f.getRestauranteId());
@@ -297,7 +362,7 @@ public class CulqiSuscripcionService {
             return plan.getCulqiPlanId();
         }
 
-        String shortName = "yuzu-" + plan.getCodigo().toLowerCase();
+        String shortName = ReglasCulqiSuscripcion.nombreCortoPlan(plan.getCodigo(), plan.getPrecioMensual());
         long centimos = plan.getPrecioMensual().movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
 
         Map<String, Object> cuerpo = new LinkedHashMap<>();

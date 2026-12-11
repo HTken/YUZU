@@ -10,6 +10,8 @@ public interface RestauranteRepository extends JpaRepository<Restaurante, Long> 
 
     Optional<Restaurante> findBySubdominio(String subdominio);
 
+    List<Restaurante> findByPlanIdOrderByNombreAsc(Long planId);
+
     List<Restaurante> findByEstadoAndVenceEnBefore(String estado, LocalDate fecha);
 
     /** Para el aviso de "tu plan vence pronto": los que vencen justo ese día. */

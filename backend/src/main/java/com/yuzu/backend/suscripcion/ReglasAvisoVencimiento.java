@@ -45,6 +45,28 @@ final class ReglasAvisoVencimiento {
                         + "Equipo Yuzu");
     }
 
+    /**
+     * El cobro automático se desactivó porque cambió el precio del plan (o el restaurante pasó a otro plan): Culqi
+     * seguía cobrando el monto anterior, así que hay que activarlo de nuevo con el precio nuevo.
+     */
+    static Correo cobroAutomaticoDesactivado(String nombreRestaurante, String nombrePlan, String precioAnterior,
+                                             String precioNuevo, boolean porCambioDePlan) {
+        String queCambio = porCambioDePlan
+                ? "El plan de " + nombreRestaurante + " cambió a " + nombrePlan + ", que cuesta " + precioNuevo
+                        + " al mes (antes pagabas " + precioAnterior + ")."
+                : "El precio del plan " + nombrePlan + " de " + nombreRestaurante + " cambió de " + precioAnterior
+                        + " a " + precioNuevo + " al mes.";
+        return new Correo(
+                "Activa de nuevo el cobro automático de Yuzu",
+                "Hola,\n\n"
+                        + queCambio + "\n\n"
+                        + "Por eso tu cobro automático con tarjeta se desactivó: ya no se te cobrará el monto anterior. "
+                        + "Para seguir pagando solo cada mes, entra a Configuración > Mi Plan y toca «Activar el cobro "
+                        + "automático». Ese día se cobra " + precioNuevo + " y se suma un mes a tu plan (no pierdes los "
+                        + "días que ya pagaste). Si prefieres, también puedes seguir pagando a mano desde ahí.\n\n"
+                        + "Equipo Yuzu");
+    }
+
     private static String texto(int dias) {
         return dias == 1 ? "1 día" : dias + " días";
     }

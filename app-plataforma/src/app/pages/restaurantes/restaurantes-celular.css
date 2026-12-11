@@ -1,0 +1,6 @@
+/* En celular la página quedaba más ancha que la pantalla: el texto escondido "Acciones" de la tabla (.oculto, con
+   position: absolute) se salía de la caja con scroll de la tabla. Así queda dentro de esa caja (se suma a
+   restaurantes.css, que no se toca). */
+.tabla-contenedor {
+  position: relative;
+}

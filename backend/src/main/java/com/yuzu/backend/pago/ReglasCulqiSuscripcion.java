@@ -1,5 +1,9 @@
 package com.yuzu.backend.pago;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Locale;
+
 /**
  * Las decisiones de la suscripción recurrente que no dependen de Culqi ni de la base de datos,
  * para poder probarlas solas.
@@ -43,6 +47,16 @@ final class ReglasCulqiSuscripcion {
         return espacio < 0
                 ? new String[] {limpio, limpio}
                 : new String[] {limpio.substring(0, espacio), limpio.substring(espacio + 1)};
+    }
+
+    /**
+     * El nombre corto del plan recurrente en Culqi. Lleva el precio en céntimos ("yuzu-estandar-14900"): en Culqi
+     * cada plan tiene un monto fijo, así que al cambiar el precio de un plan de YUZU hace falta otro plan en Culqi
+     * (con otro nombre). Si el precio vuelve a uno anterior, se reutiliza el plan de Culqi que ya existía.
+     */
+    static String nombreCortoPlan(String codigo, BigDecimal precio) {
+        long centimos = precio.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
+        return "yuzu-" + codigo.toLowerCase(Locale.ROOT).replace('_', '-') + "-" + centimos;
     }
 
     /** Culqi solo acepta de 5 a 15 caracteres en el teléfono: se limpia lo que haya escrito el administrador. */

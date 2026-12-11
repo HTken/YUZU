@@ -45,4 +45,16 @@ class ReglasAvisoVencimientoTest {
         assertThat(correo.asunto()).isEqualTo("Tu cuenta de Yuzu fue suspendida");
         assertThat(correo.cuerpo()).contains("Restaurante Demo").contains("suspendida");
     }
+
+    @Test
+    void avisaQueCambioElPrecioYQueHayQueActivarDeNuevoElCobroAutomatico() {
+        ReglasAvisoVencimiento.Correo porPrecio = ReglasAvisoVencimiento.cobroAutomaticoDesactivado(
+                "La Cevichería", "Estándar", "S/ 129.00", "S/ 149.00", false);
+        assertThat(porPrecio.asunto()).isEqualTo("Activa de nuevo el cobro automático de Yuzu");
+        assertThat(porPrecio.cuerpo()).contains("El precio del plan Estándar de La Cevichería cambió de S/ 129.00 a "
+                + "S/ 149.00").contains("Configuración > Mi Plan").contains("se cobra S/ 149.00");
+        ReglasAvisoVencimiento.Correo porPlan = ReglasAvisoVencimiento.cobroAutomaticoDesactivado(
+                "La Cevichería", "Premium", "S/ 129.00", "S/ 249.00", true);
+        assertThat(porPlan.cuerpo()).contains("cambió a Premium, que cuesta S/ 249.00 al mes (antes pagabas S/ 129.00)");
+    }
 }
