@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Las reglas de los datos del negocio, sin base de datos, para poder probarlas solas. */
-final class ReglasNegocio {
+public final class ReglasNegocio {
 
     static final int RAZON_MAXIMO = 150;
     static final int DIRECCION_MAXIMO = 200;
@@ -48,7 +48,7 @@ final class ReglasNegocio {
      * RUC peruano: 11 dígitos, empieza con 10, 15, 16, 17 o 20, y el último dígito es el verificador
      * (módulo 11 con los pesos de SUNAT). Vacío es válido: el RUC es opcional.
      */
-    static String ruc(String valor) {
+    public static String ruc(String valor) {
         if (valor == null || valor.isBlank()) {
             return null;
         }

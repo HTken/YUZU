@@ -38,6 +38,8 @@ import com.yuzu.backend.catalogo.Categoria;
 import com.yuzu.backend.catalogo.CategoriaRepository;
 import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
+import com.yuzu.backend.inventario.Insumo;
+import com.yuzu.backend.inventario.InsumoRepository;
 import com.yuzu.backend.mesa.CodigosQr;
 import com.yuzu.backend.mesa.Mesa;
 import com.yuzu.backend.mesa.MesaRepository;
@@ -97,6 +99,9 @@ class AislamientoEntreRestaurantesTest {
 
     @Autowired
     private SalonRepository salones;
+
+    @Autowired
+    private InsumoRepository insumos;
 
     @Autowired
     private MesaRepository mesas;
@@ -305,6 +310,105 @@ class AislamientoEntreRestaurantesTest {
         mockMvc.perform(post("/api/llamadas/" + llamada + "/atender").header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    /**
+     * Compras (Mejora 8): el restaurante A registra una compra a crédito de su proveedor, su stock sube y la paga en
+     * parte; el restaurante B no la ve, no la paga y no puede usar al proveedor de A.
+     */
+    @Test
+    void elRestauranteBNoVeNiPagaLasComprasDelRestauranteA() throws Exception {
+        String tokenA = token(restauranteA, usuarioAdminA, "admin.a", "ADMIN");
+        String tokenB = token(restauranteB, usuarioAdminB, "admin.b", "ADMIN");
+        Insumo pollo = new Insumo();
+        pollo.setRestauranteId(restauranteA);
+        pollo.setNombre("Pollo " + sufijo);
+        pollo.setUnidad("KG");
+        pollo.setActivo(true);
+        insumos.save(pollo);
+
+        String proveedor = mockMvc.perform(post("/api/proveedores").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("nombre", "Avícola " + sufijo))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        long proveedorDeA = objectMapper.readTree(proveedor).get("id").asLong();
+        String hoy = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).toString();
+        String compraJson = objectMapper.writeValueAsString(Map.of(
+                "proveedorId", proveedorDeA, "fecha", hoy, "tipoComprobante", "FACTURA", "numeroComprobante", "F001-77",
+                "condicion", "CREDITO", "venceEn", hoy,
+                "lineas", java.util.List.of(Map.of("insumoId", pollo.getId(), "cantidad", 10, "costoTotal", 85.50))));
+
+        // B no puede comprarle al proveedor de A.
+        mockMvc.perform(post("/api/compras").header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON).content(compraJson))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensaje").value("Proveedor no encontrado"));
+
+        String compra = mockMvc.perform(post("/api/compras").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content(compraJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compra.total").value(85.50))
+                .andExpect(jsonPath("$.compra.estadoPago").value("POR_PAGAR"))
+                .andReturn().getResponse().getContentAsString();
+        long compraDeA = objectMapper.readTree(compra).get("compra").get("id").asLong();
+        if (insumos.findById(pollo.getId()).orElseThrow().getStockActual().compareTo(new BigDecimal("10")) != 0) {
+            throw new AssertionError("El stock del pollo no subió a 10 kg con la compra");
+        }
+        // La misma factura no se registra dos veces.
+        mockMvc.perform(post("/api/compras").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content(compraJson))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/compras/" + compraDeA).header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/compras/" + compraDeA + "/pagos").header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"monto\":10,\"metodo\":\"YAPE\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/compras").param("estado", "POR_PAGAR").header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compras", hasSize(0)))
+                .andExpect(jsonPath("$.porPagar").value(0));
+
+        // A abona una parte y ya no la puede anular sin anular antes el pago.
+        mockMvc.perform(post("/api/compras/" + compraDeA + "/pagos").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"monto\":50,\"metodo\":\"TRANSFERENCIA\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compra.saldo").value(35.50));
+        mockMvc.perform(post("/api/compras/" + compraDeA + "/anular").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Se registró mal\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").value("Esta compra tiene pagos por S/ 50.00. Anula primero sus pagos."));
+
+        // Una compra que se anula devuelve el stock y no cuenta en el informe de insumos (ni en el de B).
+        String otraCompra = mockMvc.perform(post("/api/compras").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "proveedorId", proveedorDeA, "fecha", hoy, "tipoComprobante", "BOLETA",
+                                "numeroComprobante", "B001-9", "condicion", "CREDITO", "venceEn", hoy,
+                                "lineas", java.util.List.of(
+                                        Map.of("insumoId", pollo.getId(), "cantidad", 4, "costoTotal", 36))))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        long compraAnulada = objectMapper.readTree(otraCompra).get("compra").get("id").asLong();
+        mockMvc.perform(post("/api/compras/" + compraAnulada + "/anular").header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Se registró dos veces\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compra.estado").value("ANULADA"));
+        if (insumos.findById(pollo.getId()).orElseThrow().getStockActual().compareTo(new BigDecimal("10")) != 0) {
+            throw new AssertionError("Al anular la compra el stock del pollo no volvió a 10 kg");
+        }
+        mockMvc.perform(get("/api/informes/insumos").param("desde", hoy).param("hasta", hoy)
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compras").value(85.50))
+                .andExpect(jsonPath("$.insumos[0].entradas").value(10));
+        mockMvc.perform(get("/api/informes/insumos").param("desde", hoy).param("hasta", hoy)
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.compras").value(0));
     }
 
     private String crearMesaConQr(Long restauranteId) {

@@ -85,6 +85,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/clientes/clientes').then((m) => m.Clientes),
       },
       {
+        path: 'compras',
+        canActivate: [soloRoles('ADMIN')],
+        loadComponent: () => import('./pages/compras/compras').then((m) => m.Compras),
+      },
+      {
         path: 'informes',
         canActivate: [soloRoles('ADMIN')],
         loadComponent: () => import('./pages/informes/informes').then((m) => m.Informes),

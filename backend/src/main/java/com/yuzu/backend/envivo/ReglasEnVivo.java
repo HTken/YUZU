@@ -62,6 +62,10 @@ public final class ReglasEnVivo {
             // La lista de reservas y el mapa de mesas (que muestra las mesas reservadas). "Llegó" abre una cuenta.
             return List.of(RESERVAS, PEDIDOS);
         }
+        if (empiezaCon(ruta, "/api/compras")) {
+            // Un pago a un proveedor puede salir de la caja (o volver a ella si se anula).
+            return List.of(CAJA);
+        }
         if (empiezaCon(ruta, "/api/llamadas")) {
             // Alguien tocó "Voy": el aviso desaparece de las demás pantallas y del mapa.
             return List.of(LLAMADAS);

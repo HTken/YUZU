@@ -17,26 +17,104 @@ avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de gua
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
 mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
-reservas de mesas, carta digital con QR,
+reservas de mesas, carta digital con QR, proveedores y compras,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V24` (la última es `V24__carta_digital.sql`; la próxima será `V25__...`).
+Migraciones Flyway: `V2` a `V25` (la última es `V25__proveedores_compras.sql`; la próxima será `V26__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 7 — carta digital con QR** y, antes el mismo día, **Mejora 6 — reservas de
-mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
+Última sesión (11 dic 2026): **Mejora 8 — proveedores y compras** y, antes el mismo día, **Mejora 7 — carta
+digital con QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
 delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
-2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las siete justo abajo). Antes de esto
+2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las ocho justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 8: proveedores y compras**
+
+Decisiones del dueño: **solo compra directa** (sin órdenes de compra: se anota lo que llegó, con su comprobante, y el
+stock sube); se paga **al contado o a crédito con abonos**; un pago en efectivo **puede salir de la caja abierta si se
+elige**; y todo esto lo maneja **solo el administrador**.
+
+- **Menú nuevo "Compras"** (solo administrador), con dos pestañas:
+  - **Compras y deudas**: 4 tarjetas — **Por pagar** (todo lo que se debe a proveedores), **Vencido** (ya pasó su
+    fecha de pago), **Vence en 7 días** y **Comprado** en el periodo — y la lista de compras con filtros (desde,
+    hasta, proveedor y "Mostrar": todas las del periodo, por pagar, vencidas, pagadas o anuladas; "por pagar" y
+    "vencidas" muestran todas, sin importar el periodo). Cada compra dice proveedor, comprobante, total, lo que falta
+    pagar y su estado ("Pagada", "Vence en 7 días", "Vence hoy", "Vencida hace 5 días", "Anulada").
+  - **Proveedores**: nombre, RUC, contacto, teléfono, correo, dirección, días de crédito y notas; cuánto se le debe
+    (y si hay algo vencido), cuántas compras y la última. Botones "Ver compras", "Registrar compra" y "Cambiar" (ahí
+    también se desactiva). El nombre no se repite en el restaurante y el RUC se revisa con su dígito verificador.
+- **Registrar compra**: proveedor (o "+ Nuevo proveedor" ahí mismo), día de la compra (hasta un año atrás, no en el
+  futuro), comprobante (Factura, Boleta, Guía de remisión o Sin comprobante) y su número, y **lo que llegó**: insumo,
+  cantidad y cuánto costó en total cada uno (hasta 50 líneas, sin repetir insumo). Debajo de cada línea se ve el
+  precio por unidad y **"la última vez: S/ 8.55 por kg"** (para notar si subió). Un insumo por unidades no acepta
+  decimales (2.5 huevos). Luego: **"Se pagó al recibir"** (con qué se pagó y, si fue en efectivo, la casilla **"Sale
+  de la caja"**) o **"Se paga después"** (propone la fecha de pago según los días de crédito del proveedor, 15 si no
+  tiene). La misma factura del mismo proveedor no se registra dos veces (avisa "La Factura F001-500 de X ya está
+  registrada…").
+- **Al guardar, el stock sube solo**: cada insumo recibe una **entrada** en Inventario con su costo y la nota
+  "Compra a X · Factura F001-123" (se ve en sus movimientos).
+- **Pagos y abonos** (al abrir una compra): el detalle de lo que llegó, total, pagado y lo que falta, y los pagos
+  hechos. "Registrar pago": monto (puede ser una parte), con qué se pagó, "Sale de la caja" (solo efectivo) y una nota.
+  No se puede pagar más de lo que falta. Un pago mal hecho se puede **anular** (si salió de la caja, el dinero vuelve
+  a la caja abierta; si no hay caja abierta, pide abrirla).
+- **Caja**: un pago que sale de la caja queda como **egreso** "Pago a X (Factura F001-123)" y baja el efectivo
+  esperado; si no hay tanto efectivo en el cajón, avisa ("No hay tanto efectivo en la caja: ahora hay S/ X. Si se
+  pagó con otro dinero, desmarca «Sale de la caja».") y no deja guardar. Si no hay caja abierta, pide abrirla o
+  desmarcar la casilla. Al anular ese pago entra un **ingreso** "Se anuló el pago a X (…)".
+- **Anular una compra** (con motivo): solo si no tiene pagos ("Esta compra tiene pagos por S/ 50.00. Anula primero
+  sus pagos."). Lo que había entrado al stock vuelve a salir; si ya se usó parte, no deja anularla y pide corregir
+  primero el stock con un ajuste en Inventario. Queda en la lista como "Anulada" y **no cuenta en Informes** (ni la
+  entrada ni su reversa).
+- **Informes > Insumos**: "Compras" y "Entradas" ya salían de las entradas de inventario con costo, así que las
+  compras registradas aquí suman ahí solas.
+- Backend: `V25__proveedores_compras.sql` (tablas `proveedores`, `compras` (con el comprobante único por proveedor),
+  `compra_lineas` y `pagos_proveedor`; `inventario_movimientos.compra_id`). Paquete nuevo `compra`. Endpoints (regla
+  nueva en `SecurityConfig`: solo ADMIN): `GET`/`POST /api/proveedores`, `PUT /api/proveedores/{id}`,
+  `GET /api/compras?desde=&hasta=&proveedorId=&estado=` (por defecto, el mes), `GET /api/compras/ultimos-precios`,
+  `GET /api/compras/{id}`, `POST /api/compras`, `POST /api/compras/{id}/pagos`,
+  `POST /api/compras/{id}/pagos/{pagoId}/anular` y `POST /api/compras/{id}/anular` (`{"motivo"}`). La caja recibe
+  los movimientos con `CajaService.movimientoDeOtroModulo` (bloquea el turno abierto) y el inventario con
+  `InventarioService.entradaDeCompra` / `salidaPorCompraAnulada` (los insumos siempre en el mismo orden). Los pagos
+  avisan en vivo a la Caja (`/api/compras` → tema `CAJA`). Lógica pura: `compra/ReglasCompras.java` (datos del
+  proveedor, comprobante, fechas, líneas, pagos, estado de la deuda y textos para la caja).
+
+**Verificado de verdad:** `mvn clean test` (**257 pruebas en verde**, 11 nuevas: `ReglasComprasTest` (9), una en
+`ReglasEnVivoTest` y una en `AislamientoEntreRestaurantesTest` que confirma que **un restaurante no ve, no le compra
+al proveedor de otro ni paga sus compras**, que la factura repetida se rechaza, que el stock sube y vuelve al anular y
+que una compra anulada no cuenta en el informe; la migración V25 corrió en un MySQL 8 real con Testcontainers),
+`ng build` de los 2 frontends sin errores. **Probado en un navegador** (Playwright) con backend y base temporales (ya
+borrados), con la caja abierta con S/ 100: una compra al contado de S/ 173 "saliendo de la caja" avisó que no había
+tanto efectivo; con transferencia se guardó y el stock subió (pollo 10 kg, arroz 25 kg); la siguiente compra mostró
+"la última vez: S/ 8.55 por kg"; la factura repetida, un RUC malo y 2.5 huevos se rechazaron con su aviso; una compra a
+crédito propuso la fecha según los días de crédito y se vio "Vence en 7 días" y las tarjetas en S/ 90; un abono de
+S/ 25 desde la caja dejó el efectivo esperado en S/ 75 y al anular el pago volvió a S/ 100 (la Caja mostró el egreso y
+la devolución); el resto por transferencia la dejó "Pagada" y ya no se pudo anular; una compra de hace 20 días que
+vencía hace 5 se vio "Vencida hace 5 días" y al anularla el pollo volvió a 10 kg y el informe de insumos dejó de
+contar sus S/ 36; en celular (390 px) la lista, el formulario y el detalle se ven sin scroll de lado; el mozo no ve el
+menú y recibe 403. **No probado:** en tu PC.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V25__proveedores_compras.sql`; paquete nuevo `compra/`
+(`Proveedor`, `Compra`, `CompraLinea`, `PagoProveedor` y sus repositorios, `ReglasCompras`, `ProveedoresService`,
+`ComprasService`, `ComprasController`, `ProveedorRequest`, `ProveedorDto`, `CompraRequest`, `PagoProveedorRequest`,
+`AnularCompraRequest`, `CompraResumenDto`, `CompraDto`, `ComprasDto`, `UltimoPrecioDto`) y la prueba
+`ReglasComprasTest`; modificados `caja/CajaService.java`, `inventario/InventarioService.java`,
+`inventario/MovimientoInsumo.java`, `informes/InformesRepositorio.java`, `negocio/ReglasNegocio.java` (la revisión del
+RUC ahora es pública), `config/SecurityConfig.java`, `envivo/ReglasEnVivo.java` y las pruebas `ReglasEnVivoTest` y
+`AislamientoEntreRestaurantesTest`. `app-cliente/`: nuevos `core/compras.api.ts`, `core/compras.ts`,
+`pages/compras/compras.ts/.html/.css`, `pages/compras/compra-form.ts/.html/.css`,
+`pages/compras/compra-detalle.ts/.html/.css`, `pages/compras/proveedor-form.ts/.html` y `compras-formularios.css`;
+modificados `pages/shell/shell.html` (menú Compras) y `app.routes.ts`. Ningún `.css` existente se tocó.
+`app-plataforma/`: sin cambios (no usa compras; se confirmó que sigue compilando).
 
 **Mejora 7: carta digital con QR para los comensales**
 
@@ -902,7 +980,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 8 (proveedores y compras), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 9 (QR para activar el 2FA), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -920,7 +998,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V25__...`). Nunca se edita una migración ya aplicada.
+  (`V26__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -959,7 +1037,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 5. ~~Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).~~ **Hecho (10 dic 2026).**
 6. ~~Reservas de mesas.~~ **Hecho (11 dic 2026).**
 7. ~~Carta digital con QR para los comensales.~~ **Hecho (11 dic 2026).**
-8. Proveedores y compras (órdenes de compra, deudas, el stock sube al recibir).
+8. ~~Proveedores y compras (deudas, el stock sube al recibir).~~ **Hecho (11 dic 2026).**
 9. QR para activar el 2FA.
 10. Editar planes desde la consola de plataforma.
 11. Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).

@@ -133,7 +133,10 @@ public class InformesRepositorio {
                 .getResultList();
     }
 
-    /** Los movimientos de inventario del periodo, sumados por insumo y por tipo. */
+    /**
+     * Los movimientos de inventario del periodo, sumados por insumo y por tipo. Los de una compra a proveedor que se
+     * anuló no cuentan (ni la entrada ni su reversa): esa compra no existió para el informe.
+     */
     public List<MovimientoFila> movimientos(Long restauranteId, LocalDateTime desde, LocalDateTime hasta) {
         return em.createQuery("""
                 select new com.yuzu.backend.informes.MovimientoFila(
@@ -141,6 +144,8 @@ public class InformesRepositorio {
                 from MovimientoInsumo m
                 where m.restauranteId = :restauranteId
                   and m.creadoEn >= :desde and m.creadoEn < :hasta
+                  and (m.compraId is null or m.compraId not in (
+                      select c.id from Compra c where c.restauranteId = :restauranteId and c.estado = 'ANULADA'))
                 group by m.insumoId, m.tipo
                 """, MovimientoFila.class)
                 .setParameter("restauranteId", restauranteId)

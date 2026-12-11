@@ -128,6 +128,36 @@ public class CajaService {
         return resumen(turno);
     }
 
+    /**
+     * Un ingreso o egreso de la caja abierta que registra otro módulo (por ejemplo, el pago en efectivo a un proveedor,
+     * Mejora 8). Igual que a mano: un egreso no puede sacar más efectivo del que hay. Devuelve el id del movimiento.
+     *
+     * @param sinCaja el aviso si no hay una caja abierta (dice qué hacer en esa pantalla)
+     */
+    @Transactional
+    public Long movimientoDeOtroModulo(Long restauranteId, String tipo, String concepto, BigDecimal monto,
+                                       String sinCaja) {
+        Turno turno = turnos.bloquearAbierto(restauranteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, sinCaja));
+        if (Movimiento.EGRESO.equals(tipo)) {
+            BigDecimal disponible = resumen(turno).efectivoEsperado();
+            if (monto.compareTo(disponible) > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay tanto efectivo en la caja: ahora hay S/ "
+                        + disponible.setScale(2).toPlainString() + ". Si se pagó con otro dinero, desmarca «Sale de "
+                        + "la caja».");
+            }
+        }
+        Movimiento movimiento = new Movimiento();
+        movimiento.setRestauranteId(restauranteId);
+        movimiento.setTurnoId(turno.getId());
+        movimiento.setTipo(tipo);
+        movimiento.setConcepto(concepto);
+        movimiento.setMonto(monto);
+        movimiento.setRegistradoPor(Operador.nombre(usuarios, restauranteId));
+        movimiento.setCreadoEn(Tiempo.ahora());
+        return movimientos.save(movimiento).getId();
+    }
+
     /** Cierra la caja: guarda cuánto se esperaba, cuánto se contó y la diferencia. */
     @Transactional
     public TurnoDto cerrar(CerrarCajaRequest request) {

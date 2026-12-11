@@ -1,0 +1,148 @@
+/* Ventana "Registrar compra" (Mejora 8). */
+
+.ventana-compra {
+  width: min(760px, 96vw);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.enlace-chico {
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--hoja);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lineas-compra {
+  margin: 0 0 16px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.lineas-compra legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.linea-compra {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 36px;
+  align-items: start;
+  gap: 0 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--borde);
+}
+
+.linea-compra .campo {
+  margin-bottom: 4px;
+}
+
+.quitar-linea {
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  margin-top: 18px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--error);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.precio-linea {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.agregar-linea {
+  margin-top: 10px;
+}
+
+.total-compra {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.total-compra strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.condicion {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.opcion {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opcion small {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.opcion.elegida {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+}
+
+.marca-caja {
+  align-self: end;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 560px) {
+  .linea-compra {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .campo-insumo {
+    grid-column: 1 / -1;
+  }
+
+  .quitar-linea {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    margin-top: 0;
+  }
+
+  .campo-insumo select {
+    width: calc(100% - 44px);
+  }
+}

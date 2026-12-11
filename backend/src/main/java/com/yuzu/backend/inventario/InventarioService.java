@@ -169,6 +169,51 @@ public class InventarioService {
         return InsumoDto.desde(insumo, true);
     }
 
+    /**
+     * Lo que llegó en una compra a un proveedor: sube el stock (una ENTRADA con su costo y la compra de donde salió).
+     * Quien llama ya validó la compra; aquí se revisa el insumo y que la cantidad tenga sentido para su unidad.
+     */
+    @Transactional
+    public void entradaDeCompra(Long restauranteId, Long insumoId, BigDecimal cantidad, BigDecimal costo,
+                                Long compraId, String nota) {
+        Insumo insumo = insumos.bloquearPorId(insumoId, restauranteId).orElseThrow(this::noEncontrado);
+        if (!insumo.isActivo()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El insumo " + insumo.getNombre() + " está inactivo. Actívalo en Inventario para comprarlo.");
+        }
+        BigDecimal c = ReglasStock.cantidad(cantidad, insumo.getUnidad(), "La cantidad de " + insumo.getNombre());
+        BigDecimal cambio = ReglasStock.cambio(MovimientoInsumo.ENTRADA, insumo.getStockActual(), c,
+                insumo.getUnidad());
+        BigDecimal nuevo = insumo.getStockActual().add(cambio);
+        insumo.setStockActual(nuevo);
+        insumos.save(insumo);
+        MovimientoInsumo m = guardarMovimiento(insumo, MovimientoInsumo.ENTRADA, cambio, nuevo, costo, nota);
+        m.setCompraId(compraId);
+        movimientos.save(m);
+    }
+
+    /**
+     * Se anuló una compra: lo que entró vuelve a salir. Si parte ya se usó (no queda tanto stock), no se puede anular
+     * así: primero hay que corregir el stock con un conteo (ajuste).
+     */
+    @Transactional
+    public void salidaPorCompraAnulada(Long restauranteId, Long insumoId, BigDecimal cantidad, Long compraId,
+                                       String nota) {
+        Insumo insumo = insumos.bloquearPorId(insumoId, restauranteId).orElseThrow(this::noEncontrado);
+        if (cantidad.compareTo(insumo.getStockActual()) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No se puede anular: de " + insumo.getNombre()
+                    + " ya se usó parte de lo comprado (quedan " + ReglasStock.texto(insumo.getStockActual()) + " y la "
+                    + "compra fue de " + ReglasStock.texto(cantidad) + "). Corrige primero el stock con un ajuste en "
+                    + "Inventario.");
+        }
+        BigDecimal nuevo = insumo.getStockActual().subtract(cantidad);
+        insumo.setStockActual(nuevo);
+        insumos.save(insumo);
+        MovimientoInsumo m = guardarMovimiento(insumo, MovimientoInsumo.SALIDA, cantidad.negate(), nuevo, null, nota);
+        m.setCompraId(compraId);
+        movimientos.save(m);
+    }
+
     @Transactional(readOnly = true)
     public List<MovimientoInsumoDto> historial(Long insumoId) {
         Long restauranteId = SesionActual.restauranteId();
@@ -181,8 +226,8 @@ public class InventarioService {
 
     // ------------------------------------------------------------------- ayudas
 
-    private void guardarMovimiento(Insumo insumo, String tipo, BigDecimal cambio, BigDecimal stockResultante,
-                                   BigDecimal costo, String nota) {
+    private MovimientoInsumo guardarMovimiento(Insumo insumo, String tipo, BigDecimal cambio,
+                                               BigDecimal stockResultante, BigDecimal costo, String nota) {
         MovimientoInsumo m = new MovimientoInsumo();
         m.setRestauranteId(insumo.getRestauranteId());
         m.setInsumoId(insumo.getId());
@@ -193,7 +238,7 @@ public class InventarioService {
         m.setNota(nota);
         m.setRegistradoPor(operador(insumo.getRestauranteId()));
         m.setCreadoEn(Tiempo.ahora());
-        movimientos.save(m);
+        return movimientos.save(m);
     }
 
     private String operador(Long restauranteId) {

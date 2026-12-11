@@ -1,0 +1,196 @@
+<dialog #dlg aria-labelledby="titulo-detalle-compra" class="ventana-detalle">
+  @if (cargando()) {
+    <p class="ayuda-dialogo">Cargando la compra…</p>
+  }
+  @if (detalle(); as d) {
+    <header class="detalle-cabecera">
+      <div>
+        <h2 id="titulo-detalle-compra">{{ d.compra.proveedor }}</h2>
+        <p class="ayuda-dialogo">
+          {{ d.compra.comprobante }} · {{ fechaCompra(d.compra.fecha) }} ·
+          {{ d.compra.condicion === 'CONTADO' ? 'Al contado' : 'A crédito hasta el ' + fechaCompra(d.compra.venceEn) }}
+        </p>
+      </div>
+      <span class="estado-compra" [attr.data-estado]="d.compra.estadoPago">{{ textoEstadoPago(d.compra) }}</span>
+    </header>
+
+    @if (error()) {
+      <p class="mensaje error" role="alert">{{ error() }}</p>
+    }
+    @if (aviso()) {
+      <p class="mensaje ok" role="status">{{ aviso() }}</p>
+    }
+    @if (d.compra.estado === 'ANULADA') {
+      <p class="mensaje error">
+        Anulada por {{ d.anuladaPor }} el {{ fechaHora(d.anuladaEn!) }}: «{{ d.motivoAnulacion }}»
+      </p>
+    }
+
+    <table class="tabla-detalle">
+      <thead>
+        <tr>
+          <th scope="col">Insumo</th>
+          <th scope="col" class="derecha">Cantidad</th>
+          <th scope="col" class="derecha precio-chico">Precio</th>
+          <th scope="col" class="derecha">Costó</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of d.lineas; track l.insumoId) {
+          <tr>
+            <td>{{ l.insumo }}</td>
+            <td class="derecha">{{ conUnidad(l.cantidad, l.unidad) }}</td>
+            <td class="derecha precio-chico">{{ precioUnitario(l.costoUnitario) }}/{{ abreviatura(l.unidad) }}</td>
+            <td class="derecha">{{ soles(l.costoTotal) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <dl class="totales-compra">
+      <div><dt>Total</dt><dd>{{ soles(d.compra.total) }}</dd></div>
+      <div><dt>Pagado</dt><dd>{{ soles(d.compra.pagado) }}</dd></div>
+      @if (d.compra.estado === 'REGISTRADA') {
+        <div class="falta"><dt>Falta pagar</dt><dd>{{ soles(d.compra.saldo) }}</dd></div>
+      }
+    </dl>
+
+    @if (d.nota) {
+      <p class="nota-compra">{{ d.nota }}</p>
+    }
+
+    <h3 class="subtitulo-detalle">Pagos</h3>
+    @if (d.pagos.length === 0) {
+      <p class="ayuda-dialogo">Todavía no tiene pagos.</p>
+    } @else {
+      <ul class="lista-pagos">
+        @for (p of d.pagos; track p.id) {
+          <li [class.anulado]="p.anulado">
+            <span class="pago-datos">
+              <strong>{{ soles(p.monto) }}</strong> · {{ etiquetaMetodo(p.metodo) }}{{ p.deCaja ? ' (de la caja)' : '' }}
+              <small>
+                {{ fechaHora(p.registradoEn) }} · {{ p.registradoPor }}
+                @if (p.nota) {
+                  · {{ p.nota }}
+                }
+                @if (p.anulado) {
+                  · anulado por {{ p.anuladoPor }}
+                }
+              </small>
+            </span>
+            @if (!p.anulado && vigente()) {
+              <button type="button" class="texto-peligro" [disabled]="ocupado()" (click)="anularPago(p)">
+                Anular<span class="oculto"> el pago de {{ soles(p.monto) }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @switch (panel()) {
+      @case ('pago') {
+        <section class="panel-accion" aria-label="Registrar pago">
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="d-monto">Monto (S/)</label>
+              <input
+                id="d-monto"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="monto()"
+                [attr.aria-invalid]="!!errorMonto()"
+                (input)="monto.set($any($event.target).value)"
+              />
+              @if (errorMonto()) {
+                <small class="aviso">{{ errorMonto() }}</small>
+              } @else {
+                <small class="ayuda">Puede ser una parte (un abono).</small>
+              }
+            </div>
+            <div class="campo">
+              <label for="d-metodo">Se pagó con</label>
+              <select id="d-metodo" [value]="metodo()" (change)="elegirMetodo($any($event.target).value)">
+                @for (m of metodos; track m.valor) {
+                  <option [value]="m.valor" [selected]="m.valor === metodo()">{{ m.etiqueta }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          @if (metodo() === 'EFECTIVO') {
+            <label class="marca">
+              <input type="checkbox" [checked]="deCaja()" (change)="deCaja.set($any($event.target).checked)" />
+              Sale de la caja (queda como egreso en la caja abierta)
+            </label>
+          }
+          <div class="campo">
+            <label for="d-nota">Nota (opcional)</label>
+            <input
+              id="d-nota"
+              type="text"
+              maxlength="150"
+              autocomplete="off"
+              placeholder="Ej.: N.° de operación 12345"
+              [value]="notaPago()"
+              (input)="notaPago.set($any($event.target).value)"
+            />
+          </div>
+          <div class="botones">
+            <button type="button" class="secundario" (click)="panel.set('nada')">Volver</button>
+            <button type="button" class="primario" [disabled]="ocupado() || !!errorMonto()" (click)="pagar()">
+              {{ ocupado() ? 'Guardando…' : 'Registrar pago' }}
+            </button>
+          </div>
+        </section>
+      }
+      @case ('anular') {
+        <section class="panel-accion" aria-label="Anular compra">
+          <p>Lo que había entrado al stock vuelve a salir. La compra queda en la lista como anulada.</p>
+          <div class="campo">
+            <label for="d-motivo">¿Por qué se anula?</label>
+            <input
+              id="d-motivo"
+              type="text"
+              maxlength="200"
+              autocomplete="off"
+              placeholder="Ej.: se registró dos veces"
+              [value]="motivo()"
+              (input)="motivo.set($any($event.target).value)"
+            />
+          </div>
+          <div class="botones">
+            <button type="button" class="secundario" (click)="panel.set('nada')">Volver</button>
+            <button
+              type="button"
+              class="primario boton-peligro"
+              [disabled]="ocupado() || motivo().trim().length < 3"
+              (click)="anular()"
+            >
+              Sí, anular la compra
+            </button>
+          </div>
+        </section>
+      }
+      @default {
+        <p class="quien-registro">Registrada por {{ d.registradaPor }} el {{ fechaHora(d.registradaEn) }}.</p>
+        <div class="botones">
+          @if (vigente()) {
+            <button type="button" class="texto-peligro" (click)="abrirAnular()">Anular compra</button>
+          }
+          <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
+          @if (vigente() && d.compra.saldo > 0) {
+            <button type="button" class="primario" (click)="abrirPago()">Registrar pago</button>
+          }
+        </div>
+      }
+    }
+  } @else if (!cargando()) {
+    @if (error()) {
+      <p class="mensaje error" role="alert">{{ error() }}</p>
+    }
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
+    </div>
+  }
+</dialog>

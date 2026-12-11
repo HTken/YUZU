@@ -45,6 +45,12 @@ class ReglasEnVivoTest {
     }
 
     @Test
+    void unPagoAUnProveedorActualizaLaCaja() {
+        assertEquals(List.of("CAJA"), ReglasEnVivo.temas("POST", "/api/compras/7/pagos", 200));
+        assertTrue(ReglasEnVivo.temas("POST", "/api/proveedores", 200).isEmpty());
+    }
+
+    @Test
     void atenderUnaLlamadaActualizaLosAvisos() {
         assertEquals(List.of("LLAMADAS"), ReglasEnVivo.temas("POST", "/api/llamadas/3/atender", 200));
         // La carta pública no tiene sesión: sus llamadas se avisan aparte (ver AvisosEnVivo).

@@ -70,6 +70,10 @@ public class MovimientoInsumo {
     @Column(name = "pedido_id")
     private Long pedidoId;
 
+    /** Solo en las compras a proveedores (y su reversa si se anuló): la compra de donde salió (Mejora 8). */
+    @Column(name = "compra_id")
+    private Long compraId;
+
     /** Solo en las ventas: lo que faltó porque el stock registrado no alcanzaba. */
     @Column(precision = 12, scale = 3)
     private BigDecimal faltante;

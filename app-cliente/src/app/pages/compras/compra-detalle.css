@@ -1,0 +1,193 @@
+/* Ventana con el detalle de una compra (Mejora 8). */
+
+.ventana-detalle {
+  width: min(680px, 96vw);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.detalle-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.detalle-cabecera h2 {
+  overflow-wrap: anywhere;
+}
+
+.estado-compra {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff3bf;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado-compra[data-estado='PAGADA'] {
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.estado-compra[data-estado='VENCIDA'] {
+  background: #fde2e0;
+  color: var(--error);
+}
+
+.estado-compra[data-estado='ANULADA'] {
+  background: #eceeea;
+  color: var(--texto-suave);
+}
+
+.mensaje.ok {
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.tabla-detalle {
+  width: 100%;
+  /* caja.css les pone 640 px de ancho mínimo a las tablas: esta tiene que caber en la ventana (y en el celular). */
+  min-width: 0;
+  margin: 0 0 10px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.tabla-detalle th,
+.tabla-detalle td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+
+.tabla-detalle .derecha {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.precio-chico {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.totales-compra {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px auto;
+  max-width: 280px;
+}
+
+.totales-compra div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.totales-compra dt,
+.totales-compra dd {
+  margin: 0;
+}
+
+.totales-compra dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.totales-compra .falta {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.nota-compra {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fffbea;
+}
+
+.subtitulo-detalle {
+  margin: 12px 0 6px;
+  font-size: 1.05rem;
+}
+
+.lista-pagos {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-pagos li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f6f7f3;
+}
+
+.lista-pagos li.anulado {
+  opacity: 0.6;
+}
+
+.lista-pagos li.anulado strong {
+  text-decoration: line-through;
+}
+
+.pago-datos {
+  display: grid;
+  min-width: 0;
+}
+
+.pago-datos small {
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.texto-peligro {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--error);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.botones .texto-peligro {
+  margin-right: auto;
+}
+
+.panel-accion {
+  margin: 8px 0 0;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.boton-peligro {
+  background: var(--error);
+  color: #fff;
+}
+
+.quien-registro {
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .tabla-detalle .precio-chico {
+    display: none;
+  }
+}

@@ -1,0 +1,235 @@
+<dialog #dlg aria-labelledby="titulo-compra" class="ventana-compra">
+  <form (submit)="guardar($event)" novalidate>
+    <h2 id="titulo-compra">Registrar compra</h2>
+    <p class="ayuda-dialogo">Lo que llegó de un proveedor. Al guardar, el stock de estos insumos sube solo.</p>
+
+    @if (error()) {
+      <p class="mensaje error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="fila-campos">
+      <div class="campo">
+        <label for="c-proveedor">Proveedor</label>
+        <select
+          id="c-proveedor"
+          [value]="proveedorId() ?? ''"
+          [attr.aria-invalid]="!!mostrarError('proveedor')"
+          (change)="elegirProveedor($any($event.target).value)"
+        >
+          <option value="">Elige…</option>
+          @for (p of proveedoresActivos(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === proveedorId()">{{ p.nombre }}</option>
+          }
+        </select>
+        @if (mostrarError('proveedor')) {
+          <small class="aviso">{{ mostrarError('proveedor') }}</small>
+        }
+        <button type="button" class="enlace-chico" (click)="nuevoProveedor()">+ Nuevo proveedor</button>
+      </div>
+      <div class="campo">
+        <label for="c-fecha">Día de la compra</label>
+        <input
+          id="c-fecha"
+          type="date"
+          [max]="hoy"
+          [value]="fecha()"
+          [attr.aria-invalid]="!!mostrarError('fecha')"
+          (change)="elegirFecha($any($event.target).value)"
+        />
+        @if (mostrarError('fecha')) {
+          <small class="aviso">{{ mostrarError('fecha') }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="fila-campos">
+      <div class="campo">
+        <label for="c-comprobante">Comprobante</label>
+        <select id="c-comprobante" [value]="tipoComprobante()" (change)="tipoComprobante.set($any($event.target).value)">
+          @for (c of comprobantes; track c.valor) {
+            <option [value]="c.valor" [selected]="c.valor === tipoComprobante()">{{ c.etiqueta }}</option>
+          }
+        </select>
+      </div>
+      @if (tipoComprobante() !== 'NINGUNO') {
+        <div class="campo">
+          <label for="c-numero">Número</label>
+          <input
+            id="c-numero"
+            type="text"
+            maxlength="30"
+            autocomplete="off"
+            placeholder="Ej.: F001-123"
+            [value]="numero()"
+            [attr.aria-invalid]="!!mostrarError('numero')"
+            (input)="numero.set($any($event.target).value)"
+          />
+          @if (mostrarError('numero')) {
+            <small class="aviso">{{ mostrarError('numero') }}</small>
+          }
+        </div>
+      }
+    </div>
+
+    <fieldset class="lineas-compra">
+      <legend>Lo que llegó</legend>
+      @for (l of lineas(); track l.clave; let i = $index) {
+        <div class="linea-compra">
+          <div class="campo campo-insumo">
+            <label [for]="'c-insumo-' + i">Insumo</label>
+            <select
+              [id]="'c-insumo-' + i"
+              [attr.aria-invalid]="!!mostrarError('insumo-' + i)"
+              (change)="cambiarLinea(l.clave, 'insumoId', $any($event.target).value)"
+            >
+              <option value="">Elige…</option>
+              @for (ins of insumosActivos(); track ins.id) {
+                <option [value]="ins.id" [selected]="ins.id === l.insumoId">{{ ins.nombre }} ({{ abreviatura(ins.unidad) }})</option>
+              }
+            </select>
+            @if (mostrarError('insumo-' + i)) {
+              <small class="aviso">{{ mostrarError('insumo-' + i) }}</small>
+            }
+          </div>
+          <div class="campo campo-cantidad">
+            <label [for]="'c-cantidad-' + i">
+              Cantidad{{ insumoDe(l) ? ' (' + abreviatura(insumoDe(l)!.unidad) + ')' : '' }}
+            </label>
+            <input
+              [id]="'c-cantidad-' + i"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="l.cantidad"
+              [attr.aria-invalid]="!!mostrarError('cantidad-' + i)"
+              (input)="cambiarLinea(l.clave, 'cantidad', $any($event.target).value)"
+            />
+            @if (mostrarError('cantidad-' + i)) {
+              <small class="aviso">{{ mostrarError('cantidad-' + i) }}</small>
+            }
+          </div>
+          <div class="campo campo-costo">
+            <label [for]="'c-costo-' + i">Costó (S/)</label>
+            <input
+              [id]="'c-costo-' + i"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="Total de esta línea"
+              [value]="l.costo"
+              [attr.aria-invalid]="!!mostrarError('costo-' + i)"
+              (input)="cambiarLinea(l.clave, 'costo', $any($event.target).value)"
+            />
+            @if (mostrarError('costo-' + i)) {
+              <small class="aviso">{{ mostrarError('costo-' + i) }}</small>
+            }
+          </div>
+          @if (lineas().length > 1) {
+            <button type="button" class="quitar-linea" (click)="quitarLinea(l.clave)">
+              <span aria-hidden="true">×</span><span class="oculto">Quitar la línea {{ i + 1 }}</span>
+            </button>
+          }
+          @if (insumoDe(l); as ins) {
+            <p class="precio-linea">
+              @if (unitarioActual(l); as u) {
+                {{ precioUnitario(u) }} por {{ abreviatura(ins.unidad) }}
+              }
+              @if (ultimoPrecio(l); as up) {
+                <span class="precio-anterior">
+                  · la última vez: {{ precioUnitario(up.costoUnitario) }} por {{ abreviatura(ins.unidad) }}
+                  ({{ fechaCompra(up.fecha) }}{{ up.proveedor ? ', ' + up.proveedor : '' }})
+                </span>
+              }
+            </p>
+          }
+        </div>
+      }
+      @if (mostrarError('lineas')) {
+        <small class="aviso">{{ mostrarError('lineas') }}</small>
+      }
+      <button type="button" class="secundario agregar-linea" (click)="agregarLinea()">+ Agregar otro insumo</button>
+      <p class="total-compra">Total de la compra <strong>{{ soles(total()) }}</strong></p>
+    </fieldset>
+
+    <div class="condicion" role="radiogroup" aria-label="Cómo se paga">
+      <button
+        type="button"
+        role="radio"
+        class="opcion"
+        [class.elegida]="condicion() === 'CONTADO'"
+        [attr.aria-checked]="condicion() === 'CONTADO'"
+        (click)="elegirCondicion('CONTADO')"
+      >
+        Al contado<small>Se pagó al recibir</small>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        class="opcion"
+        [class.elegida]="condicion() === 'CREDITO'"
+        [attr.aria-checked]="condicion() === 'CREDITO'"
+        (click)="elegirCondicion('CREDITO')"
+      >
+        A crédito<small>Se paga después</small>
+      </button>
+    </div>
+
+    @if (condicion() === 'CONTADO') {
+      <div class="fila-campos">
+        <div class="campo">
+          <label for="c-metodo">Se pagó con</label>
+          <select id="c-metodo" [value]="metodo()" (change)="elegirMetodo($any($event.target).value)">
+            @for (m of metodos; track m.valor) {
+              <option [value]="m.valor" [selected]="m.valor === metodo()">{{ m.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        @if (metodo() === 'EFECTIVO') {
+          <label class="marca marca-caja">
+            <input type="checkbox" [checked]="deCaja()" (change)="deCaja.set($any($event.target).checked)" />
+            Sale de la caja (queda como egreso en la caja abierta)
+          </label>
+        }
+      </div>
+    } @else {
+      <div class="campo">
+        <label for="c-vence">Hay que pagarla hasta el</label>
+        <input
+          id="c-vence"
+          type="date"
+          [min]="fecha()"
+          [value]="venceEn()"
+          [attr.aria-invalid]="!!mostrarError('venceEn')"
+          (change)="venceEn.set($any($event.target).value)"
+        />
+        @if (mostrarError('venceEn')) {
+          <small class="aviso">{{ mostrarError('venceEn') }}</small>
+        } @else {
+          <small class="ayuda">Los pagos (a cuenta o completos) se registran después, desde la compra.</small>
+        }
+      </div>
+    }
+
+    <div class="campo">
+      <label for="c-nota">Nota (opcional)</label>
+      <input
+        id="c-nota"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        placeholder="Ej.: faltó 1 kg, lo traen el jueves"
+        [value]="nota()"
+        (input)="nota.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        {{ ocupado() ? 'Guardando…' : 'Registrar compra de ' + soles(total()) }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<app-proveedor-form (guardado)="alCrearProveedor($event)" />

@@ -1,0 +1,145 @@
+<dialog #dlg aria-labelledby="titulo-proveedor" class="ventana-ancha">
+  <form (submit)="guardar($event)" novalidate>
+    <h2 id="titulo-proveedor">{{ editando() ? 'Cambiar proveedor' : 'Nuevo proveedor' }}</h2>
+
+    @if (error()) {
+      <p class="mensaje error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="campo">
+      <label for="p-nombre">Nombre</label>
+      <input
+        id="p-nombre"
+        type="text"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="Ej.: Distribuidora Norte"
+        [value]="nombre()"
+        [attr.aria-invalid]="!!mostrarError('nombre')"
+        (input)="escribir('nombre', $any($event.target).value)"
+      />
+      @if (mostrarError('nombre')) {
+        <small class="aviso">{{ mostrarError('nombre') }}</small>
+      }
+    </div>
+
+    <div class="fila-campos">
+      <div class="campo">
+        <label for="p-ruc">RUC (opcional)</label>
+        <input
+          id="p-ruc"
+          type="text"
+          inputmode="numeric"
+          maxlength="13"
+          autocomplete="off"
+          [value]="ruc()"
+          [attr.aria-invalid]="!!mostrarError('ruc')"
+          (input)="escribir('ruc', $any($event.target).value)"
+        />
+        @if (mostrarError('ruc')) {
+          <small class="aviso">{{ mostrarError('ruc') }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="p-dias">Días de crédito (opcional)</label>
+        <input
+          id="p-dias"
+          type="text"
+          inputmode="numeric"
+          maxlength="3"
+          autocomplete="off"
+          placeholder="Ej.: 15"
+          [value]="diasCredito()"
+          [attr.aria-invalid]="!!mostrarError('diasCredito')"
+          (input)="escribir('diasCredito', $any($event.target).value)"
+        />
+        @if (mostrarError('diasCredito')) {
+          <small class="aviso">{{ mostrarError('diasCredito') }}</small>
+        } @else {
+          <small class="ayuda">Para proponer el vencimiento de sus compras a crédito.</small>
+        }
+      </div>
+    </div>
+
+    <div class="fila-campos">
+      <div class="campo">
+        <label for="p-contacto">Contacto (opcional)</label>
+        <input
+          id="p-contacto"
+          type="text"
+          maxlength="100"
+          autocomplete="off"
+          placeholder="A quién llamar"
+          [value]="contacto()"
+          (input)="escribir('contacto', $any($event.target).value)"
+        />
+      </div>
+      <div class="campo">
+        <label for="p-telefono">Teléfono (opcional)</label>
+        <input
+          id="p-telefono"
+          type="text"
+          inputmode="tel"
+          maxlength="20"
+          autocomplete="off"
+          [value]="telefono()"
+          (input)="escribir('telefono', $any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="p-correo">Correo (opcional)</label>
+      <input
+        id="p-correo"
+        type="text"
+        inputmode="email"
+        maxlength="150"
+        autocomplete="off"
+        [value]="correo()"
+        [attr.aria-invalid]="!!mostrarError('correo')"
+        (input)="escribir('correo', $any($event.target).value)"
+      />
+      @if (mostrarError('correo')) {
+        <small class="aviso">{{ mostrarError('correo') }}</small>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="p-direccion">Dirección (opcional)</label>
+      <input
+        id="p-direccion"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        [value]="direccion()"
+        (input)="escribir('direccion', $any($event.target).value)"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="p-notas">Notas (opcional)</label>
+      <input
+        id="p-notas"
+        type="text"
+        maxlength="300"
+        autocomplete="off"
+        placeholder="Ej.: reparte martes y viernes"
+        [value]="notas()"
+        (input)="escribir('notas', $any($event.target).value)"
+      />
+    </div>
+
+    @if (editando()) {
+      <label class="marca">
+        <input type="checkbox" [checked]="activo()" (change)="activo.set($any($event.target).checked)" />
+        Activo (si lo desactivas, no se le pueden registrar compras nuevas; sus compras se quedan)
+      </label>
+    }
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="submit" class="primario" [disabled]="ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</dialog>

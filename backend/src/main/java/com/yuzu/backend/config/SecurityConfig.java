@@ -114,6 +114,8 @@ public class SecurityConfig {
                     .hasAnyRole("ADMIN", "CAJERO", "COCINA")
                 .requestMatchers(HttpMethod.GET, "/api/inventario/**").hasAnyRole("ADMIN", "CAJERO", "COCINA")
                 .requestMatchers("/api/inventario/**").hasRole("ADMIN")
+                // Proveedores y compras (con sus deudas y pagos): solo el administrador.
+                .requestMatchers("/api/proveedores/**", "/api/compras/**").hasRole("ADMIN")
                 // Informes (ventas, productos, insumos): solo el administrador.
                 .requestMatchers("/api/informes/**").hasRole("ADMIN")
                 // Datos del negocio (razón social, RUC, ticket): solo el administrador. El ticket de una venta
