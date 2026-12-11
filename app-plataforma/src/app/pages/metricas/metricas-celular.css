@@ -1,0 +1,84 @@
+/* Mejora 11: la pantalla Métricas en celular. */
+
+@media (max-width: 600px) {
+  .panel {
+    padding: 14px;
+  }
+
+  /* Los montos y los restaurantes con servicio, a todo lo ancho; altas y bajas, una al lado de la otra. */
+  .tarjetas {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .tarjeta:nth-child(-n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  /* Vencen pronto y bajas recientes: cada restaurante como una tarjetita (los datos se entienden sin títulos). */
+  .tabla-chica {
+    min-width: 0 !important;
+  }
+
+  .tabla-chica thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla-chica tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf0ec;
+  }
+
+  .tabla-chica tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tabla-chica th,
+  .tabla-chica td {
+    display: block;
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+  }
+
+  .tabla-chica th {
+    grid-column: 1 / -1;
+  }
+
+  .tabla-chica td {
+    grid-column: 1;
+    font-size: 0.92rem;
+  }
+
+  .tabla-chica td.num,
+  .tabla-chica td:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .tarjeta {
+    padding: 12px 14px;
+  }
+
+  .tarjeta-valor {
+    font-size: 1.35rem;
+  }
+
+  /* En celular la barra va debajo del nombre. */
+  .canal {
+    grid-template-columns: 1fr auto;
+  }
+
+  .canal-barra {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

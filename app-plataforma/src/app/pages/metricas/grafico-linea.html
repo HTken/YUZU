@@ -1,0 +1,65 @@
+@let g = geo();
+@if (g.ancho > 0) {
+  <svg
+    class="grafico"
+    [attr.width]="g.ancho"
+    [attr.height]="g.altoTotal"
+    [attr.viewBox]="'0 0 ' + g.ancho + ' ' + g.altoTotal"
+    role="img"
+    tabindex="0"
+    [attr.aria-label]="titulo() + '. Pasa el mouse o usa las flechas para ver cada mes; los números están en la tabla de abajo.'"
+    (pointerleave)="foco.set(null)"
+    (blur)="foco.set(null)"
+    (focus)="foco() === null && foco.set(meses().length - 1)"
+    (keydown)="teclado($event)"
+  >
+    @for (t of g.eje; track t.y) {
+      <line class="rejilla" [class.base]="t.cero" [attr.x1]="g.izq" [attr.x2]="g.der" [attr.y1]="t.y" [attr.y2]="t.y" />
+      <text class="eje-y" [attr.x]="g.izq - 8" [attr.y]="t.y" dy="0.32em">{{ t.texto }}</text>
+    }
+    @for (m of g.meses; track m.x) {
+      <text class="eje-x" [attr.x]="m.x" [attr.y]="g.ejeMesesY">{{ m.mes }}</text>
+      @if (m.anio) {
+        <text class="eje-x anio" [attr.x]="m.x" [attr.y]="g.ejeMesesY + 15">{{ m.anio }}</text>
+      }
+    }
+
+    <path class="area" [attr.d]="g.area" [attr.fill]="serie().color" />
+    <path class="linea" [attr.d]="g.linea" [attr.stroke]="serie().color" />
+
+    @if (cuadro(); as d) {
+      <line class="guia" [attr.x1]="d.punto.x" [attr.x2]="d.punto.x" [attr.y1]="g.arribaY" [attr.y2]="g.abajoY" />
+      <circle class="punto" [attr.cx]="d.punto.x" [attr.cy]="d.punto.y" r="5" [attr.fill]="serie().color" />
+    } @else if (g.ultimo) {
+      <circle class="punto" [attr.cx]="g.ultimo.x" [attr.cy]="g.ultimo.y" r="5" [attr.fill]="serie().color" />
+    }
+    @if (g.ultimo) {
+      <text class="etiqueta final" [attr.x]="g.ultimo.x" [attr.y]="g.ultimo.y - 12">{{ g.etiquetaUltimo }}</text>
+    }
+
+    @for (b of g.bandas; track b.mes) {
+      <rect
+        class="zona"
+        [attr.x]="b.x"
+        [attr.y]="g.arribaY"
+        [attr.width]="b.ancho"
+        [attr.height]="g.abajoY - g.arribaY + 24"
+        (pointerenter)="foco.set(b.i)"
+        (pointerdown)="foco.set(b.i)"
+      />
+    }
+  </svg>
+  @if (cuadro(); as d) {
+    <div class="detalle" [style.left.px]="d.left" aria-hidden="true">
+      <p class="detalle-titulo">{{ d.titulo }}</p>
+      <p class="detalle-fila">
+        <span class="clave" [style.background]="d.color"></span>
+        <strong>{{ d.valor }}</strong>
+        <span>{{ d.nombre }}</span>
+      </p>
+      @for (x of d.extra; track x) {
+        <p class="detalle-extra">{{ x }}</p>
+      }
+    </div>
+  }
+}

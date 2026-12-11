@@ -23,6 +23,7 @@ import com.yuzu.backend.inventario.InsumoRepository;
 import com.yuzu.backend.mesa.MesaRepository;
 import com.yuzu.backend.plan.Plan;
 import com.yuzu.backend.plan.PlanRepository;
+import com.yuzu.backend.restaurante.HistorialRestaurantes;
 import com.yuzu.backend.restaurante.Restaurante;
 import com.yuzu.backend.restaurante.RestauranteRepository;
 import com.yuzu.backend.suscripcion.ResultadoVencimientosDto;
@@ -47,6 +48,7 @@ public class PlataformaService {
     private final InsumoRepository insumos;
     private final PasswordEncoder passwordEncoder;
     private final SuscripcionService suscripcion;
+    private final HistorialRestaurantes historial;
 
     public PlataformaService(RestauranteRepository restaurantes,
                              PlanRepository planes,
@@ -55,7 +57,8 @@ public class PlataformaService {
                              MesaRepository mesas,
                              InsumoRepository insumos,
                              PasswordEncoder passwordEncoder,
-                             SuscripcionService suscripcion) {
+                             SuscripcionService suscripcion,
+                             HistorialRestaurantes historial) {
         this.restaurantes = restaurantes;
         this.planes = planes;
         this.usuarios = usuarios;
@@ -64,6 +67,7 @@ public class PlataformaService {
         this.insumos = insumos;
         this.passwordEncoder = passwordEncoder;
         this.suscripcion = suscripcion;
+        this.historial = historial;
     }
 
     @Transactional(readOnly = true)
@@ -159,6 +163,9 @@ public class PlataformaService {
     @Transactional
     public RestauranteResumenDto suspender(Long id) {
         Restaurante restaurante = restaurante(id);
+        if (!"SUSPENDIDO".equals(restaurante.getEstado())) {
+            historial.suspendido(id, "Lo suspendió " + SesionActual.usuario());
+        }
         restaurante.setEstado("SUSPENDIDO");
         restaurantes.save(restaurante);
         return resumen(restaurante, plan(restaurante.getPlanId()));
@@ -167,6 +174,9 @@ public class PlataformaService {
     @Transactional
     public RestauranteResumenDto reactivar(Long id) {
         Restaurante restaurante = restaurante(id);
+        if ("SUSPENDIDO".equals(restaurante.getEstado())) {
+            historial.reactivado(id, "Lo reactivó " + SesionActual.usuario());
+        }
         restaurante.setEstado("ACTIVO");
         restaurantes.save(restaurante);
         return resumen(restaurante, plan(restaurante.getPlanId()));

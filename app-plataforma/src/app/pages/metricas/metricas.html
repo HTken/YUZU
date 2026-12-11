@@ -1,0 +1,338 @@
+<header class="cabecera">
+  <div>
+    <h1>Métricas</h1>
+    <p class="resumen">
+      Cómo va el negocio de YUZU
+      @if (datos(); as m) {
+        · datos al {{ fechaHoraLima(m.generadoEn) }}
+      }
+    </p>
+  </div>
+  <div class="acciones-cabecera">
+    <button type="button" class="secundario" [disabled]="!datos()" (click)="exportar()">Exportar CSV</button>
+  </div>
+</header>
+
+<div class="periodos" role="group" aria-label="Periodo">
+  <span class="periodos-titulo">Periodo</span>
+  @for (p of periodos; track p) {
+    <button type="button" class="periodo" [class.elegido]="meses() === p" [attr.aria-pressed]="meses() === p" (click)="elegir(p)">
+      Últimos {{ p }} meses
+    </button>
+  }
+</div>
+
+@if (cargando() && !datos()) {
+  <p class="aviso-estado">Cargando las métricas…</p>
+} @else if (error() && !datos()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (datos(); as m) {
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="metricas" [class.recargando]="cargando()" [attr.aria-busy]="cargando()">
+    <!-- Lo de hoy -->
+    <section class="tarjetas" aria-label="Resumen">
+      <div class="tarjeta">
+        <p class="tarjeta-titulo">Ingresos de {{ nombres().actual }}</p>
+        <p class="tarjeta-valor">{{ soles(m.resumen.ingresosMes) }}</p>
+        @if (delta(); as d) {
+          <p class="tarjeta-cambio" [class.sube]="d.sube" [class.baja]="d.baja">
+            <span aria-hidden="true">{{ d.sube ? '▲' : d.baja ? '▼' : '=' }}</span>
+            {{ d.sube ? '+' : '' }}{{ porcentaje(d.valor) }} vs {{ nombres().anterior }}
+          </p>
+        }
+        <p class="tarjeta-nota">Hasta hoy · en {{ nombres().anterior }}: {{ soles(m.resumen.ingresosMesAnterior) }}</p>
+      </div>
+
+      <div class="tarjeta">
+        <p class="tarjeta-titulo">Ingreso mensual recurrente</p>
+        <p class="tarjeta-valor">{{ soles(m.resumen.ingresoMensualRecurrente) }}</p>
+        <p class="tarjeta-nota">
+          Lo que suman al mes los planes de {{ m.resumen.clientesQuePagan }}
+          {{ m.resumen.clientesQuePagan === 1 ? 'restaurante que paga' : 'restaurantes que pagan' }}
+          · {{ m.resumen.cobrosAutomaticos }} con cobro automático
+        </p>
+      </div>
+
+      <div class="tarjeta">
+        <p class="tarjeta-titulo">Restaurantes con servicio</p>
+        <p class="tarjeta-valor">{{ numero(m.resumen.activos + m.resumen.enGracia) }}</p>
+        <p class="tarjeta-nota">
+          {{ m.resumen.enGracia }} en gracia · {{ m.resumen.enPrueba }} en prueba (sin pagos todavía) ·
+          {{ m.resumen.suspendidos }} {{ m.resumen.suspendidos === 1 ? 'suspendido' : 'suspendidos' }}
+        </p>
+      </div>
+
+      <div class="tarjeta">
+        <p class="tarjeta-titulo">Altas en {{ nombres().actual }}</p>
+        <p class="tarjeta-valor">{{ numero(m.resumen.altasMes) }}</p>
+        <p class="tarjeta-nota">{{ m.resumen.altasMes === 1 ? 'Restaurante nuevo' : 'Restaurantes nuevos' }}</p>
+      </div>
+
+      <div class="tarjeta">
+        <p class="tarjeta-titulo">Bajas en {{ nombres().actual }}</p>
+        <p class="tarjeta-valor">{{ numero(m.resumen.bajasMes) }}</p>
+        <p class="tarjeta-nota">
+          @if (m.resumen.tasaBajasMes !== null) {
+            Tasa de bajas {{ porcentaje(m.resumen.tasaBajasMes) }} ·
+          }
+          {{ m.resumen.recuperadosMes }} {{ m.resumen.recuperadosMes === 1 ? 'recuperado' : 'recuperados' }}
+        </p>
+      </div>
+    </section>
+
+    <!-- Ingresos por mes -->
+    <section class="panel">
+      <h2>Ingresos por mes</h2>
+      <p class="nota">
+        Cada pago cuenta en el mes en que entró (uno de 3 meses suma entero ese mes). El mes de {{ nombres().actual }} va
+        hasta hoy.
+      </p>
+      <app-grafico-columnas
+        titulo="Ingresos por mes"
+        [meses]="series().meses"
+        [arriba]="series().ingresos"
+        [formato]="soles"
+        [formatoEje]="solesRedondo"
+        [pasoMinimo]="10"
+        [detalle]="series().detalleIngresos"
+      />
+    </section>
+
+    <div class="dos-columnas">
+      <section class="panel">
+        <h2>Altas y bajas por mes</h2>
+        <ul class="leyenda">
+          <li><span class="muestra" [style.background]="colores.azul"></span>Altas (restaurantes nuevos)</li>
+          <li><span class="muestra" [style.background]="colores.rojo"></span>Bajas (se suspendieron)</li>
+        </ul>
+        <app-grafico-columnas
+          titulo="Altas y bajas por mes"
+          [meses]="series().meses"
+          [arriba]="series().altas"
+          [abajo]="series().bajas"
+          [formato]="numero"
+          [formatoEje]="numero"
+          [detalle]="series().detalleAltas"
+        />
+      </section>
+
+      <section class="panel">
+        <h2>Restaurantes con servicio al cierre de cada mes</h2>
+        <p class="nota">Activos y en gracia (sin los suspendidos).</p>
+        <app-grafico-linea
+          titulo="Restaurantes con servicio al cierre de cada mes"
+          [meses]="series().meses"
+          [serie]="series().activos"
+          [formato]="numero"
+          [detalle]="series().detalleActivos"
+        />
+      </section>
+    </div>
+
+    <details class="panel desplegable">
+      <summary>Ver los números de cada mes</summary>
+      <div class="tabla-contenedor">
+        <table class="tabla-meses">
+          <thead>
+            <tr>
+              <th scope="col">Mes</th>
+              <th scope="col" class="num">Ingresos</th>
+              <th scope="col" class="num">Pagos</th>
+              <th scope="col" class="num">Altas</th>
+              <th scope="col" class="num">Bajas</th>
+              <th scope="col" class="num">Recuperados</th>
+              <th scope="col" class="num">Con servicio al cierre</th>
+              <th scope="col" class="num">Tasa de bajas</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of m.meses.slice().reverse(); track x.mes) {
+              <tr>
+                <th scope="row">{{ mesConAnio(x.mes) }}</th>
+                <td class="num">{{ soles(x.ingresos) }}</td>
+                <td class="num">{{ x.pagos }}</td>
+                <td class="num">{{ x.altas }}</td>
+                <td class="num">{{ x.bajas }}</td>
+                <td class="num">{{ x.recuperados }}</td>
+                <td class="num">{{ x.activosAlCierre }}</td>
+                <td class="num">{{ x.tasaBajas === null ? '—' : porcentaje(x.tasaBajas) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <div class="dos-columnas">
+      <section class="panel">
+        <h2>Por plan</h2>
+        <p class="nota">Restaurantes con servicio hoy; los ingresos, del periodo elegido.</p>
+        <div class="tabla-contenedor">
+          <table class="tabla-planes">
+            <thead>
+              <tr>
+                <th scope="col">Plan</th>
+                <th scope="col" class="num">Con servicio</th>
+                <th scope="col" class="num">Pagan</th>
+                <th scope="col" class="num">Recurrente al mes</th>
+                <th scope="col" class="num">Ingresos del periodo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of m.porPlan; track p.id) {
+                <tr>
+                  <th scope="row">
+                    <span class="nombre">{{ p.nombre }}</span>
+                    <span class="subdominio">{{ soles(p.precioMensual) }} al mes{{ p.aLaVenta ? '' : ' · ya no se vende' }}</span>
+                  </th>
+                  <td class="num">{{ p.restaurantesActivos }}</td>
+                  <td class="num">{{ p.clientesQuePagan }}</td>
+                  <td class="num">{{ soles(p.ingresoMensualRecurrente) }}</td>
+                  <td class="num">{{ soles(p.ingresosPeriodo) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Cómo pagan</h2>
+        <p class="nota">Lo que entró en el periodo elegido, según la forma de pago.</p>
+        @if (canales().length === 0) {
+          <p class="vacio">No hubo pagos en este periodo.</p>
+        } @else {
+          <ul class="canales">
+            @for (c of canales(); track c.canal) {
+              <li class="canal">
+                <span class="canal-nombre">
+                  {{ textoCanal(c.canal) }}
+                  <span>{{ c.pagos === 1 ? '1 pago' : c.pagos + ' pagos' }} · {{ porcentaje(c.parte) }}</span>
+                </span>
+                <span class="canal-barra" aria-hidden="true">
+                  <span [style.width.%]="c.ancho" [style.background]="colores.verde"></span>
+                </span>
+                <span class="canal-monto">{{ soles(c.monto) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>Vencen en los próximos 7 días</h2>
+      <p class="nota">
+        Y los que ya están en gracia. Por cobrar a mano: <strong>{{ soles(m.resumen.porCobrarPronto) }}</strong> (a los
+        de cobro automático los cobra Culqi).
+      </p>
+      @if (m.vencenPronto.length === 0) {
+        <p class="vacio">Ningún restaurante vence en los próximos 7 días.</p>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla-chica">
+            <thead>
+              <tr>
+                <th scope="col">Restaurante</th>
+                <th scope="col">Vence</th>
+                <th scope="col">Cómo paga</th>
+                <th scope="col" class="num">Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of m.vencenPronto; track v.restauranteId) {
+                <tr>
+                  <th scope="row">
+                    <span class="nombre">{{ v.restaurante }}</span>
+                    <span class="subdominio">{{ v.plan }}</span>
+                  </th>
+                  <td>
+                    <span class="vence" [class.aviso]="v.dias >= 0 && v.dias <= 3" [class.critico]="v.dias < 0">
+                      {{ textoVencimiento(v.dias) }}
+                    </span>
+                    <span class="subdominio">{{ fechaCorta(v.venceEn) }} · {{ etiquetaEstado(v.estado) }}</span>
+                  </td>
+                  <td>{{ v.cobroAutomatico ? 'Cobro automático' : 'A mano' }}</td>
+                  <td class="num">{{ soles(v.monto) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Bajas recientes</h2>
+      @if (m.bajasRecientes.length === 0) {
+        <p class="vacio">Todavía no hay bajas.</p>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla-chica">
+            <thead>
+              <tr>
+                <th scope="col">Restaurante</th>
+                <th scope="col">Cuándo</th>
+                <th scope="col">Por qué</th>
+                <th scope="col">Hoy</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of m.bajasRecientes; track b.restauranteId + b.fecha) {
+                <tr>
+                  <th scope="row">
+                    <span class="nombre">{{ b.restaurante }}</span>
+                    <span class="subdominio">{{ b.plan }}</span>
+                  </th>
+                  <td>
+                    @if (b.aproximada) {
+                      {{ fechaLima(b.fecha) }} <span class="subdominio">Fecha aproximada</span>
+                    } @else {
+                      {{ fechaHoraLima(b.fecha) }}
+                    }
+                  </td>
+                  <td>{{ b.aproximada ? 'No se sabe (es de antes de que YUZU lo guardara)' : b.detalle }}</td>
+                  <td>
+                    @if (b.recuperado) {
+                      <span class="etiqueta-hoy recuperado">✓ Recuperado</span>
+                    } @else {
+                      <span class="etiqueta-hoy">{{ etiquetaEstado(b.estadoActual) }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <details class="panel desplegable">
+      <summary>¿Cómo se cuenta cada número?</summary>
+      <ul class="explicacion">
+        <li><strong>Ingresos:</strong> cada pago cuenta en el mes en que entró, por el monto que se cobró de verdad.</li>
+        <li>
+          <strong>Ingreso mensual recurrente:</strong> lo que suman al mes los precios de hoy de los planes de los
+          restaurantes con servicio (activos o en gracia) que ya pagaron alguna vez.
+        </li>
+        <li><strong>En prueba:</strong> restaurantes con servicio que todavía no han pagado nunca.</li>
+        <li><strong>Alta:</strong> un restaurante nuevo (cuenta el día en que se creó).</li>
+        <li>
+          <strong>Baja:</strong> un restaurante que se suspendió (por no pagar o desde la consola). Si después paga o lo
+          reactivas, cuenta como <strong>recuperado</strong> en ese mes.
+        </li>
+        <li><strong>Tasa de bajas:</strong> las bajas del mes entre los restaurantes con servicio al empezar el mes.</li>
+        <li>
+          <strong>Antes de esta versión</strong> YUZU no guardaba cuándo se suspendía un restaurante: a los que ya estaban
+          suspendidos se les puso como fecha el día en que se habrían suspendido solos, al terminar sus días de gracia
+          (por eso dice "aproximada"), y las suspensiones que ya se habían arreglado antes no aparecen.
+        </li>
+      </ul>
+    </details>
+  </div>
+}

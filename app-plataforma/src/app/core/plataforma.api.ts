@@ -103,10 +103,102 @@ export interface AdministradorRestaurante {
   dosFactoresQuitadoPor: string | null;
 }
 
+/** Métricas del negocio YUZU (Mejora 11). Los montos en soles; los meses como "2026-12" (hora de Lima). */
+export interface Metricas {
+  generadoEn: string;
+  resumen: ResumenMetricas;
+  meses: MetricaMes[];
+  porPlan: MetricaPlan[];
+  porCanal: MetricaCanal[];
+  bajasRecientes: BajaReciente[];
+  vencenPronto: VencimientoProximo[];
+}
+
+export interface ResumenMetricas {
+  restaurantes: number;
+  activos: number;
+  enGracia: number;
+  suspendidos: number;
+  /** Activos o en gracia que todavía no pagaron nunca. */
+  enPrueba: number;
+  clientesQuePagan: number;
+  /** Lo que suman al mes los planes de los restaurantes activos o en gracia que ya pagaron alguna vez. */
+  ingresoMensualRecurrente: number;
+  cobrosAutomaticos: number;
+  ingresosMes: number;
+  ingresosMesAnterior: number;
+  /** % contra el mes anterior; null si el mes anterior no hubo ingresos. */
+  variacionIngresos: number | null;
+  altasMes: number;
+  bajasMes: number;
+  recuperadosMes: number;
+  tasaBajasMes: number | null;
+  vencenPronto: number;
+  porCobrarPronto: number;
+}
+
+export interface MetricaMes {
+  mes: string;
+  ingresos: number;
+  pagos: number;
+  altas: number;
+  bajas: number;
+  recuperados: number;
+  activosAlCierre: number;
+  /** Bajas del mes entre los activos al empezarlo (%); null si no había activos. */
+  tasaBajas: number | null;
+}
+
+export interface MetricaPlan {
+  id: number;
+  nombre: string;
+  precioMensual: number;
+  aLaVenta: boolean;
+  restaurantesActivos: number;
+  clientesQuePagan: number;
+  ingresoMensualRecurrente: number;
+  ingresosPeriodo: number;
+}
+
+export interface MetricaCanal {
+  /** AUTOMATICO (cobro automático de Culqi), TARJETA, YAPE, EFECTIVO, TRANSFERENCIA, PLIN u OTRO. */
+  canal: string;
+  monto: number;
+  pagos: number;
+}
+
+export interface BajaReciente {
+  restauranteId: number;
+  restaurante: string;
+  plan: string;
+  fecha: string;
+  detalle: string | null;
+  /** De antes de que se guardara el historial: la fecha es aproximada. */
+  aproximada: boolean;
+  recuperado: boolean;
+  estadoActual: string;
+}
+
+export interface VencimientoProximo {
+  restauranteId: number;
+  restaurante: string;
+  plan: string;
+  venceEn: string;
+  dias: number;
+  estado: string;
+  cobroAutomatico: boolean;
+  monto: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlataformaApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/api/plataforma`;
+
+  /** Métricas de los últimos `meses` meses (contando el actual). */
+  metricas(meses: number): Observable<Metricas> {
+    return this.http.get<Metricas>(`${this.url}/metricas`, { params: { meses } });
+  }
 
   planes(): Observable<PlanInfo[]> {
     return this.http.get<PlanInfo[]>(`${this.url}/planes`);

@@ -1,0 +1,150 @@
+/* Mejora 11: gráficos de la pantalla Métricas (SVG). */
+
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 234px;
+}
+
+.grafico {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.grafico:focus {
+  outline: none;
+}
+
+.grafico:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.rejilla {
+  stroke: #e7e9e6;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.rejilla.base {
+  stroke: #b9c2bb;
+}
+
+.eje-y,
+.eje-x {
+  fill: var(--texto-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eje-y {
+  text-anchor: end;
+}
+
+.eje-x {
+  text-anchor: middle;
+}
+
+.eje-x.anio {
+  font-size: 11px;
+}
+
+.etiqueta {
+  fill: var(--texto);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.etiqueta.final {
+  text-anchor: end;
+}
+
+.banda-foco {
+  fill: #f1f4f0;
+}
+
+.marcas.con-foco .columna:not(.activa) {
+  opacity: 0.45;
+}
+
+.area {
+  fill-opacity: 0.1;
+}
+
+.linea {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.punto {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.guia {
+  stroke: #b9c2bb;
+  stroke-width: 1;
+}
+
+.zona {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* El cuadro con el detalle del mes. */
+.detalle {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 190px;
+  padding: 8px 10px;
+  border: 1px solid rgba(11, 11, 11, 0.1);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(20, 40, 30, 0.14);
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-size: 0.85rem;
+}
+
+.detalle p {
+  margin: 0;
+}
+
+.detalle-titulo {
+  margin-bottom: 4px !important;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.detalle-fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detalle-fila strong {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalle-fila span:last-child {
+  color: var(--texto-suave);
+}
+
+.clave {
+  flex: none;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.detalle-extra {
+  color: var(--texto-suave);
+}

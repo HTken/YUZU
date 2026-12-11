@@ -1,0 +1,78 @@
+@let g = geo();
+@if (g.ancho > 0) {
+  <svg
+    class="grafico"
+    [attr.width]="g.ancho"
+    [attr.height]="g.altoTotal"
+    [attr.viewBox]="'0 0 ' + g.ancho + ' ' + g.altoTotal"
+    role="img"
+    tabindex="0"
+    [attr.aria-label]="titulo() + '. Pasa el mouse o usa las flechas para ver cada mes; los números están en la tabla de abajo.'"
+    (pointerleave)="foco.set(null)"
+    (blur)="foco.set(null)"
+    (focus)="foco() === null && foco.set(meses().length - 1)"
+    (keydown)="teclado($event)"
+  >
+    <!-- Rejilla y eje -->
+    @for (t of g.eje; track t.y) {
+      <line class="rejilla" [class.base]="t.cero" [attr.x1]="g.izq" [attr.x2]="g.der" [attr.y1]="t.y" [attr.y2]="t.y" />
+      <text class="eje-y" [attr.x]="g.izq - 8" [attr.y]="t.y" dy="0.32em">{{ t.texto }}</text>
+    }
+    @for (m of g.meses; track m.x) {
+      <text class="eje-x" [attr.x]="m.x" [attr.y]="g.ejeMesesY">{{ m.mes }}</text>
+      @if (m.anio) {
+        <text class="eje-x anio" [attr.x]="m.x" [attr.y]="g.ejeMesesY + 15">{{ m.anio }}</text>
+      }
+    }
+
+    <!-- Columnas -->
+    <g class="marcas" [class.con-foco]="foco() !== null">
+      @for (c of g.columnas; track c.mes) {
+        @if (foco() === c.i) {
+          <rect class="banda-foco" [attr.x]="c.banda.x" [attr.y]="g.arribaY" [attr.width]="c.banda.ancho" [attr.height]="g.abajoY - g.arribaY" />
+        }
+        <g class="columna" [class.activa]="foco() === c.i">
+          @if (c.arriba) {
+            <path [attr.d]="c.arriba" [attr.fill]="arriba().color" />
+          }
+          @if (c.abajo) {
+            <path [attr.d]="c.abajo" [attr.fill]="abajo()?.color" />
+          }
+        </g>
+      }
+    </g>
+    <line class="rejilla base" [attr.x1]="g.izq" [attr.x2]="g.der" [attr.y1]="g.base" [attr.y2]="g.base" />
+
+    @for (e of g.etiquetas; track e.x) {
+      <text class="etiqueta" [attr.x]="e.x" [attr.y]="e.y">{{ e.texto }}</text>
+    }
+
+    <!-- Zonas para pasar el mouse: todo el alto del mes, más grandes que la columna -->
+    @for (c of g.columnas; track c.mes) {
+      <rect
+        class="zona"
+        [attr.x]="c.banda.x"
+        [attr.y]="g.arribaY"
+        [attr.width]="c.banda.ancho"
+        [attr.height]="g.abajoY - g.arribaY + 24"
+        (pointerenter)="foco.set(c.i)"
+        (pointerdown)="foco.set(c.i)"
+      />
+    }
+  </svg>
+  @if (cuadro(); as d) {
+    <div class="detalle" [style.left.px]="d.left" aria-hidden="true">
+      <p class="detalle-titulo">{{ d.titulo }}</p>
+      @for (f of d.filas; track f.nombre) {
+        <p class="detalle-fila">
+          <span class="clave" [style.background]="f.color"></span>
+          <strong>{{ f.valor }}</strong>
+          <span>{{ f.nombre }}</span>
+        </p>
+      }
+      @for (x of d.extra; track x) {
+        <p class="detalle-extra">{{ x }}</p>
+      }
+    </div>
+  }
+}

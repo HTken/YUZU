@@ -12,7 +12,7 @@ respuestas van **en español**.
 | `app-cliente/` | Angular 22: lo que usa el restaurante (mesas, caja, cocina, inventario, informes, configuración) | 4200 |
 | `app-plataforma/` | Angular: consola de YUZU para administrar restaurantes, planes y cobranzas (rol `SUPERADMIN`) | 4300 |
 
-Módulos hechos: planes y vencimientos (y editar planes desde la consola), Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
+Módulos hechos: planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
@@ -21,23 +21,86 @@ reservas de mesas, carta digital con QR, proveedores y compras,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V27` (la última es `V27__editar_planes.sql`; la próxima será `V28__...`).
+Migraciones Flyway: `V2` a `V28` (la última es `V28__historial_restaurantes.sql`; la próxima será `V29__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 10 — editar planes desde la consola** y, antes el mismo día, **Mejora 9 — QR
+Última sesión (11 dic 2026): **Mejora 11 — métricas del negocio YUZU en la consola** y, antes el mismo día, **Mejora 10 —
+editar planes desde la consola**, **Mejora 9 — QR
 para activar el 2FA (con códigos de respaldo)**, **Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con
 QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
 delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
-2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las diez justo abajo). Antes de esto
+2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las once justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 11: métricas del negocio YUZU en la consola**
+
+Decisiones del dueño: una **baja cuenta cuando el restaurante se suspende** (por no pagar o desde la consola) y, si
+después paga o lo reactivan, cuenta como **recuperado**; los **ingresos se cuentan por fecha de pago** (un pago de 3 meses
+suma entero en el mes en que entró), y aparte se muestra el **ingreso mensual recurrente**.
+
+- **Consola: pestaña nueva "Métricas"** (al lado de Restaurantes y Planes). Arriba, el periodo: **últimos 6, 12 o 24
+  meses** (al cambiarlo, lo anterior se queda a medio tono mientras carga) y **"Exportar CSV"** (todo en un archivo).
+- **5 tarjetas**: **Ingresos de diciembre** (hasta hoy, con "▼ −42.9 % vs noviembre" y cuánto fue noviembre),
+  **Ingreso mensual recurrente** (lo que suman al mes los planes de los restaurantes con servicio que ya pagaron alguna
+  vez, y cuántos tienen cobro automático), **Restaurantes con servicio** (activos + en gracia; debajo: en gracia, en
+  prueba = sin pagos todavía, y suspendidos), **Altas** y **Bajas** del mes (con la tasa de bajas y los recuperados).
+- **3 gráficos** (dibujados a mano en SVG, sin librerías): **Ingresos por mes** (columnas; dice el monto del mes más
+  alto y el del mes actual), **Altas y bajas por mes** (altas hacia arriba en azul, bajas hacia abajo en rojo) y
+  **Restaurantes con servicio al cierre de cada mes** (línea). Al pasar el mouse (o tocar en el celular, o con las
+  flechas del teclado) se ve el detalle del mes: "setiembre de 2026 · S/ 1,012.00 ingresos · 6 pagos". Los colores se
+  revisaron con un validador de paleta (contraste y daltonismo).
+- **"Ver los números de cada mes"**: la tabla con ingresos, pagos, altas, bajas, recuperados, con servicio al cierre y
+  tasa de bajas.
+- **Por plan** (con servicio, cuántos pagan, recurrente al mes e ingresos del periodo), **Cómo pagan** (barras de mayor a
+  menor: cobro automático, transferencia, Yape, Plin, efectivo, tarjeta desde Mi plan; con cuántos pagos y qué parte),
+  **Vencen en los próximos 7 días** (y los que ya están en gracia; "Por cobrar a mano: S/ 306.00", sin contar los de
+  cobro automático) y **Bajas recientes** (las últimas 10: cuándo, por qué —"No pagó a tiempo", "Lo suspendió
+  superadmin"— y cómo están hoy: "✓ Recuperado" o "Suspendido"). Abajo, "¿Cómo se cuenta cada número?".
+- **Ojo, el historial empieza ahora:** antes YUZU no guardaba cuándo se suspendía un restaurante. Al instalar esta
+  versión, a los que ya estaban suspendidos se les pone como fecha el día en que se habrían suspendido solos (el día
+  después de sus 3 días de gracia) y salen como **"Fecha aproximada"**; las suspensiones que ya se habían arreglado antes
+  no aparecen. Las altas sí salen bien desde siempre (la fecha en que se creó cada restaurante).
+- Backend: `V28__historial_restaurantes.sql` (tabla `restaurante_eventos`: SUSPENDIDO o REACTIVADO, con el detalle, la
+  fecha y si es aproximada; completa las bajas de los que ya estaban suspendidos). Se anota una baja al suspender desde
+  la consola y en "Revisar vencimientos" (`HistorialRestaurantes`), y un recuperado al reactivar desde la consola o al
+  registrar un pago de un restaurante suspendido (a mano, con tarjeta o por cobro automático). Endpoint (regla de
+  `/api/plataforma/**`, SUPERADMIN): `GET /api/plataforma/metricas?meses=12` (`MetricasService`, `MetricasController`,
+  `MetricasDto`). Lógica pura: `plataforma/CalculosMetricas.java` (los meses en hora de Lima, ingresos, altas, bajas,
+  recuperados, con servicio al cierre, tasa de bajas, variación y forma de pago: el cobro automático se reconoce porque
+  lo registra `webhook:culqi`).
+
+**Verificado de verdad:** `mvn clean test` (**283 pruebas en verde**, 7 nuevas: `CalculosMetricasTest` (6: el mes en hora de
+Lima (el 1 de diciembre a las 3:00 UTC todavía es noviembre), ingresos por fecha de pago, altas/bajas/recuperados y con
+servicio al cierre, tasa sin activos, variación y forma de pago) y **`MetricasConsolaTest`** contra un MySQL 8 real con
+Testcontainers: suspender desde la consola anota la baja (dos veces seguidas no cuenta doble), pagar la recupera, "Revisar
+vencimientos" anota "No pagó a tiempo", las métricas suben lo que deben y un ADMIN de restaurante recibe 403; la
+migración V28 corrió ahí), `ng build` de los 2 frontends sin errores. **Probado en un navegador** (Playwright) con
+backend y base temporales (ya borrados): la base se creó **hasta V27**, se cargaron 11 restaurantes ficticios con pagos
+desde 2025 (3 ya suspendidos) y luego el backend aplicó **V28**, que les puso la baja aproximada correcta (vencía el 1/9
+→ baja el 5/9 a las 00:00 de Lima); un restaurante suspendido pagó con Yape (salió "✓ Recuperado") y la consola
+suspendió otro. Los números de la pantalla coincidieron con los calculados a mano (diciembre S/ 317 vs noviembre S/ 555 =
+−42.9 %, recurrente S/ 754, tasa de bajas 14.3 %); el detalle al pasar el mouse, las flechas del teclado, la tabla, el
+CSV y los 24 meses funcionaron; en celular (390 px) se ve sin scroll de lado (las tablas de vencimientos y bajas pasan
+a tarjetitas). **No probado:** en tu PC, ni con datos reales de cobros automáticos de Culqi (se simularon en la base).
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V28__historial_restaurantes.sql`; nuevos
+`restaurante/EventoRestaurante.java`, `restaurante/EventoRestauranteRepository.java`,
+`restaurante/HistorialRestaurantes.java`, `plataforma/CalculosMetricas.java`, `plataforma/MetricasDto.java`,
+`plataforma/MetricasService.java`, `plataforma/MetricasController.java` y las pruebas `CalculosMetricasTest` y
+`MetricasConsolaTest`; modificados `plataforma/PlataformaService.java` (suspender y reactivar) y
+`suscripcion/SuscripcionService.java` (vencimientos y pagos). `app-plataforma/`: nuevos `core/metricas.ts`,
+`pages/metricas/metricas.ts/.html/.css`, `metricas-celular.css`, `grafico-columnas.ts/.html`, `grafico-linea.ts/.html`,
+`graficos.ts` y `graficos.css`; modificados `core/plataforma.api.ts`, `app.routes.ts` y `pages/shell/shell.html`
+(pestaña Métricas). Ningún `.css` existente se tocó. `app-cliente/`: sin cambios (no usa las métricas; se confirmó que
+sigue compilando).
 
 **Mejora 10: editar planes desde la consola**
 
@@ -1173,7 +1236,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 11 (métricas del negocio YUZU en la consola), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 12 (varias sucursales), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -1192,7 +1255,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V28__...`). Nunca se edita una migración ya aplicada.
+  (`V29__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -1234,7 +1297,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 8. ~~Proveedores y compras (deudas, el stock sube al recibir).~~ **Hecho (11 dic 2026).**
 9. ~~QR para activar el 2FA.~~ **Hecho (11 dic 2026)**, con códigos de respaldo y quitar el 2FA desde la consola.
 10. ~~Editar planes desde la consola de plataforma.~~ **Hecho (11 dic 2026).**
-11. Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).
+11. ~~Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).~~ **Hecho (11 dic 2026).**
 12. Varias sucursales — regla del dueño: **cada sucursal paga su propio plan**, pero quedan vinculadas
     entre sí (mismo dueño, informes juntos). Es el cambio más grande (toca a todo el sistema), por eso va
     al final.

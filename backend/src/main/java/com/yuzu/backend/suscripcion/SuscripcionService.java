@@ -21,6 +21,7 @@ import com.yuzu.backend.pago.Pago;
 import com.yuzu.backend.pago.PagoRepository;
 import com.yuzu.backend.plan.Plan;
 import com.yuzu.backend.plan.PlanRepository;
+import com.yuzu.backend.restaurante.HistorialRestaurantes;
 import com.yuzu.backend.restaurante.Restaurante;
 import com.yuzu.backend.restaurante.RestauranteRepository;
 import com.yuzu.backend.usuario.UsuarioRepository;
@@ -38,6 +39,7 @@ public class SuscripcionService {
     private final InsumoRepository insumos;
     private final PagoRepository pagos;
     private final CulqiSuscripcionRepository cobrosAutomaticos;
+    private final HistorialRestaurantes historial;
     private final AvisoVencimientoService avisoVencimiento;
     private final int diasGracia;
     private final int diasAviso;
@@ -50,6 +52,7 @@ public class SuscripcionService {
                               InsumoRepository insumos,
                               PagoRepository pagos,
                               CulqiSuscripcionRepository cobrosAutomaticos,
+                              HistorialRestaurantes historial,
                               AvisoVencimientoService avisoVencimiento,
                               @Value("${yuzu.suscripcion.dias-gracia:3}") int diasGracia,
                               @Value("${yuzu.suscripcion.dias-aviso:3}") int diasAviso) {
@@ -61,6 +64,7 @@ public class SuscripcionService {
         this.insumos = insumos;
         this.pagos = pagos;
         this.cobrosAutomaticos = cobrosAutomaticos;
+        this.historial = historial;
         this.avisoVencimiento = avisoVencimiento;
         this.diasGracia = diasGracia;
         this.diasAviso = diasAviso;
@@ -200,6 +204,9 @@ public class SuscripcionService {
         LocalDate despues = base.plusMonths(meses);
 
         restaurante.setVenceEn(despues);
+        if ("SUSPENDIDO".equals(restaurante.getEstado())) {
+            historial.reactivado(restauranteId, "Pagó (" + metodo.toLowerCase() + ")");
+        }
         restaurante.setEstado("ACTIVO");
         restaurantes.save(restaurante);
 
@@ -232,6 +239,7 @@ public class SuscripcionService {
 
         for (Restaurante r : restaurantes.findByEstadoAndVenceEnBefore("ACTIVO", hoy)) {
             if (hoy.isAfter(r.getVenceEn().plusDays(diasGracia))) {
+                historial.suspendido(r.getId(), "No pagó a tiempo");
                 r.setEstado("SUSPENDIDO");
                 restaurantes.save(r);
                 suspendidos++;
@@ -245,6 +253,7 @@ public class SuscripcionService {
         }
 
         for (Restaurante r : restaurantes.findByEstadoAndVenceEnBefore("EN_GRACIA", hoy.minusDays(diasGracia))) {
+            historial.suspendido(r.getId(), "No pagó a tiempo");
             r.setEstado("SUSPENDIDO");
             restaurantes.save(r);
             suspendidos++;
