@@ -92,6 +92,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/clientes/*/ajustes").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/clientes/programa").hasRole("ADMIN")
                 .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
+                // Reservas de mesas: administrador, cajero y mozo las toman, cambian y cancelan. Cocina no las usa.
+                .requestMatchers("/api/reservas/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
                 // Cocina (ver lo que hay que preparar y marcarlo como listo): administrador y cocina.
                 .requestMatchers("/api/cocina/**").hasAnyRole("ADMIN", "COCINA")
                 // Caja (abrir, cerrar, cobrar, ingresos y egresos): administrador y cajero.

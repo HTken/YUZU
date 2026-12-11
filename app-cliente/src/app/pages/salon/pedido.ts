@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
 import { CajaApi, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
@@ -21,6 +21,8 @@ import {
 } from '../../core/descuentos';
 import { PATRON_MONTO, aNumero, centavos, normalizar, soles, textoTiempo, ticketNumero } from '../../core/formato';
 import { Mesa, MesasApi } from '../../core/mesas.api';
+import { Reserva, ReservasApi } from '../../core/reservas.api';
+import { horaReserva, textoMesas, textoPersonas } from '../../core/reservas';
 import {
   DescuentoRequest,
   EstadoItem,
@@ -87,7 +89,13 @@ interface Confirmacion {
   selector: 'app-pedido-mesa',
   imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente, DatosEntrega],
   templateUrl: './pedido.html',
-  styleUrls: ['./pedido.css', './pedido-descuentos.css', './pedido-division.css', './pedido-clientes.css'],
+  styleUrls: [
+    './pedido.css',
+    './pedido-descuentos.css',
+    './pedido-division.css',
+    './pedido-clientes.css',
+    './pedido-reservas.css',
+  ],
 })
 export class PedidoMesa implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -109,6 +117,7 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaSeparado = viewChild.required(CobroSeparado);
   private readonly ventanaCliente = viewChild.required(ElegirCliente);
   private readonly clientesApi = inject(ClientesApi);
+  private readonly reservasApi = inject(ReservasApi);
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
   /** En /llevar/:pedidoId la pantalla es de un pedido para llevar o delivery (sin mesa). */
@@ -144,6 +153,14 @@ export class PedidoMesa implements OnInit {
   protected readonly ocupado = signal(false);
   protected readonly error = signal('');
   protected readonly aviso = signal('');
+
+  /** La reserva que tiene esta mesa ahora (desde 1 hora antes hasta 15 minutos después de su hora), o null. */
+  protected readonly reserva = signal<Reserva | null>(null);
+  protected readonly horaReserva = horaReserva;
+  protected readonly textoPersonas = textoPersonas;
+  protected readonly textoMesas = textoMesas;
+  /** Ya confirmó que sienta a otro cliente en la mesa reservada: no se vuelve a preguntar. */
+  private ocuparIgual = false;
 
   protected readonly categoriaElegida = signal<number | null>(null);
   protected readonly busqueda = signal('');
@@ -510,8 +527,10 @@ export class PedidoMesa implements OnInit {
       categorias: this.catalogo.categorias(),
       productos: this.catalogo.productos(),
       pedido: this.pedidoDeLaPantalla(),
+      reservas: this.reservasDeLaPantalla(),
     }).subscribe({
-      next: ({ mesas, categorias, productos, pedido }) => {
+      next: ({ mesas, categorias, productos, pedido, reservas }) => {
+        this.reserva.set(this.reservaDeEstaMesa(reservas));
         const mesa = mesas.find((m) => m.id === this.mesaId && m.activo) ?? null;
         this.mesa.set(mesa);
         this.categorias.set(categorias);
@@ -558,11 +577,45 @@ export class PedidoMesa implements OnInit {
     );
   }
 
+  /** Las reservas que ahora se ven en el mapa. Si no cargan (un servidor sin esta mejora), la mesa funciona igual. */
+  private reservasDeLaPantalla(): Observable<Reserva[]> {
+    return this.sinMesa ? of([]) : this.reservasApi.enElMapa().pipe(catchError(() => of([] as Reserva[])));
+  }
+
+  /** La reserva de esta mesa (si tiene dos cerca, la más temprana: vienen ordenadas por hora). */
+  private reservaDeEstaMesa(reservas: Reserva[]): Reserva | null {
+    return reservas.find((r) => r.estado === 'PENDIENTE' && r.mesas.some((m) => m.id === this.mesaId)) ?? null;
+  }
+
+  /** Llegó el cliente de la reserva: se abre su cuenta aquí y se le juntan las otras mesas de su reserva. */
+  protected llegoReserva(): void {
+    const r = this.reserva();
+    if (!r || this.ocupado() || this.sinMesa) {
+      return;
+    }
+    const mesas = [this.mesaId, ...r.mesas.map((m) => m.id).filter((id) => id !== this.mesaId)];
+    this.limpiarMensajes();
+    this.ocupado.set(true);
+    this.reservasApi
+      .llego(r.id, mesas)
+      .pipe(switchMap((llegada) => this.pedidoDeLaPantalla().pipe(map((pedido) => ({ llegada, pedido })))))
+      .subscribe({
+        next: ({ llegada, pedido }) => {
+          this.ocupado.set(false);
+          this.reserva.set(null);
+          this.pedido.set(pedido);
+          this.aviso.set(`${r.nombre} llegó: se abrió su cuenta en ${textoMesas(llegada.reserva)}.`);
+        },
+        error: (e: HttpErrorResponse) => this.fallo(e),
+      });
+  }
+
   /** Vuelve a pedir la cuenta sin mostrar "Cargando…" (otro equipo cambió algo). Si falla, se queda lo que había. */
   private recargarEnVivo(): void {
     if (this.cargando() || this.errorCarga()) {
       return;
     }
+    this.reservasDeLaPantalla().subscribe((reservas) => this.reserva.set(this.reservaDeEstaMesa(reservas)));
     const antes = this.pedido();
     this.pedidoDeLaPantalla().subscribe({
       next: (pedido) => {
@@ -629,6 +682,24 @@ export class PedidoMesa implements OnInit {
       return;
     }
     this.limpiarMensajes();
+
+    // Mesa libre pero reservada para dentro de poco: se pide confirmar antes de sentar a otro cliente.
+    const reserva = this.reserva();
+    if (!this.pedido() && !this.sinMesa && reserva && !this.ocuparIgual) {
+      this.confirmar({
+        titulo: 'Esta mesa está reservada',
+        mensaje:
+          `Está reservada a las ${horaReserva(reserva.fechaHora)} para ${reserva.nombre} ` +
+          `(${textoPersonas(reserva.personas)}). ¿Sentar aquí a otro cliente igual? Si es el cliente de la reserva, ` +
+          `mejor usa «Llegó» arriba de la cuenta.`,
+        boton: 'Sí, ocupar igual',
+        accion: () => {
+          this.ocuparIgual = true;
+          this.agregar(producto);
+        },
+      });
+      return;
+    }
     this.ocupado.set(true);
 
     const actual = this.pedido();

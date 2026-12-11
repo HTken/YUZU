@@ -17,6 +17,7 @@ import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.pedido.MesaUnidaRepository;
 import com.yuzu.backend.pedido.Pedido;
 import com.yuzu.backend.pedido.PedidoRepository;
+import com.yuzu.backend.reserva.ReservasService;
 import com.yuzu.backend.suscripcion.SuscripcionService;
 
 /**
@@ -34,17 +35,20 @@ public class MesasService {
     private final PedidoRepository pedidos;
     private final MesaUnidaRepository mesasUnidas;
     private final SuscripcionService suscripcion;
+    private final ReservasService reservas;
 
     public MesasService(SalonRepository salones,
                         MesaRepository mesas,
                         PedidoRepository pedidos,
                         MesaUnidaRepository mesasUnidas,
-                        SuscripcionService suscripcion) {
+                        SuscripcionService suscripcion,
+                        ReservasService reservas) {
         this.salones = salones;
         this.mesas = mesas;
         this.pedidos = pedidos;
         this.mesasUnidas = mesasUnidas;
         this.suscripcion = suscripcion;
+        this.reservas = reservas;
     }
 
     // ------------------------------------------------------------------- salones
@@ -185,6 +189,16 @@ public class MesasService {
         if (mesa.isActivo() && !request.activo() && mesasUnidas.existsByRestauranteIdAndMesaId(restauranteId, id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La mesa " + mesa.getNombre() + " está unida a una cuenta abierta. Sepárala antes de desactivarla.");
+        }
+
+        // Ni una mesa con reservas pendientes: la reserva quedaría en una mesa que nadie ve en el mapa.
+        if (mesa.isActivo() && !request.activo()) {
+            String reserva = reservas.proximaReservaDeLaMesa(restauranteId, id);
+            if (reserva != null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La mesa " + mesa.getNombre()
+                        + " tiene reservas pendientes (la próxima: " + reserva
+                        + "). Cámbialas de mesa o cancélalas antes de desactivarla.");
+            }
         }
 
         // Volver a activar una mesa también consume un cupo del plan.

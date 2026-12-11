@@ -152,6 +152,27 @@
         </p>
       }
 
+      @if (reserva(); as r) {
+        @if (pedido()) {
+          <p class="reserva-mesa aviso-reserva" role="status">
+            <strong>Ojo:</strong> esta mesa tiene una reserva a las {{ horaReserva(r.fechaHora) }} ({{ r.nombre }},
+            {{ textoPersonas(r.personas) }}).
+          </p>
+        } @else {
+          <div class="reserva-mesa" role="status">
+            <p class="rm-titulo">Reservada a las {{ horaReserva(r.fechaHora) }}</p>
+            <p class="rm-datos">{{ r.nombre }} · {{ textoPersonas(r.personas) }} · {{ textoMesas(r) }}</p>
+            @if (r.nota) {
+              <p class="rm-nota">{{ r.nota }}</p>
+            }
+            <button type="button" class="primario ancho" [disabled]="ocupado()" (click)="llegoReserva()">
+              Llegó {{ r.nombre }}: sentar aquí
+            </button>
+            <small class="rm-ayuda">Si se sienta otro cliente, toca un producto de la carta: te pedirá confirmar.</small>
+          </div>
+        }
+      }
+
       @if (pedido(); as p) {
         <div class="cliente-cuenta">
           @if (p.cliente; as c) {

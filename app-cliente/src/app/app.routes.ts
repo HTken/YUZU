@@ -70,6 +70,11 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'reservas',
+        canActivate: [soloRoles('ADMIN', 'CAJERO', 'MOZO')],
+        loadComponent: () => import('./pages/reservas/reservas').then((m) => m.Reservas),
+      },
+      {
         path: 'clientes',
         canActivate: [soloRoles('ADMIN', 'CAJERO', 'MOZO')],
         loadComponent: () => import('./pages/clientes/clientes').then((m) => m.Clientes),

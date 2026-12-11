@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 
 import { EnVivo } from '../../core/en-vivo.service';
 import { textoTiempo, soles } from '../../core/formato';
 import { Mesa, MesasApi, Salon } from '../../core/mesas.api';
 import { PedidoResumen, PedidosApi } from '../../core/pedidos.api';
+import { Reserva, ReservasApi } from '../../core/reservas.api';
+import { horaReserva, textoCorto } from '../../core/reservas';
 
 interface MesaEnSalon {
   mesa: Mesa;
@@ -18,6 +20,8 @@ interface MesaEnSalon {
   irA: number;
   /** Las otras mesas que ocupa su cuenta ("Mesa 2, Mesa 3"), si es la principal. */
   conMesas: string;
+  /** La reserva que ahora mismo tiene esta mesa (desde 1 hora antes hasta 15 minutos después), o null. */
+  reserva: Reserva | null;
 }
 
 interface GrupoSalon {
@@ -30,19 +34,23 @@ interface GrupoSalon {
   selector: 'app-salon-mesas',
   imports: [RouterLink],
   templateUrl: './salon.html',
-  styleUrls: ['./salon.css', './salon-unidas.css'],
+  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
   private readonly pedidosApi = inject(PedidosApi);
+  private readonly reservasApi = inject(ReservasApi);
   private readonly destruccion = inject(DestroyRef);
   private readonly enVivo = inject(EnVivo);
 
   protected readonly soles = soles;
+  protected readonly horaReserva = horaReserva;
+  protected readonly textoCorto = textoCorto;
 
   protected readonly salones = signal<Salon[]>([]);
   protected readonly mesas = signal<Mesa[]>([]);
   protected readonly abiertos = signal<PedidoResumen[]>([]);
+  protected readonly reservas = signal<Reserva[]>([]);
   protected readonly cargando = signal(true);
   protected readonly errorLista = signal('');
 
@@ -52,6 +60,15 @@ export class SalonMesas implements OnInit {
   protected readonly grupos = computed<GrupoSalon[]>(() => {
     const porMesa = new Map(this.abiertos().map((p) => [p.mesaId, p]));
     const nombres = new Map(this.mesas().map((m) => [m.id, m.nombre]));
+    // Si una mesa tiene dos reservas cerca, se muestra la más temprana (vienen ordenadas por hora).
+    const reservadas = new Map<number, Reserva>();
+    for (const r of this.reservas()) {
+      for (const m of r.mesas) {
+        if (!reservadas.has(m.id)) {
+          reservadas.set(m.id, r);
+        }
+      }
+    }
     const unidas = new Map<number, PedidoResumen>();
     for (const p of this.abiertos()) {
       for (const id of p.mesasUnidas) {
@@ -73,6 +90,7 @@ export class SalonMesas implements OnInit {
               unidaA: unida ? (nombres.get(unida.mesaId) ?? 'otra mesa') : null,
               irA: unida ? unida.mesaId : mesa.id,
               conMesas: propia ? propia.mesasUnidas.map((id) => nombres.get(id) ?? '').filter(Boolean).join(', ') : '',
+              reserva: reservadas.get(mesa.id) ?? null,
             };
           }),
       }))
@@ -84,7 +102,12 @@ export class SalonMesas implements OnInit {
   );
 
   protected readonly libres = computed(() =>
-    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null).length, 0),
+    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null && m.reserva === null).length, 0),
+  );
+
+  /** Libres, pero reservadas para dentro de poco. */
+  protected readonly reservadas = computed(() =>
+    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null && m.reserva !== null).length, 0),
   );
 
   ngOnInit(): void {
@@ -104,7 +127,8 @@ export class SalonMesas implements OnInit {
 
   protected etiquetaMesa(m: MesaEnSalon): string {
     const estado = m.unidaA ? `unida a ${m.unidaA}` : m.pedido ? 'ocupada' : 'libre';
-    return `${m.mesa.nombre}, ${estado}`;
+    const reserva = m.reserva ? `, reservada a las ${horaReserva(m.reserva.fechaHora)}` : '';
+    return `${m.mesa.nombre}, ${estado}${reserva}`;
   }
 
   /** Con silencioso = true no se muestra "Cargando…" y, si falla, se conserva lo que ya había. */
@@ -118,11 +142,14 @@ export class SalonMesas implements OnInit {
       salones: this.mesasApi.salones(),
       mesas: this.mesasApi.mesas(),
       abiertos: this.pedidosApi.abiertos(),
+      // Si las reservas no cargan (por ejemplo, un servidor sin esta mejora), el mapa se dibuja igual, sin ellas.
+      reservas: this.reservasApi.enElMapa().pipe(catchError(() => of([] as Reserva[]))),
     }).subscribe({
-      next: ({ salones, mesas, abiertos }) => {
+      next: ({ salones, mesas, abiertos, reservas }) => {
         this.salones.set(salones);
         this.mesas.set(mesas);
         this.abiertos.set(abiertos);
+        this.reservas.set(reservas);
         this.ahora.set(Date.now());
         this.cargando.set(false);
         this.errorLista.set('');

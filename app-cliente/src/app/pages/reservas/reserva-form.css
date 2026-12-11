@@ -1,0 +1,131 @@
+/* Ventana de una reserva (Mejora 6). La base (ventana, campos, botones) viene de pedido.css. */
+
+dialog {
+  width: min(620px, 94vw);
+}
+
+.campos-reserva {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 12px;
+}
+
+.campos-reserva.dos {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.contador-personas {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 6px;
+}
+
+.contador-personas input {
+  text-align: center;
+}
+
+.contador-personas button {
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.cliente-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--borde);
+  border-radius: 10px;
+}
+
+.cliente-reserva > .enlace:only-child {
+  padding-left: 0;
+}
+
+.mesas-reserva {
+  margin: 0 0 14px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.mesas-reserva legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.mesas-reserva .ayuda {
+  margin: 0 0 8px;
+}
+
+.salon-reserva {
+  margin: 8px 0 6px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.fichas-mesas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ficha-mesa {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ficha-mesa small {
+  color: var(--texto-suave);
+}
+
+.ficha-mesa.elegida {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+  font-weight: 700;
+}
+
+.ficha-mesa:focus-visible {
+  outline: 3px solid var(--yuzu);
+}
+
+.ficha-orden {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font-size: 0.75rem;
+}
+
+.aviso-capacidad {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff8d6;
+  color: var(--texto);
+}
+
+.botones {
+  flex-wrap: wrap;
+}

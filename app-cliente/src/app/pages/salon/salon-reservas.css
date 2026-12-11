@@ -1,0 +1,36 @@
+/* Mesas reservadas en el mapa (Mejora 6): desde 1 hora antes de la reserva hasta 15 minutos después. */
+
+.punto.reservada {
+  margin-left: 10px;
+  background: #3b66c4;
+}
+
+.mesa.reservada {
+  border-color: #8aa6e0;
+  border-style: dashed;
+  background: #f1f5fd;
+}
+
+.mesa.reservada:hover {
+  background: #e6edfb;
+}
+
+.mesa.reservada .mesa-estado {
+  color: #2a4f9e;
+}
+
+.mesa.reservada .mesa-estado::before {
+  background: #3b66c4;
+}
+
+.mesa-reserva {
+  margin-top: 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* En una mesa ocupada: avisa que viene una reserva (para apurar la cuenta o buscarle otra mesa). */
+.mesa-aviso.reserva {
+  background: #dfe8fb;
+  color: #2a4f9e;
+}

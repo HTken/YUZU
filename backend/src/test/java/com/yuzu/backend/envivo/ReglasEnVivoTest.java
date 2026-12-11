@@ -38,6 +38,13 @@ class ReglasEnVivoTest {
     }
 
     @Test
+    void unaReservaActualizaLasReservasYElMapa() {
+        assertEquals(List.of("RESERVAS", "PEDIDOS"), ReglasEnVivo.temas("POST", "/api/reservas", 200));
+        assertEquals(List.of("RESERVAS", "PEDIDOS"), ReglasEnVivo.temas("POST", "/api/reservas/4/llego", 200));
+        assertTrue(ReglasEnVivo.temas("GET", "/api/reservas/mapa", 200).isEmpty());
+    }
+
+    @Test
     void lasConsultasNoAvisanANadie() {
         assertTrue(ReglasEnVivo.temas("GET", "/api/pedidos/abiertos", 200).isEmpty());
         assertTrue(ReglasEnVivo.temas("OPTIONS", "/api/pedidos/1", 200).isEmpty());

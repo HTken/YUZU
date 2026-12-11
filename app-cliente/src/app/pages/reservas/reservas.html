@@ -1,0 +1,190 @@
+<header class="cabecera">
+  <div>
+    <h1>Reservas</h1>
+    <p class="descripcion">
+      La mesa reservada se ve en el mapa desde 1 hora antes. Si el cliente no llega en 15 minutos, la reserva queda
+      como «No llegó» y la mesa se libera sola.
+    </p>
+  </div>
+  <div class="acciones-cabecera">
+    <button type="button" class="primario" (click)="nueva()">Nueva reserva</button>
+  </div>
+</header>
+
+<nav class="dias" aria-label="Elegir el día">
+  <button type="button" class="secundario dia-flecha" aria-label="Día anterior" (click)="moverDia(-1)">‹</button>
+  <div class="dia-actual">
+    <strong>{{ nombreDelDia() }}</strong>
+    <label class="oculto" for="dia-reservas">Día</label>
+    <input id="dia-reservas" type="date" [value]="dia()" (change)="irA($any($event.target).value)" />
+  </div>
+  <button type="button" class="secundario dia-flecha" aria-label="Día siguiente" (click)="moverDia(1)">›</button>
+  @if (dia() !== hoy()) {
+    <button type="button" class="secundario" (click)="irA(hoy())">Hoy</button>
+  }
+</nav>
+
+@if (error()) {
+  <p class="mensaje error" role="alert">{{ error() }}</p>
+}
+@if (aviso()) {
+  <p class="mensaje ok" role="status">{{ aviso() }}</p>
+}
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando las reservas…</p>
+} @else if (errorCarga()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ errorCarga() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  @if (resumen().reservas > 0) {
+    <p class="resumen-reservas" role="status">
+      <strong>{{ resumen().reservas }} {{ resumen().reservas === 1 ? 'reserva' : 'reservas' }}</strong>
+      · {{ textoPersonas(resumen().personas) }}
+      @if (resumen().pendientes > 0) {
+        · {{ resumen().pendientes }} por llegar
+      }
+      @if (resumen().llegaron > 0) {
+        · {{ resumen().llegaron }} {{ resumen().llegaron === 1 ? 'llegó' : 'llegaron' }}
+      }
+    </p>
+  }
+
+  @if (lista().length === 0) {
+    <div class="vacio-reservas">
+      <p>No hay reservas para este día.</p>
+      <button type="button" class="secundario" (click)="nueva()">Tomar una reserva</button>
+    </div>
+  } @else {
+    <ul class="lista-reservas">
+      @for (r of lista(); track r.id) {
+        <li>
+          <article
+            class="reserva"
+            [class.pendiente]="r.estado === 'PENDIENTE'"
+            [class.llego]="r.estado === 'LLEGO'"
+            [class.no-llego]="r.estado === 'NO_LLEGO'"
+            [class.cancelada]="r.estado === 'CANCELADA'"
+            [attr.aria-label]="'Reserva de ' + r.nombre + ' a las ' + horaReserva(r.fechaHora)"
+          >
+            <div class="reserva-hora">
+              <strong>{{ horaReserva(r.fechaHora) }}</strong>
+              <span class="estado-reserva" [attr.data-estado]="r.estado">{{ textoEstado(r.estado) }}</span>
+            </div>
+
+            <div class="reserva-datos">
+              <p class="reserva-nombre">
+                {{ r.nombre }}
+                <span class="reserva-personas">{{ textoPersonas(r.personas) }}</span>
+                @if (r.cliente) {
+                  <span class="etiqueta-frecuente">Cliente frecuente</span>
+                }
+              </p>
+              <p class="reserva-detalle">
+                {{ textoMesas(r) }}
+                @if (r.telefono) {
+                  · <a [href]="'tel:' + r.telefono">{{ r.telefono }}</a>
+                }
+              </p>
+              @if (r.nota) {
+                <p class="reserva-nota">{{ r.nota }}</p>
+              }
+              <p class="reserva-quien">
+                Anotada por {{ r.creadaPor }}
+                @if (r.actualizadaPor) {
+                  · cambiada por {{ r.actualizadaPor }}
+                }
+              </p>
+            </div>
+
+            <div class="reserva-acciones">
+              @switch (r.estado) {
+                @case ('PENDIENTE') {
+                  <button type="button" class="primario" [disabled]="ocupado() === r.id" (click)="llego(r)">Llegó</button>
+                  <button type="button" class="secundario" [disabled]="ocupado() === r.id" (click)="editar(r)">Cambiar</button>
+                  @if (whatsApp(r); as enlace) {
+                    <a class="secundario boton-enlace" [href]="enlace" target="_blank" rel="noopener">WhatsApp</a>
+                  }
+                  <button type="button" class="texto" [disabled]="ocupado() === r.id" (click)="noLlego(r)">No llegó</button>
+                  <button type="button" class="texto peligro" [disabled]="ocupado() === r.id" (click)="cancelar(r)">
+                    Cancelar
+                  </button>
+                }
+                @case ('NO_LLEGO') {
+                  <button type="button" class="secundario" [disabled]="ocupado() === r.id" (click)="llego(r)">
+                    Llegó tarde
+                  </button>
+                }
+                @case ('LLEGO') {
+                  @if (r.mesas.length > 0) {
+                    <a class="secundario boton-enlace" [routerLink]="['/mesas', r.mesas[0].id]">Ver la mesa</a>
+                  }
+                }
+                @case ('CANCELADA') {
+                  @if (puedeRecuperar(r)) {
+                    <button type="button" class="texto" [disabled]="ocupado() === r.id" (click)="recuperar(r)">
+                      Volver a dejarla pendiente
+                    </button>
+                  }
+                }
+              }
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<app-reserva-form (guardada)="alGuardar($event)" />
+
+<dialog #dlgSentar aria-labelledby="titulo-sentar" class="dialogo-sentar">
+  @if (sentando(); as r) {
+    <h2 id="titulo-sentar">Llegó {{ r.nombre }}</h2>
+    <p class="ayuda-dialogo">
+      {{ textoPersonas(r.personas) }} · reserva de las {{ horaReserva(r.fechaHora) }}. Elige dónde se sienta: se abre su
+      cuenta en la primera mesa y se le juntan las demás.
+    </p>
+    @if (errorSentar()) {
+      <p class="mensaje error" role="alert">{{ errorSentar() }}</p>
+    }
+    <div class="fichas-sentar">
+      @for (m of mesasParaSentar(); track m.mesa.id) {
+        <button
+          type="button"
+          class="ficha-sentar"
+          [class.elegida]="elegidaParaSentar(m.mesa.id)"
+          [class.ocupada]="!m.libre"
+          [disabled]="!m.libre"
+          [attr.aria-pressed]="elegidaParaSentar(m.mesa.id)"
+          (click)="alternarParaSentar(m)"
+        >
+          @if (elegidaParaSentar(m.mesa.id)) {
+            <span class="ficha-orden" aria-hidden="true">{{ posicionParaSentar(m.mesa.id) }}</span>
+          }
+          {{ m.mesa.nombre }}
+          <small>{{ m.libre ? m.mesa.capacidad + ' pers.' : m.estado }}</small>
+        </button>
+      }
+    </div>
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cerrarSentar()">Volver</button>
+      <button type="button" class="primario" [disabled]="ocupado() !== null" (click)="sentar()">
+        {{ ocupado() !== null ? 'Abriendo…' : 'Sentar y abrir la cuenta' }}
+      </button>
+    </div>
+  }
+</dialog>
+
+<dialog #dlgConfirmar aria-labelledby="titulo-confirmar-reserva">
+  @if (confirmacion(); as c) {
+    <h2 id="titulo-confirmar-reserva">{{ c.titulo }}</h2>
+    <p class="ayuda-dialogo">{{ c.mensaje }}</p>
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelarConfirmacion()">No, volver</button>
+      <button type="button" class="primario" (click)="aceptarConfirmacion()">{{ c.boton }}</button>
+    </div>
+  }
+</dialog>

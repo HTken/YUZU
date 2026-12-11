@@ -7,11 +7,11 @@ import { TipoPedido } from './pedidos.api';
 /**
  * Qué cambió en el restaurante (el servidor lo decide, ver ReglasEnVivo en el backend):
  * PEDIDOS = el mapa de mesas, una cuenta o el tablero de para llevar; COCINA = la pantalla de cocina;
- * CAJA = la pantalla de caja.
+ * CAJA = la pantalla de caja; RESERVAS = la pantalla de reservas.
  */
-export type TemaEnVivo = 'PEDIDOS' | 'COCINA' | 'CAJA';
+export type TemaEnVivo = 'PEDIDOS' | 'COCINA' | 'CAJA' | 'RESERVAS';
 
-const TODOS_LOS_TEMAS: TemaEnVivo[] = ['PEDIDOS', 'COCINA', 'CAJA'];
+const TODOS_LOS_TEMAS: TemaEnVivo[] = ['PEDIDOS', 'COCINA', 'CAJA', 'RESERVAS'];
 
 /**
  * apagado: sin sesión. conectando: abriendo la conexión (o reconectando sola). en-vivo: conectada.

@@ -1,0 +1,161 @@
+<dialog #dlg aria-labelledby="titulo-reserva">
+  <form (submit)="guardar($event)" novalidate>
+    <h2 id="titulo-reserva">{{ editando() ? 'Cambiar la reserva' : 'Nueva reserva' }}</h2>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="campos-reserva">
+      <div class="campo">
+        <label for="r-fecha">Día</label>
+        <input
+          id="r-fecha"
+          type="date"
+          [value]="fecha()"
+          [attr.aria-invalid]="!!mostrarError('fecha')"
+          (input)="escribir('fecha', $any($event.target).value)"
+        />
+        @if (mostrarError('fecha')) {
+          <small class="aviso">{{ mostrarError('fecha') }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="r-hora">Hora</label>
+        <input
+          id="r-hora"
+          type="time"
+          step="300"
+          [value]="hora()"
+          [attr.aria-invalid]="!!mostrarError('hora')"
+          (input)="escribir('hora', $any($event.target).value)"
+        />
+        @if (mostrarError('hora')) {
+          <small class="aviso">{{ mostrarError('hora') }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="r-personas">Personas</label>
+        <div class="contador-personas">
+          <button type="button" class="secundario" aria-label="Una persona menos" (click)="sumarPersonas(-1)">−</button>
+          <input
+            id="r-personas"
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            autocomplete="off"
+            [value]="personas()"
+            [attr.aria-invalid]="!!mostrarError('personas')"
+            (input)="escribir('personas', $any($event.target).value)"
+          />
+          <button type="button" class="secundario" aria-label="Una persona más" (click)="sumarPersonas(1)">+</button>
+        </div>
+        @if (mostrarError('personas')) {
+          <small class="aviso">{{ mostrarError('personas') }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="cliente-reserva">
+      @if (cliente(); as c) {
+        <span>Cliente frecuente: <strong>{{ c.nombre }}</strong> · DNI {{ c.dni }}</span>
+        <button type="button" class="enlace peligro" (click)="quitarCliente()">Quitar</button>
+      } @else {
+        <button type="button" class="enlace" (click)="elegirCliente()">+ Cliente frecuente (DNI)</button>
+      }
+    </div>
+
+    <div class="campos-reserva dos">
+      <div class="campo">
+        <label for="r-nombre">A nombre de</label>
+        <input
+          id="r-nombre"
+          type="text"
+          maxlength="100"
+          autocomplete="off"
+          [value]="nombre()"
+          [attr.aria-invalid]="!!mostrarError('nombre')"
+          (input)="escribir('nombre', $any($event.target).value)"
+        />
+        @if (mostrarError('nombre')) {
+          <small class="aviso">{{ mostrarError('nombre') }}</small>
+        }
+      </div>
+      <div class="campo">
+        <label for="r-telefono">Teléfono (opcional)</label>
+        <input
+          id="r-telefono"
+          type="text"
+          inputmode="tel"
+          maxlength="20"
+          autocomplete="off"
+          [value]="telefono()"
+          [attr.aria-invalid]="!!mostrarError('telefono')"
+          (input)="escribir('telefono', $any($event.target).value)"
+        />
+        @if (mostrarError('telefono')) {
+          <small class="aviso">{{ mostrarError('telefono') }}</small>
+        } @else {
+          <small class="ayuda">Para confirmar por WhatsApp o llamar si se demora.</small>
+        }
+      </div>
+    </div>
+
+    <fieldset class="mesas-reserva">
+      <legend>Mesas (opcional)</legend>
+      <p class="ayuda">
+        Toca una o varias. Si no eliges, la mesa se elige cuando llegue el cliente. La primera que toques es donde se
+        abre la cuenta.
+      </p>
+      @for (g of grupos(); track g.salon) {
+        <p class="salon-reserva">{{ g.salon }}</p>
+        <div class="fichas-mesas">
+          @for (m of g.mesas; track m.id) {
+            <button
+              type="button"
+              class="ficha-mesa"
+              [class.elegida]="elegida(m)"
+              [attr.aria-pressed]="elegida(m)"
+              (click)="alternarMesa(m)"
+            >
+              @if (elegida(m)) {
+                <span class="ficha-orden" aria-hidden="true">{{ posicion(m) }}</span>
+              }
+              {{ m.nombre }}
+              <small>{{ m.capacidad }} pers.</small>
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="ayuda">Todavía no hay mesas activas.</p>
+      }
+      @if (elegidas().length > 0 && numeroPersonas() > capacidadElegida()) {
+        <p class="aviso-capacidad" role="status">
+          Ojo: las mesas elegidas son para {{ capacidadElegida() }} personas y la reserva es de {{ numeroPersonas() }}.
+        </p>
+      }
+    </fieldset>
+
+    <div class="campo">
+      <label for="r-nota">Nota (opcional)</label>
+      <input
+        id="r-nota"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        placeholder="Ej.: cumpleaños, quiere una mesa cerca de la ventana"
+        [value]="nota()"
+        (input)="escribir('nota', $any($event.target).value)"
+      />
+    </div>
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        {{ ocupado() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Guardar reserva' }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<app-elegir-cliente (elegido)="alElegirCliente($event)" />

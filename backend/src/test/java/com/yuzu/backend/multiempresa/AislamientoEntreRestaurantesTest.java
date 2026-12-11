@@ -209,6 +209,47 @@ class AislamientoEntreRestaurantesTest {
         }
     }
 
+    /** Reservas: el restaurante B no ve en su lista, no cambia ni cancela una reserva del restaurante A. */
+    @Test
+    void elRestauranteBNoVeNiTocaLasReservasDelRestauranteA() throws Exception {
+        String tokenA = token(restauranteA, usuarioAdminA, "admin.a", "ADMIN");
+        String tokenB = token(restauranteB, usuarioAdminB, "admin.b", "ADMIN");
+        String manana = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(1).toString();
+        String cuerpo = objectMapper.writeValueAsString(Map.of(
+                "fechaHora", manana + "T20:00:00-05:00", "personas", 4, "nombre", "Juan Pérez"));
+
+        String creada = mockMvc.perform(post("/api/reservas")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Juan Pérez"))
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"))
+                .andReturn().getResponse().getContentAsString();
+        long reservaDeA = objectMapper.readTree(creada).get("id").asLong();
+
+        mockMvc.perform(get("/api/reservas").param("fecha", manana).header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(put("/api/reservas/" + reservaDeA)
+                        .header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensaje").value("Reserva no encontrada"));
+        mockMvc.perform(post("/api/reservas/" + reservaDeA + "/estado")
+                        .header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"CANCELADA\"}"))
+                .andExpect(status().isNotFound());
+
+        // Para el restaurante A sigue ahí, pendiente.
+        mockMvc.perform(get("/api/reservas").param("fecha", manana).header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].estado").value("PENDIENTE"));
+    }
+
     private static void assertThatSigueIntacto(Producto producto) {
         if (!"Lomo saltado".equals(producto.getNombre()) || producto.getPrecio().compareTo(new BigDecimal("35.00")) != 0) {
             throw new AssertionError("El producto del restaurante A fue modificado por una petición del restaurante B: "

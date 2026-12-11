@@ -17,25 +17,96 @@ avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de gua
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
 mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
+reservas de mesas,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V22` (la última es `V22__mozo_de_la_cuenta.sql`; la próxima será `V23__...`).
+Migraciones Flyway: `V2` a `V23` (la última es `V23__reservas.sql`; la próxima será `V24__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, y antes el mismo día **Mejora 4 — pedidos
-para llevar y delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba
-cargando), **Mejora 2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las
-cinco justo abajo). Antes de esto
+Última sesión (11 dic 2026): **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en
+tiempo real**, **Mejora 4 — pedidos para llevar y delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo
+del mapa de mesas que se quedaba cargando), **Mejora 2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 —
+descuentos y propinas** (las seis justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 6: reservas de mesas**
+
+Decisiones del dueño: la mesa es **opcional** al reservar (una o varias, o se elige al llegar); en el mapa la mesa
+se ve **"Reservada" desde 1 hora antes**, y un mozo **igual puede sentar a otro cliente, pero le pide confirmar**; si
+el cliente no llega, se espera **15 minutos** y la mesa se libera sola (la reserva queda "No llegó"); las toman,
+cambian y cancelan **mozo, cajero y administrador** (cocina no las ve).
+
+- **Menú nuevo "Reservas"**: las reservas de un día (flechas ‹ ›, un calendario y "Hoy"), con un resumen ("4
+  reservas · 13 personas · 1 por llegar · 2 llegaron"). Cada una muestra hora, estado (Pendiente / Llegó / No
+  llegó / Cancelada), a nombre de quién, personas, mesas ("Mesa 2 + Mesa 3" o "Sin mesa (se elige al llegar)"),
+  teléfono (se toca para llamar), la nota, si es cliente frecuente y quién la anotó o cambió. Botones: **Llegó**,
+  **Cambiar**, **WhatsApp** (abre WhatsApp con un mensaje listo para confirmar la reserva; no usa ningún servicio
+  pagado), **No llegó** y **Cancelar** (pide confirmar). Una cancelada se puede "Volver a dejarla pendiente"
+  mientras no pase su hora; una que no llegó tiene "Llegó tarde"; una que llegó, "Ver la mesa". Se actualiza sola
+  (en vivo) y cada minuto (así las que pasan su hora cambian a "No llegó" sin tocar nada).
+- **Nueva reserva / Cambiar**: día, hora, personas (− / +), cliente frecuente (opcional, llena nombre y celular), a
+  nombre de, teléfono (opcional), mesas (se tocan una o varias; la primera, marcada con 1, es donde se abre la
+  cuenta) y una nota. Si las mesas elegidas son para menos personas, avisa ("Ojo: las mesas elegidas son para 8
+  personas y la reserva es de 9"). **Dos reservas de la misma mesa deben estar separadas por 2 horas**: si no, avisa
+  "La Mesa 2 ya está reservada a las 8:00 pm del 12/12 (Juan Pérez, 6 personas)…". No acepta una hora que ya pasó ni
+  de aquí a más de un año.
+- **Llegó**: se abre la cuenta en la primera mesa y se le **juntan las demás** (como "Juntar mesas"), con el cliente
+  frecuente ya puesto. Desde la pantalla Reservas se abre una ventana para elegir las mesas (las ocupadas no se
+  pueden elegir) y luego se pasa a la mesa. Se puede marcar desde 3 horas antes hasta 6 horas después de la hora.
+- **Mapa de mesas**: la mesa libre reservada se ve con borde de línea azul, "Reservada" y "8:00 pm · Juan (6)"; una
+  ocupada con reserva cercana lleva la etiqueta "Reserva 8:00 pm" (para apurar o buscar otra mesa). El resumen
+  suma "N reservadas".
+- **Pantalla de la mesa**: si está reservada y libre, arriba de la cuenta dice "Reservada a las 8:00 pm · Juan Pérez
+  · 6 personas · Mesa 2 + Mesa 3" con el botón **"Llegó Juan Pérez: sentar aquí"**. Si el mozo toca un producto para
+  sentar a otra persona, pregunta "Esta mesa está reservada… ¿Sentar aquí a otro cliente igual?" ("Sí, ocupar
+  igual" / "No, volver"). Ya ocupada, queda el aviso "Ojo: esta mesa tiene una reserva a las 8:00 pm".
+- **Configuración > Mesas**: una mesa con reservas pendientes no se puede desactivar (avisa cuál es la próxima).
+- Backend: `V23__reservas.sql` (tablas `reservas` y `reserva_mesas`, con el orden de las mesas). Paquete nuevo
+  `reserva`. Endpoints (regla nueva en `SecurityConfig`: ADMIN, CAJERO, MOZO): `GET /api/reservas?fecha=2026-12-12`
+  (las de un día de Lima), `GET /api/reservas/mapa` (las que ahora se ven en el mapa), `POST /api/reservas`,
+  `PUT /api/reservas/{id}`, `POST /api/reservas/{id}/estado` (`{"estado": "CANCELADA" | "NO_LLEGO" |
+  "PENDIENTE"}`) y `POST /api/reservas/{id}/llego` (`{"mesaIds": [...]}`, vacío = las de la reserva). "No llegó" por
+  tiempo no cambia la fila: se calcula al mostrarla (no hace falta ninguna tarea programada). Al reservar o sentar,
+  las mesas se bloquean siempre en el mismo orden (para que dos personas no reserven la misma mesa a la vez). Las
+  reservas avisan en vivo a la pantalla Reservas y al mapa (tema nuevo `RESERVAS` en `ReglasEnVivo`). Lógica pura:
+  `reserva/ReglasReservas.java` (datos, choques, ventana del mapa, tolerancia, estados y horas de Lima).
+- **Ojo:** los tiempos (1 hora antes en el mapa, 15 minutos de tolerancia, 2 horas entre reservas de una mesa) son
+  fijos para todos los restaurantes. Si algún restaurante necesita otros, se pueden volver configurables.
+
+**Verificado de verdad:** `mvn clean test` (**227 pruebas en verde**, 15 nuevas: `ReglasReservasTest`, una en
+`ReglasEnVivoTest` y una en `AislamientoEntreRestaurantesTest` que confirma que **un restaurante no ve ni cambia
+las reservas de otro**; la migración V23 corrió en un MySQL 8 real con Testcontainers), `ng build` de los 2
+frontends sin errores. **Por la API**: el choque de mesas, la hora pasada, el teléfono malo, que cocina recibe 403,
+que la Mesa 1 reservada no se puede desactivar, "Llegó" dos veces, "Llegó" en una mesa unida a otra cuenta y
+cancelar una que ya llegó responden con su aviso en español. **Probado en un navegador** (Playwright) con backend y
+base temporales (ya borrados): el administrador reservó a Juan (6 personas, Mesa 2 + Mesa 3) → el mapa del mozo
+mostró las 2 mesas "Reservada" en menos de 1 s (en vivo); María chocó con Juan en la Mesa 2 y se guardó en la Mesa
+4; en la Mesa 3 el mozo vio la reserva, tocar un producto pidió confirmar ("No, volver" no abrió nada) y "Llegó"
+abrió la cuenta en la Mesa 3 con la Mesa 2 unida (en Reservas pasó a "Llegó" sola); Ana (sin mesa) se sentó en la
+Mesa 1 desde la ventana "Llegó" (las mesas ocupadas no se podían elegir); Luis (mañana) se canceló y se recuperó; una
+reserva de hace 30 minutos se vio "No llegó" y su mesa ya no salía reservada; "Sí, ocupar igual" abrió la cuenta y
+dejó el aviso "Ojo". En celular (390 px) la lista y la ventana se ven sin scroll de lado. **No probado:** en tu PC,
+ni abrir de verdad el enlace de WhatsApp (se revisó que el enlace y el mensaje estén bien armados).
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V23__reservas.sql`; paquete nuevo `reserva/`
+(`Reserva`, `ReservaMesa` y sus repositorios, `ReglasReservas`, `ReservasService`, `ReservasController`,
+`ReservaRequest`, `EstadoReservaRequest`, `LlegoRequest`, `ReservaDto`, `MesaDeReservaDto`, `ClienteDeReservaDto`,
+`LlegoDto`) y la prueba `ReglasReservasTest`; modificados `config/SecurityConfig.java`, `envivo/ReglasEnVivo.java`,
+`mesa/MesasService.java` y las pruebas `ReglasEnVivoTest` y `AislamientoEntreRestaurantesTest`. `app-cliente/`:
+nuevos `core/reservas.api.ts`, `core/reservas.ts`, `pages/reservas/reservas.ts/.html/.css`,
+`pages/reservas/reserva-form.ts/.html/.css`, `pages/salon/salon-reservas.css`, `pages/salon/pedido-reservas.css`;
+modificados `core/en-vivo.service.ts`, `pages/salon/salon.ts`, `pages/salon/salon.html`, `pages/salon/pedido.ts`,
+`pages/salon/pedido.html`, `pages/shell/shell.html` (menú Reservas), `app.routes.ts`. Ningún `.css` existente se tocó.
+`app-plataforma/`: sin cambios (no usa mesas ni reservas; se confirmó que sigue compilando).
 
 **Mejora 5: pantallas en tiempo real (cocina, mozos y caja se actualizan solas)**
 
@@ -747,7 +818,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 6 (reservas de mesas), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 7 (carta digital con QR para los comensales), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -764,7 +835,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V23__...`). Nunca se edita una migración ya aplicada.
+  (`V24__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -801,7 +872,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 3. ~~Clientes frecuentes (datos, historial de consumo, puntos).~~ **Hecho (10 dic 2026).**
 4. ~~Pedidos para llevar y delivery (sin mesa).~~ **Hecho (10 dic 2026).**
 5. ~~Pantallas en tiempo real (cocina, mozos y caja se actualizan solas).~~ **Hecho (10 dic 2026).**
-6. Reservas de mesas.
+6. ~~Reservas de mesas.~~ **Hecho (11 dic 2026).**
 7. Carta digital con QR para los comensales.
 8. Proveedores y compras (órdenes de compra, deudas, el stock sube al recibir).
 9. QR para activar el 2FA.

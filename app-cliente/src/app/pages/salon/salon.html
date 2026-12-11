@@ -22,6 +22,9 @@
   <p class="resumen" role="status">
     <span class="punto libre"></span> {{ libres() }} {{ libres() === 1 ? 'libre' : 'libres' }}
     <span class="punto ocupada"></span> {{ ocupadas() }} {{ ocupadas() === 1 ? 'ocupada' : 'ocupadas' }}
+    @if (reservadas() > 0) {
+      <span class="punto reservada"></span> {{ reservadas() }} {{ reservadas() === 1 ? 'reservada' : 'reservadas' }}
+    }
   </p>
 
   @for (g of grupos(); track g.salon.id) {
@@ -35,6 +38,7 @@
               class="mesa"
               [class.ocupada]="m.pedido !== null"
               [class.unida]="m.unidaA !== null"
+              [class.reservada]="m.reserva !== null && m.pedido === null"
               [routerLink]="['/mesas', m.irA]"
               [attr.aria-label]="etiquetaMesa(m)"
             >
@@ -55,6 +59,13 @@
                 @if (p.pendientes > 0) {
                   <span class="mesa-aviso">{{ p.pendientes }} sin enviar</span>
                 }
+                @if (m.reserva; as r) {
+                  <span class="mesa-aviso reserva">Reserva {{ horaReserva(r.fechaHora) }}</span>
+                }
+              } @else if (m.reserva; as r) {
+                <span class="mesa-estado">Reservada</span>
+                <span class="mesa-reserva">{{ horaReserva(r.fechaHora) }} · {{ textoCorto(r) }}</span>
+                <span class="mesa-detalle">{{ m.mesa.capacidad }} {{ m.mesa.capacidad === 1 ? 'persona' : 'personas' }}</span>
               } @else {
                 <span class="mesa-estado">Libre</span>
                 <span class="mesa-detalle">{{ m.mesa.capacidad }} {{ m.mesa.capacidad === 1 ? 'persona' : 'personas' }}</span>
