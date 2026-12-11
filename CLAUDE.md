@@ -12,7 +12,7 @@ respuestas van **en español**.
 | `app-cliente/` | Angular 22: lo que usa el restaurante (mesas, caja, cocina, inventario, informes, configuración) | 4200 |
 | `app-plataforma/` | Angular: consola de YUZU para administrar restaurantes, planes y cobranzas (rol `SUPERADMIN`) | 4300 |
 
-Módulos hechos: planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
+Módulos hechos: varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
@@ -21,24 +21,131 @@ reservas de mesas, carta digital con QR, proveedores y compras,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V28` (la última es `V28__historial_restaurantes.sql`; la próxima será `V29__...`).
+Migraciones Flyway: `V2` a `V29` (la última es `V29__sucursales.sql`; la próxima será `V30__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 11 — métricas del negocio YUZU en la consola** y, antes el mismo día, **Mejora 10 —
-editar planes desde la consola**, **Mejora 9 — QR
+Última sesión (11 dic 2026): **Mejora 12 — varias sucursales** y, antes el mismo día, **Mejora 11 — métricas del negocio
+YUZU en la consola**, **Mejora 10 — editar planes desde la consola**, **Mejora 9 — QR
 para activar el 2FA (con códigos de respaldo)**, **Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con
 QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
 delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
-2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las once justo abajo). Antes de esto
+2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las doce justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 12: varias sucursales**
+
+Decisiones del dueño: **cada sucursal paga su propio plan**; el dueño entra con **una sola cuenta a todas** y cambia de
+sucursal con un selector (mozos, cajeros y cocina siguen siendo de una sola); **cada sucursal tiene su carta, con un
+botón para copiar la de otra**; los **clientes frecuentes y sus puntos se comparten**; y las sucursales **se crean solo
+desde la consola**.
+
+- **Qué es una sucursal:** un restaurante más (su subdominio, su plan, su vencimiento, su personal, mesas, caja, carta,
+  inventario, proveedores y reservas) que queda **vinculado a la sucursal principal**. Una sucursal de una sucursal queda
+  colgando de la principal (no hay niveles).
+- **Consola > Restaurantes:** botón **"Agregar sucursal"** en cada restaurante (o "Nuevo restaurante" → "¿Es sucursal de
+  otro restaurante?"). Pide nombre, subdominio, plan y días de prueba; el **administrador de la sucursal es opcional** (el
+  dueño ya entra con su cuenta; si se escribe, van sus tres datos o ninguno) y **"Copiar la carta de …"** (marcado). Al
+  crearla dice: "Se creó la sucursal «Demo Miraflores», de «Restaurante Demo». Paga su propio plan. Ya pueden entrar con
+  su misma cuenta: Administrador Demo. Se copió la carta: 3 productos, 1 categoría." En la lista, cada sucursal va
+  debajo de su principal ("Sucursal de …" / "Principal · 1 sucursal").
+- **Quién entra a todas:** al crear la **primera** sucursal de un restaurante, sus administradores activos reciben el
+  permiso **"Puede entrar a todas las sucursales"** (el dueño). Se cambia en **Configuración > Usuarios** (solo un
+  administrador; lo cambia solo quien ya entra a todas, y **nadie se lo cambia a sí mismo**). Si se le quita a alguien,
+  **su sesión en las otras sucursales deja de servir en ese momento** (se revisa en cada petición).
+- **El dueño en app-cliente:** en el menú, debajo del nombre del local, **"Cambiar de sucursal"** abre "Tus sucursales"
+  (estado, plan, vencimiento, "Principal", "Estás aquí") con **"Entrar"** (pasa a esa sucursal **sin volver a escribir
+  la clave**) o **"En otra pestaña"**. También puede entrar escribiendo su usuario y clave en la dirección de cualquier
+  sucursal. **Dos sucursales abiertas en dos pestañas no se mezclan**: cada sucursal tiene su propia cookie de sesión
+  (`yuzu_token_<subdominio>`) y cada pantalla le dice al servidor en qué sucursal está (encabezado `X-Yuzu-Sucursal`;
+  la conexión en vivo, con `?sucursal=`). **Cerrar sesión en una no cierra la otra.** El mozo o cajero de una sucursal
+  no entra a otra ("Usuario o contraseña incorrectos").
+- **Informes:** el dueño ve **"Esta sucursal / Todas las sucursales"**. Con "todas" suma ventas, métodos de pago y
+  productos (los mismos platos se juntan por nombre) y agrega la tabla **"Por sucursal"** (ventas, total, promedio y qué
+  parte del total hizo cada una, con su barra); los insumos se juntan por nombre y unidad. El CSV trae la tabla por
+  sucursal. Para quien no entra a todas, "todas" responde 403.
+- **Configuración > Productos > "Copiar de otra sucursal"** (solo el dueño): elige de cuál, y si también insumos (con
+  **stock 0**: cada sucursal tiene su inventario) y recetas. Copia categorías, productos con precio y foto; **lo que ya
+  existe (mismo nombre, sin importar mayúsculas ni tildes) no se toca ni se duplica**, y no pasa de los límites del plan
+  de la sucursal (avisa cuántos no entraron y por qué). Una receta se copia solo si la sucursal tiene todos sus insumos.
+- **Clientes frecuentes compartidos:** se guardan con la principal, así que un cliente registrado en una sucursal se
+  encuentra por su DNI en todas, gana puntos en una y los canjea en otra, y el **programa de puntos es uno solo**. En su
+  ficha, cada visita y cada movimiento de puntos dice en qué sucursal fue; "Lo que más pide" junta los platos por nombre.
+- **Una vez, al actualizar:** como cambió la cookie de la sesión, **todos tienen que volver a iniciar sesión una vez**
+  (la sesión anterior deja de servir sola).
+- **Lo que no se hizo (a propósito):** convertir en sucursales dos restaurantes que **ya existían por separado** (habría
+  que juntar sus clientes con el mismo DNI; avísame si lo necesitas), separar una sucursal de su grupo, y pasar stock de
+  una sucursal a otra.
+- Backend: `V29__sucursales.sql` (`restaurantes.sucursal_de`, `usuarios.todas_las_sucursales`; las claves foráneas de
+  `pedidos.cliente_id` y `reservas.cliente_id` ya no exigen el mismo restaurante; `cliente_puntos_movimientos.sucursal_id`).
+  Nuevos: `restaurante/ReglasSucursales` (lógica pura: principal del grupo, nombre de la cookie, quién puede entrar) y
+  `restaurante/Sucursales` (grupo, accesibles, `cuentaClientes`); `auth/EmisorSesion` (el token lleva `subdominio` y,
+  cuando el dueño está en otra sucursal, `usuarioRestauranteId`), `auth/SesionService` y `auth/SesionController`:
+  `GET /api/auth/sesion` (recuperar la sesión en otra pestaña), `GET /api/auth/sucursales` y
+  `POST /api/auth/sucursales/{id}/entrar` (solo ADMIN; bajo `/api/auth` para que funcione aunque la sucursal actual esté
+  suspendida); `config/AccesoSucursalInterceptor` (revisa en cada petición que el dueño siga pudiendo entrar);
+  `SesionActual.usuarioRestauranteId()` (las 9 búsquedas del usuario de la sesión ahora lo usan);
+  `catalogo/CopiaCartaService` + `ReglasCopiaCarta` y `POST /api/productos/copiar-carta`; `informes/CalculosSucursales`
+  y `?sucursales=todas` en `/api/informes/ventas` e `/insumos`. La consola: `POST /api/plataforma/restaurantes` acepta
+  `sucursalDe` y `copiarCarta` y ahora devuelve `{restaurante, copia, duenos}`; `RestauranteResumenDto` trae
+  `sucursalDe`, `sucursalDeNombre` y `sucursales`. `PUT /api/usuarios/{id}` acepta `todasLasSucursales`.
+
+**Verificado de verdad:** `mvn clean test` (**296 pruebas en verde**, 13 nuevas: `ReglasSucursalesTest` (3),
+`ReglasCopiaCartaTest` (3), `CalculosSucursalesTest` (4) y **`SucursalesTest`** (3) contra un MySQL 8 real con
+Testcontainers **y con cookies de verdad**: la consola crea una sucursal copiando carta, insumos (con stock 0) y receta;
+una sucursal de una sucursal queda de la principal; el dueño entra a la sucursal con su cuenta y su cookie es la de esa
+sucursal (sin decir la sucursal, no sirve); el mozo de la principal no entra; el gerente de una sucursal no pasa a otra
+ni ve "todas" (404/403); el dueño pasa de la principal a otra sin clave y **con las dos cookies a la vez cada pestaña ve
+su sucursal**; un restaurante de otro dueño no existe para él; un cliente registrado en la principal se encuentra en la
+sucursal, se le cobra ahí (la clave foránea nueva funciona) y gana 3 puntos que se ven desde la principal con "Sucursal
+Sur"; otro restaurante no lo ve (404); el informe de todas suma S/ 30 con la parte de cada sucursal; al quitarle el
+permiso al gerente su sesión en la sucursal da 401 "Ya no tienes acceso a esta sucursal"; nadie cambia su propio
+permiso; copiar la carta otra vez no duplica nada; la migración V29 corrió ahí). `ng build` de los 2 frontends sin
+errores. **Probado en un navegador** (Playwright) con backend y base temporales (ya borrados): la consola creó "Demo
+Miraflores" desde "Agregar sucursal" (avisó el administrador a medias) y la lista la mostró debajo de su principal; en
+demo.localhost el administrador vio "Cambiar de sucursal", eligió Miraflores y quedó en miraflores.localhost **sin
+escribir la clave** con la carta ya copiada; con las dos pestañas abiertas, la de demo vio sus mesas y la de Miraflores
+las suyas (ninguna); un cliente creado en demo se encontró en Miraflores, se le cobraron S/ 60 ahí y su ficha en demo
+dijo "Demo Miraflores"; Informes "Todas las sucursales" mostró S/ 60 con 100 % en Miraflores y "Esta sucursal" S/ 0; el
+mozo de demo no entró a Miraflores y no ve el botón; cerrar sesión en Miraflores dejó abierta la de demo; en celular
+(390 px) el menú, "Tus sucursales", Informes y la consola se ven sin scroll de lado. **No probado:** en tu PC, ni en
+internet con HTTPS y los subdominios reales (en tu PC funciona igual con `*.localhost`).
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V29__sucursales.sql`; nuevos
+`restaurante/ReglasSucursales.java`, `restaurante/Sucursales.java`, `auth/EmisorSesion.java`, `auth/SesionService.java`,
+`auth/SesionController.java`, `auth/SucursalDto.java`, `config/AccesoSucursalInterceptor.java`,
+`catalogo/CopiaCartaService.java`, `catalogo/ReglasCopiaCarta.java`, `catalogo/CopiaCartaDto.java`,
+`catalogo/CopiarCartaRequest.java`, `informes/CalculosSucursales.java`, `informes/VentasSucursalDto.java`,
+`plataforma/RestauranteCreadoDto.java` y las pruebas `ReglasSucursalesTest`, `ReglasCopiaCartaTest`,
+`CalculosSucursalesTest` y `sucursal/SucursalesTest`; modificados `restaurante/Restaurante.java`,
+`restaurante/RestauranteRepository.java`, `usuario/Usuario.java`, `usuario/UsuarioRepository.java`, `usuario/UsuarioDto.java`,
+`usuario/UsuarioActualizarRequest.java`, `usuario/UsuarioService.java`, `usuario/DosFactoresService.java`,
+`auth/AuthService.java`, `auth/AuthController.java`, `auth/LoginResponse.java`, `auth/SesionDto.java`,
+`config/SesionActual.java`, `config/CookieAuth.java`, `config/CookieBearerTokenResolver.java`, `config/WebConfig.java`,
+`config/SecurityConfig.java`, `cliente/ClientesService.java`, `cliente/PuntosService.java`, `cliente/ClientesConsultas.java`,
+`cliente/MovimientoPuntos.java`, `cliente/VisitaClienteFila.java`, `cliente/ClienteDetalleDto.java`,
+`caja/CobroService.java`, `caja/TicketService.java`, `caja/Operador.java`, `pedido/PedidosService.java`,
+`reserva/ReservasService.java`, `compra/ComprasService.java`, `carta/LlamadasService.java`, `carta/FotosService.java`,
+`inventario/InventarioService.java`, `pago/CulqiSuscripcionService.java`, `catalogo/ProductoController.java`,
+`informes/InformesService.java`, `informes/InformesController.java`, `informes/InformeVentasDto.java`,
+`informes/InformeInsumosDto.java`, `plataforma/PlataformaService.java`, `plataforma/PlataformaController.java`,
+`plataforma/RestauranteCrearRequest.java` y `plataforma/RestauranteResumenDto.java`. `app-cliente/`: nuevos
+`pages/shell/elegir-sucursal.ts/.html/.css`, `pages/shell/shell-sucursal.css`,
+`pages/configuracion/productos/copiar-carta.ts/.html/.css`, `productos-sucursales.css`,
+`pages/informes/informes-sucursales.css`, `pages/configuracion/usuarios/usuarios-sucursales.css`; modificados
+`core/auth.service.ts`, `core/auth.interceptor.ts`, `core/auth.guard.ts`, `core/en-vivo.service.ts`, `core/catalogo.api.ts`,
+`core/clientes.api.ts`, `core/informes.api.ts`, `pages/shell/shell.ts` y `shell.html`, `pages/informes/informes.ts` y
+`informes.html`, `pages/configuracion/productos/productos.ts` y `productos.html`,
+`pages/configuracion/usuarios/usuarios.ts`, `usuarios.html` y `usuarios.api.ts`, `pages/clientes/clientes.html`.
+`app-plataforma/`: nuevo `pages/restaurantes/restaurantes-sucursales.css`; modificados `core/plataforma.api.ts`,
+`pages/restaurantes/restaurantes.ts` y `restaurantes.html`. Ningún `.css` existente se tocó en ninguno de los dos.
 
 **Mejora 11: métricas del negocio YUZU en la consola**
 
@@ -1236,7 +1343,8 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 12 (varias sucursales), ver "Pendientes propuestos" abajo.
+- Siguiente paso: las 12 mejoras elegidas están hechas. El dueño decide lo que sigue (en pausa: el despliegue en
+  DigitalOcean y la facturación electrónica SUNAT), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -1254,8 +1362,12 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
+- Sucursales (Mejora 12): los clientes frecuentes y el programa de puntos se buscan con
+  `Sucursales.cuentaClientes(restauranteId)` (la principal del grupo), y el usuario de la sesión con
+  `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
+  estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V29__...`). Nunca se edita una migración ya aplicada.
+  (`V30__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -1266,6 +1378,9 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 ## Reglas del frontend
 
 - Angular standalone con signals, `@if` / `@for`, `<dialog>` para ventanas, `output()` para eventos.
+- app-cliente: cada pedido al backend lleva `X-Yuzu-Sucursal` (lo pone `auth.interceptor`; cada sucursal tiene su propia
+  cookie de sesión). Un `fetch`/`EventSource` hecho a mano tiene que mandarlo también (la conexión en vivo usa
+  `?sucursal=`).
 - Helpers de formato en `core/formato.ts` (`soles`, `hora`, `fechaHora`, `ticketNumero`, ...). Variables CSS:
   `--yuzu`, `--hoja`, `--hoja-suave`, `--texto`, `--texto-suave`, `--borde`, `--error`.
 - **Los colores y detalles de CSS los ajusta el dueño a mano en VS Code.** Para cambios de lógica no reescribas los
@@ -1298,9 +1413,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 9. ~~QR para activar el 2FA.~~ **Hecho (11 dic 2026)**, con códigos de respaldo y quitar el 2FA desde la consola.
 10. ~~Editar planes desde la consola de plataforma.~~ **Hecho (11 dic 2026).**
 11. ~~Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).~~ **Hecho (11 dic 2026).**
-12. Varias sucursales — regla del dueño: **cada sucursal paga su propio plan**, pero quedan vinculadas
-    entre sí (mismo dueño, informes juntos). Es el cambio más grande (toca a todo el sistema), por eso va
-    al final.
+12. ~~Varias sucursales (cada sucursal paga su plan; mismo dueño, informes juntos).~~ **Hecho (11 dic 2026).**
 
 ## Sincronización entre módulos (backend + frontends)
 

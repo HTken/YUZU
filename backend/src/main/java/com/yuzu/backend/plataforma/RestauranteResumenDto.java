@@ -1,5 +1,9 @@
 package com.yuzu.backend.plataforma;
 
+/**
+ * Un restaurante en la consola. {@code sucursalDe}/{@code sucursalDeNombre}: la principal, si es una sucursal (Mejora
+ * 12); {@code sucursales}: cuántas sucursales tiene, si es una principal.
+ */
 public record RestauranteResumenDto(
         Long id,
         String nombre,
@@ -10,5 +14,8 @@ public record RestauranteResumenDto(
         String venceEn,
         int diasRestantes,
         int usuariosActivos,
-        int maxUsuarios) {
+        int maxUsuarios,
+        Long sucursalDe,
+        String sucursalDeNombre,
+        int sucursales) {
 }

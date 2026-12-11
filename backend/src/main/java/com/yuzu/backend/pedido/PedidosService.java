@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.yuzu.backend.catalogo.Categoria;
 import com.yuzu.backend.cliente.ClienteEnCuentaDto;
 import com.yuzu.backend.cliente.ClienteRepository;
+import com.yuzu.backend.restaurante.Sucursales;
 import com.yuzu.backend.catalogo.CategoriaRepository;
 import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
@@ -55,6 +56,7 @@ public class PedidosService {
     private final UsuarioRepository usuarios;
     private final MesaUnidaRepository mesasUnidas;
     private final ClienteRepository clientes;
+    private final Sucursales sucursales;
     private final ContadorOrdenes contador;
 
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
@@ -67,7 +69,7 @@ public class PedidosService {
                           CategoriaRepository categorias,
                           UsuarioRepository usuarios,
                           MesaUnidaRepository mesasUnidas,
-                          ClienteRepository clientes,
+                          ClienteRepository clientes, Sucursales sucursales,
                           ContadorOrdenes contador) {
         this.pedidos = pedidos;
         this.items = items;
@@ -78,6 +80,7 @@ public class PedidosService {
         this.usuarios = usuarios;
         this.mesasUnidas = mesasUnidas;
         this.clientes = clientes;
+        this.sucursales = sucursales;
         this.contador = contador;
     }
 
@@ -323,7 +326,7 @@ public class PedidosService {
         pedido.setNumeroOrden(contador.siguiente(restauranteId, LocalDate.now(LIMA)));
         aplicarEntrega(pedido, datos);
         if (request.clienteId() != null) {
-            clientes.findByIdAndRestauranteId(request.clienteId(), restauranteId)
+            clientes.findByIdAndRestauranteId(request.clienteId(), sucursales.cuentaClientes(restauranteId))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
             pedido.setClienteId(request.clienteId());
         }
@@ -430,7 +433,7 @@ public class PedidosService {
         BigDecimal total = Pedido.PAGADO.equals(p.getEstado()) && p.getTotalCobrado() != null ? p.getTotalCobrado()
                 : CalculosPedido.totales(p, lista).total();
         String cliente = p.getClienteId() == null ? null
-                : clientes.findByIdAndRestauranteId(p.getClienteId(), p.getRestauranteId())
+                : clientes.findByIdAndRestauranteId(p.getClienteId(), sucursales.cuentaClientes(p.getRestauranteId()))
                         .map(c -> c.getNombre())
                         .orElse(null);
         return new PedidoLlevarDto(p.getId(), p.getTipo(), ReglasEntrega.etiqueta(p, null), p.getEstado(), p.getMozo(),
@@ -571,7 +574,7 @@ public class PedidosService {
     public PedidoDto asignarCliente(Long pedidoId, Long clienteId) {
         Long restauranteId = SesionActual.restauranteId();
         Pedido pedido = abierto(pedidoId);
-        clientes.findByIdAndRestauranteId(clienteId, restauranteId)
+        clientes.findByIdAndRestauranteId(clienteId, sucursales.cuentaClientes(restauranteId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
         pedido.setClienteId(clienteId);
         pedidos.save(pedido);
@@ -761,7 +764,7 @@ public class PedidosService {
     }
 
     private String nombreDeQuienAtiende(Long restauranteId) {
-        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), restauranteId)
+        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                 .map(u -> u.getNombre())
                 .orElseGet(SesionActual::usuario);
     }
@@ -795,7 +798,7 @@ public class PedidosService {
                 entrega(pedido),
                 unidas,
                 pedido.getClienteId() == null ? null
-                        : clientes.findByIdAndRestauranteId(pedido.getClienteId(), restauranteId)
+                        : clientes.findByIdAndRestauranteId(pedido.getClienteId(), sucursales.cuentaClientes(restauranteId))
                                 .map(ClienteEnCuentaDto::desde)
                                 .orElse(null),
                 lista.stream().map(ItemDto::desde).toList(),

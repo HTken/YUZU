@@ -12,8 +12,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const esLogin = req.url.endsWith('/api/auth/login');
   const esLogout = req.url.endsWith('/api/auth/logout');
 
-  // El token viaja en una cookie httpOnly: el navegador la manda solo si la petición pide "credentials".
-  const peticion = esApi ? req.clone({ withCredentials: true }) : req;
+  // El token viaja en una cookie httpOnly: el navegador la manda solo si la petición pide "credentials". Cada sucursal
+  // tiene su propia cookie: el encabezado le dice al servidor de qué sucursal es esta pantalla.
+  const sucursal = auth.subdominioActual();
+  const peticion = esApi
+    ? req.clone({ withCredentials: true, setHeaders: sucursal ? { 'X-Yuzu-Sucursal': sucursal } : {} })
+    : req;
 
   return next(peticion).pipe(
     catchError((err: HttpErrorResponse) => {

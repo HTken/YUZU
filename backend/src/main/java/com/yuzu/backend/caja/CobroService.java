@@ -275,7 +275,7 @@ public class CobroService {
         pedidos.save(pedido);
 
         if (cliente != null) {
-            puntos.registrarCobro(cliente, pedido.getId(), ticket, deLaVenta.canjeados(), ganados, pedido.getCobradoPor());
+            puntos.registrarCobro(cliente, pedido.getRestauranteId(), pedido.getId(), ticket, deLaVenta.canjeados(), ganados, pedido.getCobradoPor());
         }
 
         List<PagoPedido> filas = new ArrayList<>();

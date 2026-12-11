@@ -9,16 +9,24 @@ import com.yuzu.backend.envivo.AvisoDeCambiosInterceptor;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+    private final AccesoSucursalInterceptor accesoSucursal;
     private final SuscripcionInterceptor suscripcionInterceptor;
     private final AvisoDeCambiosInterceptor avisoDeCambios;
 
-    public WebConfig(SuscripcionInterceptor suscripcionInterceptor, AvisoDeCambiosInterceptor avisoDeCambios) {
+    public WebConfig(AccesoSucursalInterceptor accesoSucursal, SuscripcionInterceptor suscripcionInterceptor,
+                     AvisoDeCambiosInterceptor avisoDeCambios) {
+        this.accesoSucursal = accesoSucursal;
         this.suscripcionInterceptor = suscripcionInterceptor;
         this.avisoDeCambios = avisoDeCambios;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // Primero: si el dueño entró a otra sucursal, que todavía pueda (Mejora 12).
+        registry.addInterceptor(accesoSucursal)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns("/api/auth/login", "/api/auth/logout", "/api/plataforma/**");
+
         // Un restaurante suspendido sí puede iniciar sesión y ver su plan, para poder renovarlo.
         // La consola de plataforma no depende de ningún restaurante.
         // Un restaurante suspendido también puede pagar, que es justo lo que lo reactiva.

@@ -1,6 +1,7 @@
-import { DestroyRef, Injectable, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Observable, Subject, debounceTime, filter } from 'rxjs';
 
+import { AuthService } from './auth.service';
 import { API_URL } from './config';
 import { LlamadaMesa } from './llamadas.api';
 import { TipoPedido } from './pedidos.api';
@@ -43,6 +44,7 @@ const REINTENTO_MS = 30000;
  */
 @Injectable({ providedIn: 'root' })
 export class EnVivo {
+  private readonly auth = inject(AuthService);
   private fuente: EventSource | null = null;
   private reintento: ReturnType<typeof setTimeout> | null = null;
   /** Si se cortó desde la última vez que estuvo en vivo: al volver, las pantallas se ponen al día. */
@@ -132,7 +134,10 @@ export class EnVivo {
       return;
     }
     this.estadoActual.set('conectando');
-    const fuente = new EventSource(`${API_URL}/api/eventos`, { withCredentials: true });
+    // La conexión en vivo no admite encabezados: la sucursal va en la dirección (ver auth.interceptor).
+    const sucursal = this.auth.subdominioActual();
+    const consulta = sucursal ? `?sucursal=${encodeURIComponent(sucursal)}` : '';
+    const fuente = new EventSource(`${API_URL}/api/eventos${consulta}`, { withCredentials: true });
     this.fuente = fuente;
 
     fuente.addEventListener('hola', () => {

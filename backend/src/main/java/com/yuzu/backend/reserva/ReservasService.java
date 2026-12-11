@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.cliente.Cliente;
 import com.yuzu.backend.cliente.ClienteRepository;
+import com.yuzu.backend.restaurante.Sucursales;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.mesa.Mesa;
@@ -39,6 +40,7 @@ public class ReservasService {
     private final ReservaMesaRepository reservaMesas;
     private final MesaRepository mesas;
     private final ClienteRepository clientes;
+    private final Sucursales sucursales;
     private final PedidoRepository pedidos;
     private final MesaUnidaRepository mesasUnidas;
     private final PedidosService pedidosService;
@@ -47,7 +49,7 @@ public class ReservasService {
     public ReservasService(ReservaRepository reservas,
                            ReservaMesaRepository reservaMesas,
                            MesaRepository mesas,
-                           ClienteRepository clientes,
+                           ClienteRepository clientes, Sucursales sucursales,
                            PedidoRepository pedidos,
                            MesaUnidaRepository mesasUnidas,
                            PedidosService pedidosService,
@@ -56,6 +58,7 @@ public class ReservasService {
         this.reservaMesas = reservaMesas;
         this.mesas = mesas;
         this.clientes = clientes;
+        this.sucursales = sucursales;
         this.pedidos = pedidos;
         this.mesasUnidas = mesasUnidas;
         this.pedidosService = pedidosService;
@@ -204,7 +207,7 @@ public class ReservasService {
             pedidosService.juntar(cuenta.id(), otra);
         }
         if (reserva.getClienteId() != null
-                && clientes.findByIdAndRestauranteId(reserva.getClienteId(), restauranteId).isPresent()) {
+                && clientes.findByIdAndRestauranteId(reserva.getClienteId(), sucursales.cuentaClientes(restauranteId)).isPresent()) {
             pedidosService.asignarCliente(cuenta.id(), reserva.getClienteId());
         }
 
@@ -235,7 +238,7 @@ public class ReservasService {
     }
 
     private void exigirCliente(Long clienteId, Long restauranteId) {
-        if (clienteId != null && clientes.findByIdAndRestauranteId(clienteId, restauranteId).isEmpty()) {
+        if (clienteId != null && clientes.findByIdAndRestauranteId(clienteId, sucursales.cuentaClientes(restauranteId)).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
         }
     }
@@ -318,7 +321,7 @@ public class ReservasService {
     }
 
     private String quienSoy(Long restauranteId) {
-        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), restauranteId)
+        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                 .map(u -> u.getNombre())
                 .orElseGet(SesionActual::usuario);
     }
@@ -337,7 +340,7 @@ public class ReservasService {
                 .collect(Collectors.toMap(Mesa::getId, Mesa::getNombre));
         List<Long> idsClientes = lista.stream().map(Reserva::getClienteId).filter(c -> c != null).distinct().toList();
         Map<Long, Cliente> clientesPorId = idsClientes.isEmpty() ? Map.of()
-                : clientes.findByRestauranteIdAndIdIn(restauranteId, idsClientes).stream()
+                : clientes.findByRestauranteIdAndIdIn(sucursales.cuentaClientes(restauranteId), idsClientes).stream()
                         .collect(Collectors.toMap(Cliente::getId, Function.identity()));
 
         return lista.stream().map(r -> {

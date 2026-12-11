@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap } from 'rxjs';
 
 import { API_URL, DOMINIO_BASE } from './config';
 
@@ -19,6 +19,24 @@ interface SesionApi {
   nombre: string;
   rol: string;
   restaurante: string;
+  /** La sucursal de esta sesión (su subdominio). */
+  subdominio: string;
+  /** A cuántas sucursales puede entrar (más de 1 = es el dueño de varias sucursales). */
+  sucursales: number;
+}
+
+/** Una sucursal a la que puede entrar el dueño (Mejora 12). */
+export interface Sucursal {
+  id: number;
+  nombre: string;
+  subdominio: string;
+  estado: string;
+  plan: string;
+  venceEn: string;
+  /** La de esta sesión. */
+  actual: boolean;
+  /** La sucursal principal del grupo. */
+  principal: boolean;
 }
 
 interface LoginRespuestaApi {
@@ -53,6 +71,53 @@ export class AuthService {
     const host = window.location.hostname;
     const sufijo = '.' + DOMINIO_BASE;
     return host.endsWith(sufijo) ? host.slice(0, -sufijo.length) : '';
+  }
+
+  /**
+   * La sucursal en la que está esta pestaña: la del subdominio (demo.localhost → "demo") o, si se entró desde una
+   * dirección sin subdominio, la de la sesión. Va en cada pedido al servidor (X-Yuzu-Sucursal) para que use la sesión
+   * de esa sucursal: así el dueño puede tener dos sucursales abiertas en dos pestañas sin que se mezclen.
+   */
+  subdominioActual(): string {
+    return this.subdominioDelHost() || this.estado()?.subdominio || '';
+  }
+
+  /** Si puede entrar a más de una sucursal (es el dueño de varias). */
+  variasSucursales(): boolean {
+    return (this.estado()?.sucursales ?? 1) > 1;
+  }
+
+  /**
+   * Si esta pestaña no tiene la sesión guardada (por ejemplo, el dueño acaba de pasar a otra sucursal, o abrió una
+   * pestaña nueva), se la pide al servidor: la cookie de esta sucursal puede seguir vigente.
+   */
+  restaurar(): Observable<boolean> {
+    if (!this.subdominioDelHost()) {
+      return of(false);
+    }
+    return this.http.get<SesionApi>(`${API_URL}/api/auth/sesion`, { withCredentials: true }).pipe(
+      tap((s) => this.guardar({ ...s, expiraEn: Date.now() + s.expiraEnSegundos * 1000 })),
+      map(() => true),
+      catchError(() => of(false)),
+    );
+  }
+
+  /** Las sucursales a las que puede entrar quien inició sesión. */
+  sucursales(): Observable<Sucursal[]> {
+    return this.http.get<Sucursal[]>(`${API_URL}/api/auth/sucursales`, { withCredentials: true });
+  }
+
+  /** Deja lista la sesión en otra sucursal (sin volver a escribir la clave) y devuelve su dirección. */
+  entrarA(sucursal: Sucursal): Observable<string> {
+    return this.http
+      .post<SesionApi>(`${API_URL}/api/auth/sucursales/${sucursal.id}/entrar`, {}, { withCredentials: true })
+      .pipe(map((s) => this.direccionDe(s.subdominio)));
+  }
+
+  /** "http://miraflores.localhost:4200/" en tu PC, "https://miraflores.yuzusato.com/" en internet. */
+  direccionDe(subdominio: string): string {
+    const puerto = window.location.port ? `:${window.location.port}` : '';
+    return `${window.location.protocol}//${subdominio}.${DOMINIO_BASE}${puerto}/`;
   }
 
   estaAutenticado(): boolean {

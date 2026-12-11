@@ -59,6 +59,10 @@ public class Usuario {
     @Column(name = "dos_factores_quitado_por", length = 60)
     private String dosFactoresQuitadoPor;
 
+    /** Si es administrador y puede entrar con esta misma cuenta a todas las sucursales del grupo (el dueño). */
+    @Column(name = "todas_las_sucursales", nullable = false)
+    private boolean todasLasSucursales = false;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

@@ -158,6 +158,11 @@
         </button>
       }
       <p class="restaurante">{{ auth.sesion()?.restaurante }}</p>
+      @if (auth.variasSucursales()) {
+        <button type="button" class="cambiar-sucursal" (click)="sucursales.abrir(); cerrarMenu()">
+          Cambiar de sucursal
+        </button>
+      }
       <p class="usuario">{{ auth.sesion()?.nombre }}<br />Rol: {{ auth.sesion()?.rol }}</p>
       <button type="button" class="salir" (click)="auth.logout()">Cerrar sesión</button>
     </div>
@@ -192,3 +197,5 @@
 @if (puede('ADMIN', 'CAJERO', 'MOZO')) {
   <app-avisos-llamadas />
 }
+
+<app-elegir-sucursal #sucursales />

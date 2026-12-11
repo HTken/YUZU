@@ -183,7 +183,12 @@
               <tr>
                 <td>{{ fechaHora(v.fecha) }}</td>
                 <td class="numero">{{ ticketNumero(v.ticket) }}</td>
-                <td>{{ v.mesa }}</td>
+                <td>
+                  {{ v.mesa }}
+                  @if (v.sucursal) {
+                    <small class="persona">{{ v.sucursal }}</small>
+                  }
+                </td>
                 <td class="derecha numero">{{ soles(v.total) }}</td>
                 <td class="derecha numero">
                   @if (v.puntosGanados > 0) {
@@ -226,7 +231,7 @@
                   @if (m.motivo) {
                     <small class="persona">{{ m.motivo }}</small>
                   }
-                  <small class="persona">{{ m.registradoPor }}</small>
+                  <small class="persona">{{ m.registradoPor }}{{ m.sucursal ? ' · ' + m.sucursal : '' }}</small>
                 </td>
                 <td class="derecha numero" [class.negativo]="m.puntos < 0">{{ m.puntos > 0 ? '+' : '' }}{{ m.puntos }}</td>
                 <td class="derecha numero">{{ m.saldo }}</td>

@@ -39,7 +39,12 @@
               }
             </td>
             <td>{{ u.usuario }}</td>
-            <td>{{ etiquetaRol(u.rol) }}</td>
+            <td>
+              {{ etiquetaRol(u.rol) }}
+              @if (u.todasLasSucursales && auth.variasSucursales()) {
+                <small class="todas-sucursales">Entra a todas las sucursales</small>
+              }
+            </td>
             <td>
               <span class="estado" [class.inactivo]="!u.activo">
                 {{ u.activo ? 'Activo' : 'Inactivo' }}
@@ -118,6 +123,16 @@
         <input type="checkbox" formControlName="activo" />
         Puede entrar al sistema
       </label>
+      @if (auth.variasSucursales() && form.controls.rol.value === 'ADMIN') {
+        <label class="marca-check">
+          <input type="checkbox" formControlName="todasLasSucursales" />
+          Puede entrar a todas las sucursales con esta misma cuenta
+        </label>
+        <p class="ayuda-sucursales">
+          Para el dueño o un gerente general: verá el selector de sucursal y el informe de todas. Solo lo puede cambiar
+          quien ya entra a todas, y no a sí mismo.
+        </p>
+      }
     }
 
     @if (errorForm()) {

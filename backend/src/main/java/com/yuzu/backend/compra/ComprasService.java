@@ -380,7 +380,7 @@ public class ComprasService {
     }
 
     private String quienSoy(Long restauranteId) {
-        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), restauranteId)
+        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                 .map(u -> u.getNombre())
                 .orElseGet(SesionActual::usuario);
     }

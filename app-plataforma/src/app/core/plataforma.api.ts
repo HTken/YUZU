@@ -16,6 +16,29 @@ export interface RestauranteResumen {
   diasRestantes: number;
   usuariosActivos: number;
   maxUsuarios: number;
+  /** Mejora 12: la sucursal principal, si este restaurante es una sucursal. */
+  sucursalDe: number | null;
+  sucursalDeNombre: string | null;
+  /** Cuántas sucursales tiene (si es una principal). */
+  sucursales: number;
+}
+
+/** Lo que se copió de la carta de la principal al crear una sucursal; aviso: lo que no se copió, o null. */
+export interface CopiaCarta {
+  desde: string;
+  categorias: number;
+  productos: number;
+  fotos: number;
+  insumos: number;
+  recetas: number;
+  aviso: string | null;
+}
+
+/** El restaurante o sucursal recién creado y, en una sucursal, la copia de la carta y quiénes ya pueden entrar. */
+export interface RestauranteCreado {
+  restaurante: RestauranteResumen;
+  copia: CopiaCarta | null;
+  duenos: string[];
 }
 
 export interface PlanInfo {
@@ -82,9 +105,14 @@ export interface RestauranteCrear {
   subdominio: string;
   planId: number;
   diasDePrueba: number;
-  adminUsuario: string;
-  adminNombre: string;
-  adminClave: string;
+  /** Obligatorios en un restaurante nuevo; en una sucursal, opcionales (los tres o ninguno). */
+  adminUsuario: string | null;
+  adminNombre: string | null;
+  adminClave: string | null;
+  /** Mejora 12: de qué restaurante es sucursal (null = restaurante independiente). */
+  sucursalDe: number | null;
+  /** Copiar la carta de la principal (categorías, productos, fotos, insumos sin stock y recetas). */
+  copiarCarta: boolean;
 }
 
 /** Un administrador de un restaurante, para ayudarlo si perdió el celular con la verificación en dos pasos. */
@@ -208,8 +236,8 @@ export class PlataformaApi {
     return this.http.get<RestauranteResumen[]>(`${this.url}/restaurantes`);
   }
 
-  crear(datos: RestauranteCrear): Observable<RestauranteResumen> {
-    return this.http.post<RestauranteResumen>(`${this.url}/restaurantes`, datos);
+  crear(datos: RestauranteCrear): Observable<RestauranteCreado> {
+    return this.http.post<RestauranteCreado>(`${this.url}/restaurantes`, datos);
   }
 
   cambiarPlan(id: number, planId: number): Observable<RestauranteResumen> {

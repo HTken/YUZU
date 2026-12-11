@@ -1,5 +1,6 @@
 package com.yuzu.backend.usuario;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,12 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByIdAndRestauranteId(Long id, Long restauranteId);
 
     boolean existsByRestauranteIdAndUsuario(Long restauranteId, String usuario);
+
+    /** Para el dueño que entra a otra sucursal: los administradores con ese usuario en esos restaurantes. */
+    List<Usuario> findByRestauranteIdInAndUsuarioAndRolAndActivoTrueAndTodasLasSucursalesTrue(
+            Collection<Long> restaurantes, String usuario, String rol);
+
+    List<Usuario> findByRestauranteIdAndRolAndActivoTrue(Long restauranteId, String rol);
 
     long countByRestauranteIdAndActivoTrue(Long restauranteId);
 

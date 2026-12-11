@@ -8,10 +8,12 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.yuzu.backend.config.CookieAuth;
+import com.yuzu.backend.restaurante.ReglasSucursales;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -36,14 +38,21 @@ public class AuthController {
         }
 
         LoginResponse r = resultado.sesion();
+        // Una cookie por sucursal: así el dueño puede tener dos sucursales abiertas en dos pestañas sin que se mezclen.
         response.addHeader(HttpHeaders.SET_COOKIE,
-                cookieAuth.sesion(CookieAuth.COOKIE_RESTAURANTE, r.token(), r.expiraEnSegundos()).toString());
-        return LoginRespuestaDto.de(new SesionDto(r.expiraEnSegundos(), r.usuario(), r.nombre(), r.rol(), r.restaurante()),
-                resultado.codigosRespaldoRestantes());
+                cookieAuth.sesionDeSucursal(r.subdominio(), r.token(), r.expiraEnSegundos()).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth.cerrar(CookieAuth.COOKIE_RESTAURANTE).toString());
+        return LoginRespuestaDto.de(r.sesion(), resultado.codigosRespaldoRestantes());
     }
 
+    /** Cierra la sesión de la sucursal en la que está el navegador (las otras sucursales abiertas siguen). */
     @PostMapping("/auth/logout")
-    public void logout(HttpServletResponse response) {
+    public void logout(@RequestHeader(name = ReglasSucursales.ENCABEZADO, required = false) String sucursal,
+                       HttpServletResponse response) {
+        String cookie = ReglasSucursales.cookieDe(sucursal);
+        if (cookie != null) {
+            response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth.cerrar(cookie).toString());
+        }
         response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth.cerrar(CookieAuth.COOKIE_RESTAURANTE).toString());
     }
 

@@ -1,0 +1,15 @@
+/* Mejora 12: informe de todas las sucursales (solo el dueño). */
+
+.alcance {
+  margin-bottom: 10px;
+}
+
+.nota-sucursales {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.tabla-sucursales th[scope='row'] {
+  overflow-wrap: anywhere;
+}

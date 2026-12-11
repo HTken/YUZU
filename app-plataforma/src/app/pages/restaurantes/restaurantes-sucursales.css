@@ -1,0 +1,35 @@
+/* Mejora 12: sucursales en la lista de restaurantes y al crear una. */
+
+.grupo {
+  display: block;
+  color: var(--hoja);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.fila-sucursal td:first-child {
+  padding-left: 32px;
+  border-left: 4px solid var(--hoja-suave);
+}
+
+.casilla-copiar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-weight: 600;
+}
+
+.casilla-copiar input {
+  margin-top: 4px;
+}
+
+.opcional {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.resultado-creacion {
+  max-width: 760px;
+}

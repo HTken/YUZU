@@ -22,5 +22,11 @@ public record UsuarioActualizarRequest(
 
         /** Opcional: si viene vacío, la contraseña actual no cambia. */
         @Size(min = 8, max = 64, message = "La contraseña debe tener entre 8 y 64 caracteres")
-        String clave) {
+        String clave,
+
+        /**
+         * Opcional (Mejora 12): si este administrador entra con su cuenta a todas las sucursales. Vacío = no cambia.
+         * Solo lo puede cambiar quien ya entra a todas.
+         */
+        Boolean todasLasSucursales) {
 }

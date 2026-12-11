@@ -11,7 +11,7 @@ import { ROLES, Rol, UsuarioDto, UsuariosApi } from './usuarios.api';
   selector: 'app-usuarios',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './usuarios.html',
-  styleUrl: './usuarios.css',
+  styleUrls: ['./usuarios.css', './usuarios-sucursales.css'],
 })
 export class Usuarios implements OnInit {
   private readonly api = inject(UsuariosApi);
@@ -41,6 +41,8 @@ export class Usuarios implements OnInit {
     rol: ['MOZO' as Rol, Validators.required],
     clave: ['', [Validators.minLength(8), Validators.maxLength(64)]],
     activo: [true],
+    /** Mejora 12: entra con su cuenta a todas las sucursales (solo administradores; lo cambia el dueño). */
+    todasLasSucursales: [false],
   });
 
   ngOnInit(): void {
@@ -74,7 +76,7 @@ export class Usuarios implements OnInit {
   protected nuevo(): void {
     this.editando.set(null);
     this.errorForm.set('');
-    this.form.reset({ nombre: '', usuario: '', email: '', rol: 'MOZO', clave: '', activo: true });
+    this.form.reset({ nombre: '', usuario: '', email: '', rol: 'MOZO', clave: '', activo: true, todasLasSucursales: false });
     this.form.controls.usuario.enable();
     this.form.controls.clave.setValidators([
       Validators.required,
@@ -95,6 +97,7 @@ export class Usuarios implements OnInit {
       rol: u.rol,
       clave: '',
       activo: u.activo,
+      todasLasSucursales: u.todasLasSucursales,
     });
     this.form.controls.usuario.disable();
     this.form.controls.clave.setValidators([Validators.minLength(8), Validators.maxLength(64)]);
@@ -126,6 +129,7 @@ export class Usuarios implements OnInit {
           rol: v.rol,
           activo: v.activo,
           clave: v.clave || undefined,
+          todasLasSucursales: this.auth.variasSucursales() ? v.todasLasSucursales && v.rol === 'ADMIN' : undefined,
         })
       : this.api.crear({
           usuario: v.usuario.trim(),

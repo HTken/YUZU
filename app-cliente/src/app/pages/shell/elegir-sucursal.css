@@ -1,0 +1,79 @@
+/* Mejora 12: la ventana para pasar a otra sucursal. La base (ventana, botones) viene de pedido.css. */
+
+.sucursales {
+  display: grid;
+  gap: 10px;
+  max-height: 60vh;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sucursal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.sucursal.actual {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+}
+
+.sucursal-datos {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.sucursal-datos p {
+  margin: 0;
+}
+
+.sucursal-nombre {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.etiqueta {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--yuzu);
+  color: var(--texto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.sucursal-detalle {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.estado.alerta {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.aqui {
+  color: var(--hoja);
+  font-weight: 700;
+}
+
+.sucursal-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sucursal-botones button {
+  height: 40px;
+}

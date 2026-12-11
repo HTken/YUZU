@@ -32,6 +32,15 @@ public final class SesionActual {
         return id.longValue();
     }
 
+    /**
+     * El restaurante al que pertenece el usuario de la sesión. Casi siempre es el mismo de {@link #restauranteId()};
+     * es otro cuando el dueño entró con su cuenta a otra de sus sucursales (Mejora 12). Sirve para buscar al usuario.
+     */
+    public static Long usuarioRestauranteId() {
+        Number id = jwt().getClaim("usuarioRestauranteId");
+        return id != null ? id.longValue() : restauranteId();
+    }
+
     public static Long usuarioId() {
         return Long.valueOf(jwt().getSubject());
     }

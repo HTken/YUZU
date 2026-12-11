@@ -6,6 +6,9 @@
   </div>
   @if (esAdmin()) {
     <div class="acciones-cabecera">
+      @if (puedeCopiar()) {
+        <button type="button" class="secundario" (click)="copiar.abrir()">Copiar de otra sucursal</button>
+      }
       <button type="button" class="secundario" (click)="nuevaCategoria()">Nueva categoría</button>
       <button
         type="button"
@@ -18,6 +21,16 @@
     </div>
   }
 </header>
+
+@if (resultadoCopia(); as c) {
+  <div class="resultado-copia" role="status">
+    <p>{{ textoCopia(c) }}</p>
+    @if (c.aviso) {
+      <p class="resultado-copia-aviso">{{ c.aviso }}</p>
+    }
+    <button type="button" class="enlace-cerrar" (click)="resultadoCopia.set(null)">Entendido</button>
+  </div>
+}
 
 @if (planes.plan(); as p) {
   <p class="cupo" [class.lleno]="p.productosActivos >= p.maxProductos">
@@ -277,3 +290,5 @@
 </dialog>
 
 <app-foto-producto (cambiada)="alCambiarFoto($event)" />
+
+<app-copiar-carta #copiar (copiado)="alCopiar($event)" />

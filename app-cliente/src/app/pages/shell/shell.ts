@@ -7,12 +7,13 @@ import { MiPlan, PlanService, textoVencimiento } from '../../core/plan.service';
 import { Sonido } from '../../core/sonido';
 import { AvisosListos } from './avisos-listos';
 import { AvisosLlamadas } from './avisos-llamadas';
+import { ElegirSucursal } from './elegir-sucursal';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas, ElegirSucursal],
   templateUrl: './shell.html',
-  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css'],
+  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css', './shell-sucursal.css'],
 })
 export class Shell implements OnInit {
   protected readonly auth = inject(AuthService);

@@ -1,10 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 import { etiquetaEstado, formatearFecha, textoVencimiento } from '../../core/formato';
-import { PlanInfo, PlataformaApi, ResultadoVencimientos, RestauranteResumen } from '../../core/plataforma.api';
+import {
+  PlanInfo,
+  PlataformaApi,
+  RestauranteCreado,
+  RestauranteResumen,
+  ResultadoVencimientos,
+} from '../../core/plataforma.api';
 import { Administradores } from './administradores';
 
 type Modo = 'nuevo' | 'renovar' | 'plan' | 'suspender' | 'reactivar';
@@ -13,7 +19,7 @@ type Modo = 'nuevo' | 'renovar' | 'plan' | 'suspender' | 'reactivar';
   selector: 'app-restaurantes',
   imports: [ReactiveFormsModule, Administradores],
   templateUrl: './restaurantes.html',
-  styleUrls: ['./restaurantes.css', './restaurantes-celular.css'],
+  styleUrls: ['./restaurantes.css', './restaurantes-celular.css', './restaurantes-sucursales.css'],
 })
 export class Restaurantes implements OnInit {
   private readonly api = inject(PlataformaApi);
@@ -37,14 +43,34 @@ export class Restaurantes implements OnInit {
   protected readonly filtrados = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
     const estado = this.filtroEstado();
-    return this.lista().filter(
-      (r) =>
-        (!estado || r.estado === estado) &&
-        (!texto ||
-          r.nombre.toLowerCase().includes(texto) ||
-          r.subdominio.toLowerCase().includes(texto)),
-    );
+    // Mejora 12: cada sucursal va justo debajo de su principal.
+    const grupo = (r: RestauranteResumen) => (r.sucursalDeNombre ?? r.nombre).toLowerCase();
+    return this.lista()
+      .filter(
+        (r) =>
+          (!estado || r.estado === estado) &&
+          (!texto ||
+            r.nombre.toLowerCase().includes(texto) ||
+            r.subdominio.toLowerCase().includes(texto) ||
+            (r.sucursalDeNombre ?? '').toLowerCase().includes(texto)),
+      )
+      .sort(
+        (a, b) =>
+          grupo(a).localeCompare(grupo(b), 'es') ||
+          Number(a.sucursalDe !== null) - Number(b.sucursalDe !== null) ||
+          a.nombre.localeCompare(b.nombre, 'es'),
+      );
   });
+
+  /** Los restaurantes que pueden tener sucursales (los que no son sucursal de otro). */
+  protected readonly principales = computed(() =>
+    this.lista()
+      .filter((r) => r.sucursalDe === null)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+  );
+
+  /** Lo que pasó al crear el último restaurante o sucursal. */
+  protected readonly resultadoCreacion = signal('');
 
   protected readonly resumen = computed(() => {
     const todos = this.lista();
@@ -72,13 +98,19 @@ export class Restaurantes implements OnInit {
     ],
     planId: [0, [Validators.required, Validators.min(1)]],
     diasDePrueba: [14, [Validators.required, Validators.min(0), Validators.max(365)]],
-    adminUsuario: [
-      '',
-      [Validators.required, Validators.maxLength(60), Validators.pattern(/^[A-Za-z0-9._-]+$/)],
-    ],
-    adminNombre: ['', [Validators.required, Validators.maxLength(150)]],
-    adminClave: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
+    // El administrador es obligatorio en un restaurante nuevo y opcional en una sucursal (se revisa al confirmar).
+    adminUsuario: ['', [Validators.maxLength(60), Validators.pattern(/^[A-Za-z0-9._-]+$/)]],
+    adminNombre: ['', [Validators.maxLength(150)]],
+    adminClave: ['', [Validators.minLength(8), Validators.maxLength(64)]],
+    /** Mejora 12: 0 = restaurante independiente; si no, de cuál es sucursal. */
+    sucursalDe: [0],
+    copiarCarta: [true],
   });
+
+  /** El nombre de la principal elegida en el formulario (o '' si es un restaurante independiente). */
+  protected nombreDe(id: number): string {
+    return this.lista().find((r) => r.id === id)?.nombre ?? '';
+  }
 
   protected readonly formRenovar = this.fb.group({
     meses: [1, [Validators.required, Validators.min(1), Validators.max(12)]],
@@ -164,6 +196,37 @@ export class Restaurantes implements OnInit {
     return partes.join(', ') + '.';
   }
 
+  /** "Se creó la sucursal «Sur», de «La Mar». Ya pueden entrar con su misma cuenta: Rosa. Se copiaron 12 productos…" */
+  private mensajeCreacion(c: RestauranteCreado): string {
+    const r = c.restaurante;
+    if (r.sucursalDe === null) {
+      return `Se creó el restaurante «${r.nombre}».`;
+    }
+    let texto = `Se creó la sucursal «${r.nombre}», de «${r.sucursalDeNombre}». Paga su propio plan.`;
+    if (c.duenos.length > 0) {
+      texto += ` Ya pueden entrar con su misma cuenta: ${c.duenos.join(', ')}.`;
+    }
+    if (c.copia) {
+      const k = c.copia;
+      const n = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
+      const partes = [n(k.productos, 'producto', 'productos'), n(k.categorias, 'categoría', 'categorías')];
+      if (k.fotos > 0) {
+        partes.push(n(k.fotos, 'foto', 'fotos'));
+      }
+      if (k.insumos > 0) {
+        partes.push(n(k.insumos, 'insumo (sin stock)', 'insumos (sin stock)'));
+      }
+      if (k.recetas > 0) {
+        partes.push(n(k.recetas, 'receta', 'recetas'));
+      }
+      texto += ` Se copió la carta: ${partes.join(', ')}.`;
+      if (k.aviso) {
+        texto += ` ${k.aviso}`;
+      }
+    }
+    return texto;
+  }
+
   protected claseVencimiento(r: RestauranteResumen): string {
     if (r.estado === 'SUSPENDIDO' || r.diasRestantes < 0) {
       return 'critico';
@@ -185,6 +248,8 @@ export class Restaurantes implements OnInit {
         adminUsuario: '',
         adminNombre: '',
         adminClave: '',
+        sucursalDe: restaurante ? (restaurante.sucursalDe ?? restaurante.id) : 0,
+        copiarCarta: true,
       });
     } else if (modo === 'renovar') {
       this.formRenovar.reset({ meses: 1, metodo: 'EFECTIVO', referencia: '' });
@@ -215,15 +280,32 @@ export class Restaurantes implements OnInit {
           return;
         }
         const v = this.formNuevo.getRawValue();
-        peticion = this.api.crear({
-          nombre: v.nombre.trim(),
-          subdominio: v.subdominio.trim().toLowerCase(),
-          planId: v.planId,
-          diasDePrueba: v.diasDePrueba,
-          adminUsuario: v.adminUsuario.trim(),
-          adminNombre: v.adminNombre.trim(),
-          adminClave: v.adminClave,
-        });
+        const esSucursal = v.sucursalDe > 0;
+        const usuario = v.adminUsuario.trim();
+        const nombre = v.adminNombre.trim();
+        const algo = usuario !== '' || nombre !== '' || v.adminClave !== '';
+        if ((!esSucursal || algo) && (usuario === '' || nombre === '' || v.adminClave.length < 8)) {
+          this.formNuevo.markAllAsTouched();
+          this.errorForm.set(
+            esSucursal
+              ? 'Completa el nombre, el usuario y la contraseña del administrador de la sucursal, o deja los tres vacíos.'
+              : 'Completa el nombre, el usuario y la contraseña (8 caracteres o más) del administrador.',
+          );
+          return;
+        }
+        peticion = this.api
+          .crear({
+            nombre: v.nombre.trim(),
+            subdominio: v.subdominio.trim().toLowerCase(),
+            planId: v.planId,
+            diasDePrueba: v.diasDePrueba,
+            adminUsuario: algo ? usuario : null,
+            adminNombre: algo ? nombre : null,
+            adminClave: algo ? v.adminClave : null,
+            sucursalDe: esSucursal ? v.sucursalDe : null,
+            copiarCarta: esSucursal && v.copiarCarta,
+          })
+          .pipe(tap((c) => this.resultadoCreacion.set(this.mensajeCreacion(c))));
         break;
       }
       case 'renovar':

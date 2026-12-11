@@ -1,0 +1,47 @@
+<dialog #dlg aria-labelledby="titulo-sucursales">
+  <h2 id="titulo-sucursales">Tus sucursales</h2>
+  <p class="ayuda">Cada sucursal tiene su propia caja, mesas, carta e inventario. Los clientes frecuentes y sus puntos son los mismos en todas.</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="ayuda">Cargando las sucursales…</p>
+  } @else {
+    <ul class="sucursales">
+      @for (s of lista(); track s.id) {
+        <li class="sucursal" [class.actual]="s.actual">
+          <div class="sucursal-datos">
+            <p class="sucursal-nombre">
+              {{ s.nombre }}
+              @if (s.principal) {
+                <span class="etiqueta">Principal</span>
+              }
+            </p>
+            <p class="sucursal-detalle">
+              <span class="estado" [class.alerta]="s.estado !== 'ACTIVO'">{{ estado(s) }}</span>
+              · Plan {{ s.plan }} · vence el {{ fechaCorta(s.venceEn) }}
+            </p>
+          </div>
+          @if (s.actual) {
+            <span class="aqui">Estás aquí</span>
+          } @else {
+            <div class="sucursal-botones">
+              <button type="button" class="primario" [disabled]="yendo() !== null" (click)="entrar(s, false)">
+                {{ yendo() === s.id ? 'Entrando…' : 'Entrar' }}
+              </button>
+              <button type="button" class="secundario" [disabled]="yendo() !== null" (click)="entrar(s, true)">
+                En otra pestaña
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="botones">
+    <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
+  </div>
+</dialog>

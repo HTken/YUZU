@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '../../core/auth.service';
+
 import { etiquetaMetodo } from '../../core/caja.api';
 import {
   CriterioProductos,
@@ -43,10 +45,14 @@ const LIMITE_PRODUCTOS = 10;
   selector: 'app-informes',
   imports: [RouterLink],
   templateUrl: './informes.html',
-  styleUrls: ['./informes.css', './informes-csv.css'],
+  styleUrls: ['./informes.css', './informes-csv.css', './informes-sucursales.css'],
 })
 export class Informes implements OnInit {
   private readonly api = inject(InformesApi);
+  protected readonly auth = inject(AuthService);
+
+  /** Mejora 12: el dueño de varias sucursales puede ver esta sola o todas juntas. */
+  protected readonly todas = signal(false);
 
   protected readonly dinero = dinero;
   protected readonly conUnidad = conUnidad;
@@ -146,6 +152,20 @@ export class Informes implements OnInit {
     return visibles.map((p, i) => ({ ...p, puesto: i + 1, ancho: anchoBarra(valor(p), maximo) }));
   });
 
+  /** Lo de cada sucursal, con la barra de su parte del total. */
+  protected readonly filasSucursales = computed(() => {
+    const lista = this.ventas()?.porSucursal ?? [];
+    const maximo = lista.reduce((mayor, s) => Math.max(mayor, s.total), 0);
+    return lista.map((s) => ({ ...s, ancho: anchoBarra(s.total, maximo) }));
+  });
+
+  protected elegirAlcance(todas: boolean): void {
+    if (todas !== this.todas()) {
+      this.todas.set(todas);
+      this.reintentar();
+    }
+  }
+
   ngOnInit(): void {
     this.elegirPreset('SIETE');
   }
@@ -187,14 +207,16 @@ export class Informes implements OnInit {
   protected exportarVentas(): void {
     const v = this.ventas();
     if (v) {
-      descargarCsv(`ventas_${v.desde}_a_${v.hasta}.csv`, csvVentas(v));
+      const prefijo = this.todas() ? 'ventas_todas_las_sucursales' : 'ventas';
+      descargarCsv(`${prefijo}_${v.desde}_a_${v.hasta}.csv`, csvVentas(v));
     }
   }
 
   protected exportarInsumos(): void {
     const i = this.insumos();
     if (i) {
-      descargarCsv(`insumos_${i.desde}_a_${i.hasta}.csv`, csvInsumos(i));
+      const prefijo = this.todas() ? 'insumos_todas_las_sucursales' : 'insumos';
+      descargarCsv(`${prefijo}_${i.desde}_a_${i.hasta}.csv`, csvInsumos(i));
     }
   }
 
@@ -205,7 +227,7 @@ export class Informes implements OnInit {
 
     this.cargandoVentas.set(true);
     this.errorVentas.set('');
-    this.api.ventas(rango.desde, rango.hasta).subscribe({
+    this.api.ventas(rango.desde, rango.hasta, this.todas()).subscribe({
       next: (informe) => {
         if (mia !== this.secuencia) {
           return;
@@ -226,7 +248,7 @@ export class Informes implements OnInit {
 
     this.cargandoInsumos.set(true);
     this.errorInsumos.set('');
-    this.api.insumos(rango.desde, rango.hasta).subscribe({
+    this.api.insumos(rango.desde, rango.hasta, this.todas()).subscribe({
       next: (informe) => {
         if (mia !== this.secuencia) {
           return;

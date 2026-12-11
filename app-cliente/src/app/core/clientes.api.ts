@@ -39,6 +39,8 @@ export interface VisitaCliente {
   total: number;
   puntosGanados: number;
   puntosCanjeados: number;
+  /** En qué sucursal fue (Mejora 12: los clientes se comparten entre sucursales); null si hay una sola. */
+  sucursal: string | null;
 }
 
 export interface FavoritoCliente {
@@ -59,6 +61,8 @@ export interface MovimientoPuntos {
   motivo: string | null;
   registradoPor: string;
   creadoEn: string;
+  /** En qué sucursal pasó; null si hay una sola. */
+  sucursal: string | null;
 }
 
 export interface ClienteDetalle {

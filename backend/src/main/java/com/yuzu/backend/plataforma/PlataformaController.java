@@ -36,7 +36,7 @@ public class PlataformaController {
 
     @PostMapping("/restaurantes")
     @ResponseStatus(HttpStatus.CREATED)
-    public RestauranteResumenDto crear(@Valid @RequestBody RestauranteCrearRequest request) {
+    public RestauranteCreadoDto crear(@Valid @RequestBody RestauranteCrearRequest request) {
         return servicio.crear(request);
     }
 

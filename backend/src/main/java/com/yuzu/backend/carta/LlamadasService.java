@@ -92,7 +92,7 @@ public class LlamadasService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ese aviso ya no existe"));
         if (llamada.getAtendidaEn() == null) {
             llamada.setAtendidaEn(Tiempo.ahora());
-            llamada.setAtendidaPor(usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), restauranteId)
+            llamada.setAtendidaPor(usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                     .map(u -> u.getNombre())
                     .orElseGet(SesionActual::usuario));
             llamadas.save(llamada);

@@ -6,15 +6,16 @@ import { Observable, forkJoin } from 'rxjs';
 
 import { AuthService } from '../../../core/auth.service';
 import { urlFoto } from '../../../core/carta.api';
-import { CatalogoApi, Categoria, Producto } from '../../../core/catalogo.api';
+import { CatalogoApi, Categoria, CopiaCarta, Producto } from '../../../core/catalogo.api';
 import { PlanService } from '../../../core/plan.service';
+import { CopiarCarta, textoCopia } from './copiar-carta';
 import { FotoProducto } from './foto-producto';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, RouterLink, FotoProducto],
+  imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta],
   templateUrl: './productos.html',
-  styleUrls: ['./productos.css', './productos-fotos.css'],
+  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);
@@ -30,6 +31,11 @@ export class Productos implements OnInit {
 
   /** Todos pueden ver la carta; solo el administrador la modifica. */
   protected readonly esAdmin = computed(() => this.auth.sesion()?.rol === 'ADMIN');
+
+  /** Mejora 12: el dueño de varias sucursales puede copiar aquí la carta de otra. */
+  protected readonly puedeCopiar = computed(() => this.esAdmin() && this.auth.variasSucursales());
+  protected readonly resultadoCopia = signal<CopiaCarta | null>(null);
+  protected readonly textoCopia = textoCopia;
 
   protected readonly categorias = signal<Categoria[]>([]);
   protected readonly productos = signal<Producto[]>([]);
@@ -86,6 +92,12 @@ export class Productos implements OnInit {
   });
 
   ngOnInit(): void {
+    this.planes.cargar();
+    this.cargar();
+  }
+
+  protected alCopiar(resultado: CopiaCarta): void {
+    this.resultadoCopia.set(resultado);
     this.planes.cargar();
     this.cargar();
   }

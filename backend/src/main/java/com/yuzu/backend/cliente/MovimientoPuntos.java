@@ -30,6 +30,10 @@ public class MovimientoPuntos {
     @Column(name = "restaurante_id", nullable = false)
     private Long restauranteId;
 
+    /** En qué sucursal pasó (los clientes son compartidos en un grupo de sucursales; ver Mejora 12). */
+    @Column(name = "sucursal_id")
+    private Long sucursalId;
+
     @Column(name = "cliente_id", nullable = false)
     private Long clienteId;
 

@@ -89,7 +89,7 @@ public class DosFactoresService {
     }
 
     private Usuario usuarioActual() {
-        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.restauranteId())
+        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
     }
 }

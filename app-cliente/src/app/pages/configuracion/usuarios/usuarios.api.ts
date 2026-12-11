@@ -21,6 +21,8 @@ export interface UsuarioDto {
   email: string | null;
   rol: Rol;
   activo: boolean;
+  /** Mejora 12: si este administrador entra con su cuenta a todas las sucursales. */
+  todasLasSucursales: boolean;
 }
 
 export interface UsuarioCrear {
@@ -38,6 +40,8 @@ export interface UsuarioActualizar {
   activo: boolean;
   /** Si no se envía, la contraseña actual no cambia. */
   clave?: string;
+  /** Solo el dueño la cambia; vacío = no cambia. */
+  todasLasSucursales?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

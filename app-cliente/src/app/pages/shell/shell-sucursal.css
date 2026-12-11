@@ -1,0 +1,23 @@
+/* Mejora 12: "Cambiar de sucursal" en el menú (solo para el dueño de varias sucursales). */
+
+.cambiar-sucursal {
+  width: 100%;
+  min-height: 36px;
+  margin: 6px 0 2px;
+  padding: 0 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cambiar-sucursal:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cambiar-sucursal:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}

@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.cliente.Cliente;
 import com.yuzu.backend.cliente.ClienteRepository;
+import com.yuzu.backend.restaurante.Sucursales;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.mesa.Mesa;
@@ -37,19 +38,21 @@ public class TicketService {
     private final MesaRepository mesas;
     private final NegocioService negocio;
     private final ClienteRepository clientes;
+    private final Sucursales sucursales;
 
     public TicketService(PedidoRepository pedidos,
                          PedidoItemRepository items,
                          PagoPedidoRepository pagos,
                          MesaRepository mesas,
                          NegocioService negocio,
-                         ClienteRepository clientes) {
+                         ClienteRepository clientes, Sucursales sucursales) {
         this.pedidos = pedidos;
         this.items = items;
         this.pagos = pagos;
         this.mesas = mesas;
         this.negocio = negocio;
         this.clientes = clientes;
+        this.sucursales = sucursales;
     }
 
     @Transactional(readOnly = true)
@@ -82,7 +85,7 @@ public class TicketService {
                 .toList();
 
         String cliente = pedido.getClienteId() == null ? null
-                : clientes.findByIdAndRestauranteId(pedido.getClienteId(), restauranteId)
+                : clientes.findByIdAndRestauranteId(pedido.getClienteId(), sucursales.cuentaClientes(restauranteId))
                         .map(Cliente::getNombre)
                         .orElse(null);
 

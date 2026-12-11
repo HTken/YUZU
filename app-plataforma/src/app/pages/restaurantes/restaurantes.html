@@ -15,6 +15,9 @@
   </div>
 </header>
 
+@if (resultadoCreacion()) {
+  <p class="resultado resultado-creacion" role="status">{{ resultadoCreacion() }}</p>
+}
 @if (resultadoRevision()) {
   <p class="resultado" role="status">{{ resultadoRevision() }}</p>
 }
@@ -67,10 +70,15 @@
       </thead>
       <tbody>
         @for (r of filtrados(); track r.id) {
-          <tr>
+          <tr [class.fila-sucursal]="r.sucursalDe !== null">
             <td>
               <span class="nombre">{{ r.nombre }}</span>
               <small class="subdominio">{{ r.subdominio }}</small>
+              @if (r.sucursalDe !== null) {
+                <small class="grupo">Sucursal de {{ r.sucursalDeNombre }}</small>
+              } @else if (r.sucursales > 0) {
+                <small class="grupo">Principal · {{ r.sucursales === 1 ? '1 sucursal' : r.sucursales + ' sucursales' }}</small>
+              }
             </td>
             <td>{{ r.plan }}</td>
             <td [class.critico]="r.usuariosActivos > r.maxUsuarios">
@@ -93,6 +101,7 @@
               <button type="button" class="enlace" (click)="abrir('renovar', r)">Renovar</button>
               <button type="button" class="enlace" (click)="abrir('plan', r)">Plan</button>
               <button type="button" class="enlace" (click)="administradores.abrir(r)">Administradores</button>
+              <button type="button" class="enlace" (click)="abrir('nuevo', r)">Agregar sucursal</button>
               @if (r.estado === 'SUSPENDIDO') {
                 <button type="button" class="enlace" (click)="abrir('reactivar', r)">Reactivar</button>
               } @else {
@@ -110,7 +119,34 @@
   @switch (modo()) {
     @case ('nuevo') {
       <form [formGroup]="formNuevo" (ngSubmit)="confirmar()" novalidate>
-        <h2 id="titulo-dialogo">Nuevo restaurante</h2>
+        <h2 id="titulo-dialogo">
+          {{ formNuevo.controls.sucursalDe.value > 0 ? 'Nueva sucursal' : 'Nuevo restaurante' }}
+        </h2>
+
+        <div class="campo">
+          <label for="n-sucursal-de">¿Es sucursal de otro restaurante?</label>
+          <select id="n-sucursal-de" formControlName="sucursalDe">
+            <option [ngValue]="0">No, es un restaurante independiente</option>
+            @for (p of principales(); track p.id) {
+              <option [ngValue]="p.id">Sí, sucursal de {{ p.nombre }}</option>
+            }
+          </select>
+          @if (formNuevo.controls.sucursalDe.value > 0) {
+            <small class="ayuda">
+              Paga su propio plan y tiene su propia caja, mesas, carta e inventario. Los administradores de
+              {{ nombreDe(formNuevo.controls.sucursalDe.value) }} entran con su misma cuenta, y los clientes frecuentes
+              y sus puntos son los mismos.
+            </small>
+          }
+        </div>
+
+        @if (formNuevo.controls.sucursalDe.value > 0) {
+          <label class="casilla-copiar">
+            <input type="checkbox" formControlName="copiarCarta" />
+            Copiar la carta de {{ nombreDe(formNuevo.controls.sucursalDe.value) }} (categorías, productos con su foto,
+            insumos sin stock y recetas)
+          </label>
+        }
 
         <div class="campo">
           <label for="n-nombre">Nombre del restaurante</label>
@@ -152,7 +188,13 @@
           </div>
         </div>
 
-        <h3>Administrador del restaurante</h3>
+        <h3>
+          @if (formNuevo.controls.sucursalDe.value > 0) {
+            Administrador de la sucursal <span class="opcional">(opcional)</span>
+          } @else {
+            Administrador del restaurante
+          }
+        </h3>
 
         <div class="campo">
           <label for="n-admin-nombre">Nombre completo</label>
@@ -193,7 +235,7 @@
         <div class="botones">
           <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
           <button type="submit" class="primario" [disabled]="guardando()">
-            {{ guardando() ? 'Creando…' : 'Crear restaurante' }}
+            {{ guardando() ? 'Creando…' : formNuevo.controls.sucursalDe.value > 0 ? 'Crear sucursal' : 'Crear restaurante' }}
           </button>
         </div>
       </form>

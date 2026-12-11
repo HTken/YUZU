@@ -1,24 +1,20 @@
 package com.yuzu.backend.auth;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.restaurante.Restaurante;
 import com.yuzu.backend.restaurante.RestauranteRepository;
+import com.yuzu.backend.restaurante.Sucursales;
 import com.yuzu.backend.usuario.Usuario;
 import com.yuzu.backend.usuario.UsuarioRepository;
 
@@ -29,8 +25,8 @@ public class AuthService {
     private final UsuarioRepository usuarios;
     private final CodigosRespaldoService codigosRespaldo;
     private final PasswordEncoder passwordEncoder;
-    private final JwtEncoder jwtEncoder;
-    private final long minutos;
+    private final EmisorSesion emisor;
+    private final Sucursales sucursales;
     private final int maxIntentos;
     private final int minutosBloqueo;
 
@@ -38,16 +34,16 @@ public class AuthService {
                        UsuarioRepository usuarios,
                        CodigosRespaldoService codigosRespaldo,
                        PasswordEncoder passwordEncoder,
-                       JwtEncoder jwtEncoder,
-                       @Value("${yuzu.jwt.minutos:480}") long minutos,
+                       EmisorSesion emisor,
+                       Sucursales sucursales,
                        @Value("${yuzu.seguridad.max-intentos:5}") int maxIntentos,
                        @Value("${yuzu.seguridad.minutos-bloqueo:15}") int minutosBloqueo) {
         this.restaurantes = restaurantes;
         this.usuarios = usuarios;
         this.codigosRespaldo = codigosRespaldo;
         this.passwordEncoder = passwordEncoder;
-        this.jwtEncoder = jwtEncoder;
-        this.minutos = minutos;
+        this.emisor = emisor;
+        this.sucursales = sucursales;
         this.maxIntentos = maxIntentos;
         this.minutosBloqueo = minutosBloqueo;
     }
@@ -61,10 +57,7 @@ public class AuthService {
                 .findBySubdominio(request.subdominio().trim().toLowerCase())
                 .orElseThrow(AuthService::credencialesInvalidas);
 
-        Usuario usuario = usuarios
-                .findByRestauranteIdAndUsuario(restaurante.getId(), request.usuario().trim())
-                .filter(Usuario::isActivo)
-                .orElseThrow(AuthService::credencialesInvalidas);
+        Usuario usuario = buscarUsuario(restaurante, request.usuario().trim(), request.clave());
 
         LocalDateTime ahora = Tiempo.ahora();
         if (ReglasIntentosLogin.estaBloqueado(usuario.getBloqueadoHasta(), ahora)) {
@@ -94,24 +87,32 @@ public class AuthService {
         usuario.setBloqueadoHasta(null);
         usuarios.save(usuario);
 
-        Instant emitido = Instant.now();
-        Instant expira = emitido.plus(minutos, ChronoUnit.MINUTES);
+        return LoginResultado.completo(
+                emisor.emitir(usuario, restaurante, sucursales.accesibles(usuario).size()), codigosRestantes);
+    }
 
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("yuzu")
-                .issuedAt(emitido)
-                .expiresAt(expira)
-                .subject(String.valueOf(usuario.getId()))
-                .claim("restauranteId", restaurante.getId())
-                .claim("usuario", usuario.getUsuario())
-                .claim("rol", usuario.getRol())
-                .build();
-
-        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-
-        return LoginResultado.completo(new LoginResponse(token, minutos * 60,
-                usuario.getUsuario(), usuario.getNombre(), usuario.getRol(), restaurante.getNombre()), codigosRestantes);
+    /**
+     * El usuario de ese restaurante o, si no lo hay, el dueño del grupo que entra con su misma cuenta a otra de sus
+     * sucursales (un administrador de otra sucursal del grupo con la marca "todas las sucursales"). Si hubiera dos
+     * dueños con el mismo usuario, se queda con el de la clave correcta.
+     */
+    private Usuario buscarUsuario(Restaurante restaurante, String nombre, String clave) {
+        Optional<Usuario> propio = usuarios.findByRestauranteIdAndUsuario(restaurante.getId(), nombre)
+                .filter(Usuario::isActivo);
+        if (propio.isPresent()) {
+            return propio.get();
+        }
+        List<Long> grupo = sucursales.idsDelGrupo(restaurante.getId());
+        if (grupo.size() < 2) {
+            throw credencialesInvalidas();
+        }
+        List<Usuario> duenos = usuarios.findByRestauranteIdInAndUsuarioAndRolAndActivoTrueAndTodasLasSucursalesTrue(
+                grupo, nombre, "ADMIN");
+        if (duenos.isEmpty()) {
+            throw credencialesInvalidas();
+        }
+        return duenos.stream().filter(u -> passwordEncoder.matches(clave, u.getClaveHash())).findFirst()
+                .orElse(duenos.get(0));
     }
 
     /** El 2FA es opcional y, por ahora, solo para administradores (ver CLAUDE.md). */

@@ -85,7 +85,8 @@ public class FotosService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
     }
 
-    private static String nuevaClave() {
+    /** Una clave nueva al azar para una foto (también la usa la copia de la carta entre sucursales). */
+    public static String nuevaClave() {
         byte[] bytes = new byte[16];
         AZAR.nextBytes(bytes);
         return HexFormat.of().formatHex(bytes);

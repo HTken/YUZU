@@ -3,6 +3,7 @@ package com.yuzu.backend.plataforma;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.catalogo.CopiaCartaDto;
+import com.yuzu.backend.catalogo.CopiaCartaService;
 import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.inventario.InsumoRepository;
@@ -49,6 +52,7 @@ public class PlataformaService {
     private final PasswordEncoder passwordEncoder;
     private final SuscripcionService suscripcion;
     private final HistorialRestaurantes historial;
+    private final CopiaCartaService copiaCarta;
 
     public PlataformaService(RestauranteRepository restaurantes,
                              PlanRepository planes,
@@ -58,7 +62,8 @@ public class PlataformaService {
                              InsumoRepository insumos,
                              PasswordEncoder passwordEncoder,
                              SuscripcionService suscripcion,
-                             HistorialRestaurantes historial) {
+                             HistorialRestaurantes historial,
+                             CopiaCartaService copiaCarta) {
         this.restaurantes = restaurantes;
         this.planes = planes;
         this.usuarios = usuarios;
@@ -68,6 +73,7 @@ public class PlataformaService {
         this.passwordEncoder = passwordEncoder;
         this.suscripcion = suscripcion;
         this.historial = historial;
+        this.copiaCarta = copiaCarta;
     }
 
     @Transactional(readOnly = true)
@@ -75,13 +81,17 @@ public class PlataformaService {
         Map<Long, Plan> planesPorId = planes.findAll().stream()
                 .collect(Collectors.toMap(Plan::getId, Function.identity()));
 
-        return restaurantes.findAll(Sort.by("nombre")).stream()
-                .map(r -> resumen(r, planesPorId.get(r.getPlanId())))
+        List<Restaurante> todos = restaurantes.findAll(Sort.by("nombre"));
+        Map<Long, Restaurante> porId = todos.stream().collect(Collectors.toMap(Restaurante::getId, Function.identity()));
+        Map<Long, Long> sucursales = todos.stream().filter(r -> r.getSucursalDe() != null)
+                .collect(Collectors.groupingBy(Restaurante::getSucursalDe, Collectors.counting()));
+        return todos.stream()
+                .map(r -> resumen(r, planesPorId.get(r.getPlanId()), porId, sucursales))
                 .toList();
     }
 
     @Transactional
-    public RestauranteResumenDto crear(RestauranteCrearRequest request) {
+    public RestauranteCreadoDto crear(RestauranteCrearRequest request) {
         String subdominio = request.subdominio().trim().toLowerCase();
         if (!SUBDOMINIO.matcher(subdominio).matches() || RESERVADOS.contains(subdominio)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -96,22 +106,77 @@ public class PlataformaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese plan ya no se vende");
         }
 
+        // Sucursal de otro restaurante: siempre apunta a la principal del grupo.
+        Restaurante principal = null;
+        if (request.sucursalDe() != null) {
+            Restaurante elegido = restaurante(request.sucursalDe());
+            principal = elegido.getSucursalDe() == null ? elegido : restaurante(elegido.getSucursalDe());
+        }
+
+        String adminUsuario = texto(request.adminUsuario()).toLowerCase();
+        String adminNombre = texto(request.adminNombre());
+        String adminClave = request.adminClave() == null ? "" : request.adminClave();
+        boolean conAdmin = !adminUsuario.isEmpty() || !adminNombre.isEmpty() || !adminClave.isEmpty();
+        if (principal == null || conAdmin) {
+            if (adminUsuario.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, principal == null
+                        ? "El usuario administrador es obligatorio"
+                        : "Completa el usuario del administrador de la sucursal o deja sus tres datos vacíos");
+            }
+            if (adminNombre.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre del administrador es obligatorio");
+            }
+            if (adminClave.length() < 8) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "La contraseña del administrador debe tener entre 8 y 64 caracteres");
+            }
+        }
+
         Restaurante restaurante = new Restaurante();
         restaurante.setNombre(request.nombre().trim());
         restaurante.setSubdominio(subdominio);
         restaurante.setPlanId(plan.getId());
         restaurante.setVenceEn(LocalDate.now(LIMA).plusDays(request.diasDePrueba()));
+        restaurante.setSucursalDe(principal == null ? null : principal.getId());
         restaurante = restaurantes.save(restaurante);
 
-        Usuario admin = new Usuario();
-        admin.setRestauranteId(restaurante.getId());
-        admin.setUsuario(request.adminUsuario().trim().toLowerCase());
-        admin.setNombre(request.adminNombre().trim());
-        admin.setRol("ADMIN");
-        admin.setClaveHash(passwordEncoder.encode(request.adminClave()));
-        usuarios.save(admin);
+        if (principal == null || conAdmin) {
+            Usuario admin = new Usuario();
+            admin.setRestauranteId(restaurante.getId());
+            admin.setUsuario(adminUsuario);
+            admin.setNombre(adminNombre);
+            admin.setRol("ADMIN");
+            admin.setClaveHash(passwordEncoder.encode(adminClave));
+            usuarios.save(admin);
+        }
 
-        return resumen(restaurante, plan);
+        CopiaCartaDto copia = null;
+        List<String> duenos = List.of();
+        if (principal != null) {
+            duenos = duenosDelGrupo(principal);
+            if (Boolean.TRUE.equals(request.copiarCarta())) {
+                copia = copiaCarta.copiar(principal.getId(), restaurante.getId(), true);
+            }
+        }
+        return new RestauranteCreadoDto(resumen(restaurante, plan), copia, duenos);
+    }
+
+    /**
+     * Quiénes entran con su misma cuenta a todas las sucursales del grupo. La primera vez que una principal tiene una
+     * sucursal, se les da ese permiso a sus administradores activos (el dueño); después se cambia en Configuración >
+     * Usuarios.
+     */
+    private List<String> duenosDelGrupo(Restaurante principal) {
+        List<Usuario> admins = usuarios.findByRestauranteIdAndRolAndActivoTrue(principal.getId(), "ADMIN");
+        if (admins.stream().noneMatch(Usuario::isTodasLasSucursales)) {
+            admins.forEach(u -> u.setTodasLasSucursales(true));
+            usuarios.saveAll(admins);
+        }
+        return admins.stream().filter(Usuario::isTodasLasSucursales).map(Usuario::getNombre).toList();
+    }
+
+    private static String texto(String valor) {
+        return valor == null ? "" : valor.trim();
     }
 
     @Transactional
@@ -197,7 +262,17 @@ public class PlataformaService {
     }
 
     private RestauranteResumenDto resumen(Restaurante r, Plan p) {
+        Map<Long, Restaurante> porId = new HashMap<>();
+        if (r.getSucursalDe() != null) {
+            restaurantes.findById(r.getSucursalDe()).ifPresent(principal -> porId.put(principal.getId(), principal));
+        }
+        return resumen(r, p, porId, Map.of(r.getId(), restaurantes.countBySucursalDe(r.getId())));
+    }
+
+    private RestauranteResumenDto resumen(Restaurante r, Plan p, Map<Long, Restaurante> porId,
+                                          Map<Long, Long> sucursales) {
         long activos = usuarios.countByRestauranteIdAndActivoTrue(r.getId());
+        Restaurante principal = r.getSucursalDe() == null ? null : porId.get(r.getSucursalDe());
         long dias = ChronoUnit.DAYS.between(LocalDate.now(LIMA), r.getVenceEn());
         return new RestauranteResumenDto(
                 r.getId(),
@@ -209,7 +284,10 @@ public class PlataformaService {
                 r.getVenceEn().toString(),
                 (int) dias,
                 (int) activos,
-                p.getMaxUsuarios());
+                p.getMaxUsuarios(),
+                r.getSucursalDe(),
+                principal == null ? null : principal.getNombre(),
+                sucursales.getOrDefault(r.getId(), 0L).intValue());
     }
 
     private Restaurante restaurante(Long id) {

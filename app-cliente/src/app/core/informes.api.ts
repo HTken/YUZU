@@ -47,6 +47,20 @@ export interface InformeVentas {
   porDia: VentaDia[];
   porMetodo: MetodoPagoInforme[];
   productos: ProductoVendido[];
+  /** En el informe de todas las sucursales (Mejora 12), lo de cada una; vacío en el de una sola. */
+  porSucursal: VentasSucursal[];
+}
+
+/** Lo vendido por una sucursal en el informe de todas. parte: % del total vendido del grupo. */
+export interface VentasSucursal {
+  restauranteId: number;
+  nombre: string;
+  ventas: number;
+  total: number;
+  ticketPromedio: number;
+  descuentos: number;
+  propinas: number;
+  parte: number;
 }
 
 export interface InsumoPeriodo {
@@ -69,6 +83,8 @@ export interface InformeInsumos {
   compras: number;
   insumosConFaltante: number;
   insumos: InsumoPeriodo[];
+  /** En el informe de todas las sucursales, cuáles se sumaron (por nombre y unidad); vacío en el de una sola. */
+  sucursales: string[];
 }
 
 export type CriterioProductos = 'CANTIDAD' | 'IMPORTE';
@@ -128,6 +144,24 @@ export function csvVentas(informe: InformeVentas): string {
   csv += filaCsv(['Cuentas anuladas sin cobrarse', informe.cuentasAnuladas]);
   csv += filaCsv(['Ventas cobradas y luego anuladas', informe.ventasAnuladas]);
 
+  const sucursales = informe.porSucursal ?? [];
+  if (sucursales.length > 0) {
+    csv += filaCsv([]);
+    csv += filaCsv(['Por sucursal']);
+    csv += filaCsv(['Sucursal', 'Ventas', 'Total', 'Venta promedio', 'Descuentos', 'Propinas', 'Parte del total (%)']);
+    for (const s of sucursales) {
+      csv += filaCsv([
+        s.nombre,
+        s.ventas,
+        s.total.toFixed(2),
+        s.ticketPromedio.toFixed(2),
+        s.descuentos.toFixed(2),
+        s.propinas.toFixed(2),
+        s.parte.toFixed(1),
+      ]);
+    }
+  }
+
   csv += filaCsv([]);
   csv += filaCsv(['Ventas por día']);
   csv += filaCsv(['Día', 'Ventas', 'Total']);
@@ -183,11 +217,14 @@ export class InformesApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/api/informes`;
 
-  ventas(desde: string, hasta: string): Observable<InformeVentas> {
-    return this.http.get<InformeVentas>(`${this.url}/ventas`, { params: { desde, hasta } });
+  /** todas: el informe de todas las sucursales juntas (solo el dueño). */
+  ventas(desde: string, hasta: string, todas = false): Observable<InformeVentas> {
+    const params: Record<string, string> = todas ? { desde, hasta, sucursales: 'todas' } : { desde, hasta };
+    return this.http.get<InformeVentas>(`${this.url}/ventas`, { params });
   }
 
-  insumos(desde: string, hasta: string): Observable<InformeInsumos> {
-    return this.http.get<InformeInsumos>(`${this.url}/insumos`, { params: { desde, hasta } });
+  insumos(desde: string, hasta: string, todas = false): Observable<InformeInsumos> {
+    const params: Record<string, string> = todas ? { desde, hasta, sucursales: 'todas' } : { desde, hasta };
+    return this.http.get<InformeInsumos>(`${this.url}/insumos`, { params });
   }
 }

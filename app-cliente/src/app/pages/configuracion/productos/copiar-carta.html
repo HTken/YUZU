@@ -1,0 +1,43 @@
+<dialog #dlg aria-labelledby="titulo-copiar-carta">
+  <h2 id="titulo-copiar-carta">Copiar la carta de otra sucursal</h2>
+
+  @if (cargando()) {
+    <p class="ayuda">Cargando tus sucursales…</p>
+  } @else if (otras().length === 0 && !error()) {
+    <p class="ayuda">No tienes otra sucursal de donde copiar.</p>
+  } @else {
+    <div class="campo">
+      <label for="cc-desde">Copiar de</label>
+      <select id="cc-desde" (change)="elegida.set(+$any($event.target).value)">
+        @for (s of otras(); track s.id) {
+          <option [value]="s.id" [selected]="s.id === elegida()">{{ s.nombre }}{{ s.principal ? ' (principal)' : '' }}</option>
+        }
+      </select>
+    </div>
+
+    <label class="casilla">
+      <input type="checkbox" [checked]="conInsumos()" (change)="conInsumos.set($any($event.target).checked)" />
+      Copiar también los insumos (con stock en 0) y las recetas
+    </label>
+
+    <ul class="explicacion-copia">
+      <li>Se copian las categorías y los productos de {{ nombreElegida() }}, con su precio y su foto.</li>
+      <li>Lo que ya tienes aquí (con el mismo nombre) no se cambia ni se duplica.</li>
+      <li>Después cada sucursal cambia su carta y sus precios por su cuenta.</li>
+      @if (conInsumos()) {
+        <li>Los insumos llegan sin stock: cada sucursal tiene su propio inventario.</li>
+      }
+    </ul>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="botones">
+    <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+    <button type="button" class="primario" [disabled]="elegida() === null || copiando()" (click)="copiar()">
+      {{ copiando() ? 'Copiando…' : 'Copiar la carta' }}
+    </button>
+  </div>
+</dialog>

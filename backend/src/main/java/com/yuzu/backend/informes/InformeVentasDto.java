@@ -10,6 +10,8 @@ import java.util.List;
  *
  * total = lo cobrado, ya con descuentos. descuentos = lo descontado en esas ventas (total + descuentos = lo que se
  * habría cobrado sin descuentos, y es lo que suman los productos vendidos). propinas = aparte, no son venta.
+ *
+ * porSucursal: en el informe de todas las sucursales (Mejora 12), lo de cada una; vacío en el de una sola.
  */
 public record InformeVentasDto(
         String desde,
@@ -24,5 +26,6 @@ public record InformeVentasDto(
         int ventasAnuladas,
         List<VentaDiaDto> porDia,
         List<MetodoPagoDto> porMetodo,
-        List<ProductoVendidoDto> productos) {
+        List<ProductoVendidoDto> productos,
+        List<VentasSucursalDto> porSucursal) {
 }

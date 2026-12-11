@@ -20,9 +20,17 @@ import jakarta.validation.Valid;
 public class ProductoController {
 
     private final CatalogoService servicio;
+    private final CopiaCartaService copiaCarta;
 
-    public ProductoController(CatalogoService servicio) {
+    public ProductoController(CatalogoService servicio, CopiaCartaService copiaCarta) {
         this.servicio = servicio;
+        this.copiaCarta = copiaCarta;
+    }
+
+    /** Copia aquí la carta de otra sucursal del grupo (solo el dueño; ver CopiaCartaService). */
+    @PostMapping("/copiar-carta")
+    public CopiaCartaDto copiarCarta(@Valid @RequestBody CopiarCartaRequest request) {
+        return copiaCarta.copiarAqui(request);
     }
 
     @GetMapping

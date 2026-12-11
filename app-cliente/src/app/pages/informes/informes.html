@@ -7,6 +7,16 @@
 
 <!-- ===================== Periodo: un solo filtro para todo el informe ===================== -->
 <section class="filtros" aria-label="Periodo del informe">
+  @if (auth.variasSucursales()) {
+    <div class="presets alcance" role="group" aria-label="De qué sucursales">
+      <button type="button" class="chip" [class.seleccionado]="!todas()" [attr.aria-pressed]="!todas()" (click)="elegirAlcance(false)">
+        Esta sucursal
+      </button>
+      <button type="button" class="chip" [class.seleccionado]="todas()" [attr.aria-pressed]="todas()" (click)="elegirAlcance(true)">
+        Todas las sucursales
+      </button>
+    </div>
+  }
   <div class="presets" role="group" aria-label="Elegir periodo">
     @for (p of presets; track p.valor) {
       <button
@@ -106,6 +116,50 @@
         </div>
       </div>
     </section>
+
+    @if (filasSucursales().length > 0) {
+      <section class="bloque" aria-labelledby="t-sucursales">
+        <h2 id="t-sucursales">Por sucursal</h2>
+        <div class="tabla-contenedor desplazable" tabindex="0" role="region" aria-labelledby="t-sucursales">
+          <table class="tabla-sucursales">
+            <caption class="oculto">
+              Lo vendido por cada sucursal en el periodo
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Sucursal</th>
+                <th scope="col" class="num">Ventas</th>
+                <th scope="col" class="num">Total</th>
+                <th scope="col" class="num">Promedio</th>
+                <th scope="col" class="num">Parte</th>
+                <th scope="col" class="col-barra"><span class="oculto">Gráfico</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of filasSucursales(); track s.restauranteId) {
+                <tr>
+                  <th scope="row">
+                    {{ s.nombre }}
+                    <div class="pista solo-movil" aria-hidden="true">
+                      <div class="barra" [style.width.%]="s.ancho"></div>
+                    </div>
+                  </th>
+                  <td class="num">{{ s.ventas }}</td>
+                  <td class="num">{{ dinero(s.total) }}</td>
+                  <td class="num">{{ dinero(s.ticketPromedio) }}</td>
+                  <td class="num">{{ s.parte.toFixed(1) }} %</td>
+                  <td class="col-barra">
+                    <div class="pista" aria-hidden="true">
+                      <div class="barra" [style.width.%]="s.ancho"></div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
 
     @if (v.ventas === 0) {
       <p class="aviso-estado">No hay ventas cobradas en este periodo.</p>
@@ -259,6 +313,12 @@
         <h2 id="t-insumos">Insumos</h2>
         <button type="button" class="secundario chico" (click)="exportarInsumos()">Exportar CSV</button>
       </div>
+      @if (i.sucursales.length > 0) {
+        <p class="nota-sucursales">
+          Suma de {{ i.sucursales.join(', ') }}. Cada sucursal tiene su inventario: aquí se juntan los insumos con el
+          mismo nombre y unidad.
+        </p>
+      }
 
       <div class="tiles dos">
         <div class="tile">

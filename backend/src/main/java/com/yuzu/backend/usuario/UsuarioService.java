@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.restaurante.Sucursales;
 import com.yuzu.backend.suscripcion.SuscripcionService;
 
 @Service
@@ -17,13 +18,16 @@ public class UsuarioService {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
     private final SuscripcionService suscripcion;
+    private final Sucursales sucursales;
 
     public UsuarioService(UsuarioRepository usuarios,
                           PasswordEncoder passwordEncoder,
-                          SuscripcionService suscripcion) {
+                          SuscripcionService suscripcion,
+                          Sucursales sucursales) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.suscripcion = suscripcion;
+        this.sucursales = sucursales;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +81,24 @@ public class UsuarioService {
             suscripcion.exigirCupoDeUsuario(restauranteId);
         }
 
+        // Entrar a todas las sucursales (Mejora 12): lo da o lo quita solo quien ya entra a todas, nunca a sí mismo.
+        Boolean todas = request.todasLasSucursales();
+        if (todas != null && todas != usuario.isTodasLasSucursales()) {
+            exigirDueno();
+            if (esElMismo) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "No puedes cambiar tu propio permiso de entrar a todas las sucursales. Pídeselo a otro dueño.");
+            }
+            if (todas && !Rol.ADMIN.name().equals(rol)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Solo un administrador puede entrar a todas las sucursales.");
+            }
+            usuario.setTodasLasSucursales(todas);
+        }
+        if (!Rol.ADMIN.name().equals(rol)) {
+            usuario.setTodasLasSucursales(false);
+        }
+
         usuario.setNombre(request.nombre().trim());
         usuario.setEmail(limpiar(request.email()));
         usuario.setRol(rol);
@@ -86,6 +108,17 @@ public class UsuarioService {
             usuario.setClaveHash(passwordEncoder.encode(request.clave()));
         }
         return UsuarioDto.desde(usuarios.save(usuario));
+    }
+
+    /** Que quien hace el cambio entre a más de una sucursal (es el dueño del grupo). */
+    private void exigirDueno() {
+        boolean dueno = usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
+                .map(u -> sucursales.accesibles(u).size() > 1)
+                .orElse(false);
+        if (!dueno) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo el dueño (quien entra a todas las sucursales) puede cambiar este permiso.");
+        }
     }
 
     private static String validarRol(String rol) {

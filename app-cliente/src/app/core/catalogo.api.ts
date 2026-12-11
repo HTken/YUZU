@@ -43,6 +43,17 @@ export interface ProductoRequest {
   activo: boolean;
 }
 
+/** Lo que se copió de la carta de otra sucursal (Mejora 12); aviso: lo que no se copió y por qué, o null. */
+export interface CopiaCarta {
+  desde: string;
+  categorias: number;
+  productos: number;
+  fotos: number;
+  insumos: number;
+  recetas: number;
+  aviso: string | null;
+}
+
 /** Carta del restaurante. El restaurante lo decide el servidor según tu sesión, nunca se envía desde aquí. */
 @Injectable({ providedIn: 'root' })
 export class CatalogoApi {
@@ -83,5 +94,10 @@ export class CatalogoApi {
 
   quitarFoto(id: number): Observable<{ foto: string | null }> {
     return this.http.delete<{ foto: string | null }>(`${this.urlProductos}/${id}/foto`);
+  }
+
+  /** Copia aquí la carta de otra sucursal (solo el dueño de varias sucursales). */
+  copiarCarta(desdeRestauranteId: number, insumosYRecetas: boolean): Observable<CopiaCarta> {
+    return this.http.post<CopiaCarta>(`${this.urlProductos}/copiar-carta`, { desdeRestauranteId, insumosYRecetas });
   }
 }

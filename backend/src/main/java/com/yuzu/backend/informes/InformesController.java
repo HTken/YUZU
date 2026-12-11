@@ -7,7 +7,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Los informes son solo del administrador. Ver SecurityConfig.
- * Las fechas llegan como AAAA-MM-DD (días de Lima, ambas incluidas). Se reciben como texto para poder
+ * Las fechas llegan como AAAA-MM-DD (días de Lima, ambas incluidas). Con {@code sucursales=todas}, el informe de
+ * todas las sucursales del grupo juntas (solo el dueño; Mejora 12). Se reciben como texto para poder
  * responder con un mensaje claro si falta alguna o está mal escrita.
  */
 @RestController
@@ -22,13 +23,15 @@ public class InformesController {
 
     @GetMapping("/ventas")
     public InformeVentasDto ventas(
-            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta) {
-        return informes.ventas(desde, hasta);
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return informes.ventas(desde, hasta, "todas".equals(sucursales));
     }
 
     @GetMapping("/insumos")
     public InformeInsumosDto insumos(
-            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta) {
-        return informes.insumos(desde, hasta);
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return informes.insumos(desde, hasta, "todas".equals(sucursales));
     }
 }

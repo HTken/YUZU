@@ -77,6 +77,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/carta/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/fotos/**").permitAll()
                 .requestMatchers("/api/plataforma/**").hasRole("SUPERADMIN")
+                // Cambiar de sucursal: solo administradores (y el servicio revisa que sea el dueño del grupo).
+                .requestMatchers("/api/auth/sucursales/*/entrar").hasRole("ADMIN")
                 .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                 .requestMatchers("/api/pagos/**").hasRole("ADMIN")
                 // La carta la puede ver cualquier usuario del restaurante (los mozos la necesitan);

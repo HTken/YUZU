@@ -3,6 +3,8 @@ package com.yuzu.backend.config;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
+import com.yuzu.backend.restaurante.ReglasSucursales;
+
 /**
  * Arma la cookie httpOnly donde viaja el token (nunca accesible desde JavaScript) y la que la borra
  * al cerrar sesión.
@@ -17,8 +19,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class CookieAuth {
 
+    /**
+     * La cookie de antes de las sucursales (una sola para todos los restaurantes). Ya no se usa para sesiones nuevas:
+     * al iniciar o cerrar sesión se borra. Ahora cada sucursal tiene la suya ({@code yuzu_token_<subdominio>}).
+     */
     public static final String COOKIE_RESTAURANTE = "yuzu_token";
     public static final String COOKIE_PLATAFORMA = "yuzu_plataforma_token";
+
+    /** La cookie de la sesión de esa sucursal (una por sucursal; ver ReglasSucursales). */
+    public ResponseCookie sesionDeSucursal(String subdominio, String token, long segundos) {
+        return sesion(ReglasSucursales.cookieDe(subdominio), token, segundos);
+    }
 
     public ResponseCookie sesion(String nombre, String token, long segundos) {
         return base(nombre, token).maxAge(segundos).build();

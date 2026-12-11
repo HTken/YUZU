@@ -38,6 +38,10 @@ public class Restaurante {
     @Column(name = "vence_en", nullable = false)
     private LocalDate venceEn;
 
+    /** La sucursal principal, si este restaurante es una sucursal suya (Mejora 12). La principal no tiene. */
+    @Column(name = "sucursal_de")
+    private Long sucursalDe;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

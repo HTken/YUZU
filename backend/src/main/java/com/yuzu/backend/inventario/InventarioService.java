@@ -242,7 +242,7 @@ public class InventarioService {
     }
 
     private String operador(Long restauranteId) {
-        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), restauranteId)
+        return usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                 .map(u -> u.getNombre())
                 .orElseGet(SesionActual::usuario);
     }

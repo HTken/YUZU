@@ -464,7 +464,7 @@ public class CulqiSuscripcionService {
     }
 
     private String crearClienteCulqi(Long restauranteId, String email) {
-        Usuario admin = usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), restauranteId)
+        Usuario admin = usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sesión no válida"));
         String[] nombre = ReglasCulqiSuscripcion.partirNombre(admin.getNombre());
 
