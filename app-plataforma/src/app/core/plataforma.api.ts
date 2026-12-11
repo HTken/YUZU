@@ -47,6 +47,22 @@ export interface RestauranteCrear {
   adminClave: string;
 }
 
+/** Un administrador de un restaurante, para ayudarlo si perdió el celular con la verificación en dos pasos. */
+export interface AdministradorRestaurante {
+  id: number;
+  usuario: string;
+  nombre: string;
+  email: string | null;
+  activo: boolean;
+  dosFactores: boolean;
+  codigosRestantes: number;
+  /** Si está bloqueado por intentos fallidos: hasta cuándo (ISO, UTC). */
+  bloqueadoHasta: string | null;
+  /** Si ya se le quitó el 2FA desde la consola: cuándo (ISO, UTC) y quién. */
+  dosFactoresQuitadoEn: string | null;
+  dosFactoresQuitadoPor: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlataformaApi {
   private readonly http = inject(HttpClient);
@@ -87,6 +103,18 @@ export class PlataformaApi {
       metodo,
       referencia,
     });
+  }
+
+  administradores(restauranteId: number): Observable<AdministradorRestaurante[]> {
+    return this.http.get<AdministradorRestaurante[]>(`${this.url}/restaurantes/${restauranteId}/administradores`);
+  }
+
+  /** Le quita la verificación en dos pasos (y lo desbloquea si estaba bloqueado por intentos fallidos). */
+  quitarDosFactores(restauranteId: number, usuarioId: number): Observable<AdministradorRestaurante> {
+    return this.http.post<AdministradorRestaurante>(
+      `${this.url}/restaurantes/${restauranteId}/administradores/${usuarioId}/quitar-2fa`,
+      {},
+    );
   }
 
   revisarVencimientos(): Observable<ResultadoVencimientos> {

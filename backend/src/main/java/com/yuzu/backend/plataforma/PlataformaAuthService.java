@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.auth.CodigosRespaldoService;
 import com.yuzu.backend.auth.ReglasIntentosLogin;
 import com.yuzu.backend.auth.Totp;
 import com.yuzu.backend.config.Tiempo;
@@ -24,6 +25,7 @@ import com.yuzu.backend.config.Tiempo;
 public class PlataformaAuthService {
 
     private final AdministradorPlataformaRepository administradores;
+    private final CodigosRespaldoService codigosRespaldo;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final long minutos;
@@ -31,12 +33,14 @@ public class PlataformaAuthService {
     private final int minutosBloqueo;
 
     public PlataformaAuthService(AdministradorPlataformaRepository administradores,
+                                 CodigosRespaldoService codigosRespaldo,
                                  PasswordEncoder passwordEncoder,
                                  JwtEncoder jwtEncoder,
                                  @Value("${yuzu.jwt.minutos-plataforma:120}") long minutos,
                                  @Value("${yuzu.seguridad.max-intentos:5}") int maxIntentos,
                                  @Value("${yuzu.seguridad.minutos-bloqueo:15}") int minutosBloqueo) {
         this.administradores = administradores;
+        this.codigosRespaldo = codigosRespaldo;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.minutos = minutos;
@@ -58,13 +62,18 @@ public class PlataformaAuthService {
             throw registrarIntentoFallido(admin, ahora);
         }
 
+        Integer codigosRestantes = null;
         if (admin.getTotpSecret() != null) {
             String codigo = request.codigoTotp();
             if (codigo == null || codigo.isBlank()) {
                 return PlataformaLoginResultado.requiere2FA();
             }
+            // El código de 6 números de la app o, si perdió el celular, uno de sus códigos de respaldo (se gasta).
             if (!Totp.validar(admin.getTotpSecret(), codigo.trim(), ahora.toEpochSecond(ZoneOffset.UTC))) {
-                throw registrarIntentoFallido(admin, ahora);
+                if (!codigosRespaldo.usarDeAdministrador(admin.getId(), codigo)) {
+                    throw registrarIntentoFallido(admin, ahora);
+                }
+                codigosRestantes = codigosRespaldo.restantesDeAdministrador(admin.getId());
             }
         }
 
@@ -87,7 +96,7 @@ public class PlataformaAuthService {
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 
         return PlataformaLoginResultado.completo(
-                new PlataformaLoginResponse(token, minutos * 60, admin.getUsuario(), admin.getNombre()));
+                new PlataformaLoginResponse(token, minutos * 60, admin.getUsuario(), admin.getNombre()), codigosRestantes);
     }
 
     private ResponseStatusException registrarIntentoFallido(AdministradorPlataforma admin, LocalDateTime ahora) {

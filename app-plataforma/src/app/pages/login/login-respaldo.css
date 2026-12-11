@@ -1,0 +1,24 @@
+/* Mejora 9: entrar con un código de respaldo si no se tiene el celular (se suma a login.css y login-2fa.css). */
+
+.usar-respaldo {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--hoja);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.usar-respaldo:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.codigo-respaldo {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

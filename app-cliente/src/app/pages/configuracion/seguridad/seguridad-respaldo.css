@@ -1,0 +1,188 @@
+/* Mejora 9: QR para activar el 2FA y códigos de respaldo (se suma a seguridad.css, que no se toca). */
+
+.aviso-respaldo,
+.aviso-quitado {
+  max-width: 640px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fff6d6;
+  border: 1.5px solid #e0a100;
+  color: var(--texto);
+}
+
+.aviso-quitado {
+  margin: 0 0 18px;
+}
+
+.aviso-respaldo p,
+.aviso-quitado p {
+  margin: 0 0 6px;
+}
+
+.aviso-respaldo p:last-child,
+.aviso-quitado p:last-child {
+  margin-bottom: 0;
+}
+
+.aviso-quitado a {
+  color: var(--hoja);
+  font-weight: 600;
+}
+
+.respaldo-estado {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+}
+
+.respaldo-estado p {
+  margin: 0;
+}
+
+.respaldo-estado.pocos {
+  background: #fdecea;
+}
+
+.pocos-texto {
+  margin-top: 4px !important;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.ayuda-corta {
+  margin-top: 4px !important;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.botones-2fa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Ventana ---------- */
+
+.dialogo-2fa {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.qr-2fa {
+  width: min(220px, 70vw);
+  margin: 4px auto 14px;
+  padding: 6px;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.sin-camara {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6f6f2;
+  font-size: 0.92rem;
+}
+
+.sin-camara summary {
+  color: var(--hoja);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sin-camara p {
+  margin: 10px 0 8px;
+  color: var(--texto-suave);
+}
+
+.sin-camara .secreto {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.abrir-app {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nota-cambio {
+  margin: -4px 0 14px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.listo-2fa {
+  margin: 0 0 10px;
+  color: var(--hoja);
+  font-weight: 700;
+}
+
+.ayuda-codigos {
+  margin: 0 0 14px;
+  color: var(--texto-suave);
+}
+
+.lista-codigos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  padding: 14px 14px 14px 36px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+}
+
+.lista-codigos code {
+  font-family: ui-monospace, 'Courier New', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
+.guardar-codigos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.guardar-codigos .secundario {
+  flex: 1 1 auto;
+}
+
+.ya-guarde {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ya-guarde input {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 420px) {
+  .lista-codigos {
+    padding-left: 30px;
+    gap: 8px 10px;
+  }
+
+  .lista-codigos code {
+    font-size: 0.98rem;
+  }
+}

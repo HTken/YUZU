@@ -27,6 +27,7 @@ public class AuthService {
 
     private final RestauranteRepository restaurantes;
     private final UsuarioRepository usuarios;
+    private final CodigosRespaldoService codigosRespaldo;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final long minutos;
@@ -35,6 +36,7 @@ public class AuthService {
 
     public AuthService(RestauranteRepository restaurantes,
                        UsuarioRepository usuarios,
+                       CodigosRespaldoService codigosRespaldo,
                        PasswordEncoder passwordEncoder,
                        JwtEncoder jwtEncoder,
                        @Value("${yuzu.jwt.minutos:480}") long minutos,
@@ -42,6 +44,7 @@ public class AuthService {
                        @Value("${yuzu.seguridad.minutos-bloqueo:15}") int minutosBloqueo) {
         this.restaurantes = restaurantes;
         this.usuarios = usuarios;
+        this.codigosRespaldo = codigosRespaldo;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.minutos = minutos;
@@ -72,13 +75,18 @@ public class AuthService {
             throw registrarIntentoFallido(usuario, ahora);
         }
 
+        Integer codigosRestantes = null;
         if (requiere2FA(usuario)) {
             String codigo = request.codigoTotp();
             if (codigo == null || codigo.isBlank()) {
                 return LoginResultado.requiere2FA();
             }
+            // El código de 6 números de la app o, si perdió el celular, uno de sus códigos de respaldo (se gasta).
             if (!Totp.validar(usuario.getTotpSecret(), codigo.trim(), ahora.toEpochSecond(ZoneOffset.UTC))) {
-                throw registrarIntentoFallido(usuario, ahora);
+                if (!codigosRespaldo.usarDeUsuario(usuario.getId(), codigo)) {
+                    throw registrarIntentoFallido(usuario, ahora);
+                }
+                codigosRestantes = codigosRespaldo.restantesDeUsuario(usuario.getId());
             }
         }
 
@@ -103,7 +111,7 @@ public class AuthService {
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 
         return LoginResultado.completo(new LoginResponse(token, minutos * 60,
-                usuario.getUsuario(), usuario.getNombre(), usuario.getRol(), restaurante.getNombre()));
+                usuario.getUsuario(), usuario.getNombre(), usuario.getRol(), restaurante.getNombre()), codigosRestantes);
     }
 
     /** El 2FA es opcional y, por ahora, solo para administradores (ver CLAUDE.md). */

@@ -92,6 +92,7 @@
             <td class="acciones">
               <button type="button" class="enlace" (click)="abrir('renovar', r)">Renovar</button>
               <button type="button" class="enlace" (click)="abrir('plan', r)">Plan</button>
+              <button type="button" class="enlace" (click)="administradores.abrir(r)">Administradores</button>
               @if (r.estado === 'SUSPENDIDO') {
                 <button type="button" class="enlace" (click)="abrir('reactivar', r)">Reactivar</button>
               } @else {
@@ -321,3 +322,5 @@
     }
   }
 </dialog>
+
+<app-administradores #administradores />

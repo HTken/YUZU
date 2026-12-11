@@ -68,4 +68,11 @@ class TotpTest {
         assertThat(Totp.validar(secreto, "abcdef", 1_732_000_000L)).isFalse();
         assertThat(Totp.validar(secreto, null, 1_732_000_000L)).isFalse();
     }
+
+    @Test
+    void elQrNombraLaCuentaConSuRestauranteYSinDosPuntosQueLaConfundan() {
+        String url = Totp.otpauthUrl("admin · Cevichería: La Mar", "JBSWY3DPEHPK3PXP");
+        assertThat(url).startsWith("otpauth://totp/YUZU%3Aadmin%20%C2%B7%20Cevicher%C3%ADa%20%20La%20Mar?")
+                .contains("secret=JBSWY3DPEHPK3PXP", "issuer=YUZU", "digits=6", "period=30");
+    }
 }

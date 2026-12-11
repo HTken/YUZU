@@ -38,7 +38,8 @@ public class AuthController {
         LoginResponse r = resultado.sesion();
         response.addHeader(HttpHeaders.SET_COOKIE,
                 cookieAuth.sesion(CookieAuth.COOKIE_RESTAURANTE, r.token(), r.expiraEnSegundos()).toString());
-        return LoginRespuestaDto.de(new SesionDto(r.expiraEnSegundos(), r.usuario(), r.nombre(), r.rol(), r.restaurante()));
+        return LoginRespuestaDto.de(new SesionDto(r.expiraEnSegundos(), r.usuario(), r.nombre(), r.rol(), r.restaurante()),
+                resultado.codigosRespaldoRestantes());
     }
 
     @PostMapping("/auth/logout")

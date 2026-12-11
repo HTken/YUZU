@@ -4,6 +4,23 @@
   <p class="descripcion">Verificación en dos pasos con una app autenticadora (Google Authenticator, Authy, etc).</p>
 </header>
 
+@if (entroConRespaldo() !== null) {
+  <div class="aviso-respaldo" role="status">
+    <p>
+      <strong>Entraste con un código de respaldo.</strong>
+      @if (entroConRespaldo() === 0) {
+        Ya no te quedan códigos.
+      } @else {
+        Te {{ entroConRespaldo() === 1 ? 'queda 1 código' : 'quedan ' + entroConRespaldo() + ' códigos' }}.
+      }
+    </p>
+    <p>
+      Si perdiste o cambiaste tu celular, toca <strong>«Pasar a otro celular»</strong> y escanea el código QR con tu
+      celular nuevo: el anterior dejará de servir y recibirás códigos de respaldo nuevos.
+    </p>
+  </div>
+}
+
 @if (cargando()) {
   <p class="aviso-estado">Cargando…</p>
 } @else {
@@ -20,53 +37,171 @@
         Cada vez que inicies sesión, además de tu usuario y clave, te pedirá el código de tu app
         autenticadora.
       </p>
-      <button type="button" class="secundario" [disabled]="desactivando()" (click)="desactivar()">
-        {{ desactivando() ? 'Desactivando…' : 'Desactivar' }}
-      </button>
+
+      <div class="respaldo-estado" [class.pocos]="(estado()?.codigosRestantes ?? 0) <= POCOS_CODIGOS">
+        <p>
+          Códigos de respaldo: te {{ estado()?.codigosRestantes === 1 ? 'queda' : 'quedan' }}
+          <strong>{{ estado()?.codigosRestantes }} de 10</strong>.
+        </p>
+        @if ((estado()?.codigosRestantes ?? 0) === 0) {
+          <p class="pocos-texto">Ya no te quedan: genera códigos nuevos ahora, por si pierdes tu celular.</p>
+        } @else if ((estado()?.codigosRestantes ?? 0) <= POCOS_CODIGOS) {
+          <p class="pocos-texto">Te quedan pocos: conviene generar códigos nuevos.</p>
+        } @else {
+          <p class="ayuda-corta">Sirven para entrar si pierdes tu celular. Cada uno sirve una sola vez.</p>
+        }
+      </div>
+
+      <div class="botones-2fa">
+        <button type="button" class="secundario" [disabled]="generando()" (click)="empezar(true)">
+          {{ generando() ? 'Generando…' : 'Pasar a otro celular' }}
+        </button>
+        <button type="button" class="secundario" (click)="pedirNuevosCodigos()">Generar códigos nuevos</button>
+        <button type="button" class="secundario" (click)="pedirDesactivar()">Desactivar</button>
+      </div>
     } @else {
       <p class="estado">Verificación en dos pasos: <strong>desactivada</strong>.</p>
       <p class="ayuda">Es opcional. Súmale un paso más a tu inicio de sesión para que, aunque alguien
         descubra tu clave, no pueda entrar sin tu celular.</p>
-      <button type="button" class="primario" [disabled]="generando()" (click)="activarDialogo()">
+      <button type="button" class="primario" [disabled]="generando()" (click)="empezar()">
         {{ generando() ? 'Generando…' : 'Activar verificación en dos pasos' }}
       </button>
     }
   </div>
 }
 
-<dialog [open]="dialogoAbierto()" class="dialogo">
-  @if (setup()) {
-    <h2>Activar verificación en dos pasos</h2>
-    <ol class="pasos">
-      <li>Abre tu app autenticadora y agrega una cuenta nueva de forma manual (no por QR).</li>
-      <li>Como nombre de la cuenta pon <strong>Yuzu</strong>, y como clave secreta, esta:</li>
-    </ol>
+<dialog
+  #dialogo
+  class="dialogo dialogo-2fa"
+  aria-labelledby="titulo-2fa"
+  (cancel)="alCancelar($event)"
+  (close)="alCerrar()"
+>
+  @switch (ventana()) {
+    @case ('activar') {
+      @if (setup(); as s) {
+        <h2 id="titulo-2fa">{{ cambiandoCelular() ? 'Pasar a otro celular' : 'Activar verificación en dos pasos' }}</h2>
+        <ol class="pasos">
+          <li>
+            En tu celular, abre tu app autenticadora (Google Authenticator, Microsoft Authenticator o Authy). Si no
+            tienes una, instálala gratis desde la tienda de tu celular.
+          </li>
+          <li>Toca <strong>+</strong> y elige <strong>Escanear un código QR</strong>. Apunta la cámara a este código:</li>
+        </ol>
 
-    <p class="secreto">{{ secretoFormateado() }}</p>
+        <div class="qr-2fa">
+          <app-qr-codigo [texto]="s.otpauthUrl" etiqueta="Código QR para agregar YUZU a tu app autenticadora" />
+        </div>
 
-    <form [formGroup]="formCodigo" (ngSubmit)="confirmar()" novalidate>
-      <div class="campo">
-        <label for="codigo2fa">Escribe el código de 6 dígitos que ya debería mostrar la app</label>
-        <input
-          id="codigo2fa"
-          type="text"
-          inputmode="numeric"
-          maxlength="6"
-          autocomplete="one-time-code"
-          formControlName="codigo"
-        />
+        <details class="sin-camara">
+          <summary>¿No puedes escanearlo? (por ejemplo, si estás en este mismo celular)</summary>
+          @if (enlaceApp(); as enlace) {
+            <a class="abrir-app" [href]="enlace">Abrir en la app autenticadora de este celular</a>
+          }
+          <p>O agrega la cuenta a mano: como nombre pon <strong>YUZU</strong> y como clave secreta esta:</p>
+          <p class="secreto">{{ secretoFormateado() }}</p>
+        </details>
+
+        <form [formGroup]="formCodigo" (ngSubmit)="confirmar()" novalidate>
+          <div class="campo">
+            <label for="codigo2fa">3. Escribe el código de 6 números que ahora muestra la app para YUZU</label>
+            <input
+              id="codigo2fa"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="one-time-code"
+              formControlName="codigo"
+            />
+          </div>
+
+          @if (cambiandoCelular()) {
+            <p class="nota-cambio">Al confirmar, el celular anterior y tus códigos de respaldo anteriores dejan de servir.</p>
+          }
+
+          @if (errorVentana()) {
+            <p class="error" role="alert">{{ errorVentana() }}</p>
+          }
+
+          <div class="acciones">
+            <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+            <button type="submit" class="primario" [disabled]="confirmando()">
+              {{ confirmando() ? 'Confirmando…' : cambiandoCelular() ? 'Confirmar el celular nuevo' : 'Confirmar y activar' }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+
+    @case ('codigos') {
+      <h2 id="titulo-2fa">Guarda tus códigos de respaldo</h2>
+      @if (recienActivado()) {
+        <p class="listo-2fa">✓ La verificación en dos pasos quedó activada.</p>
+      }
+      <p class="ayuda-codigos">
+        Si pierdes o cambias tu celular, podrás entrar escribiendo uno de estos códigos en vez del código de la app.
+        <strong>Cada uno sirve una sola vez.</strong> Guárdalos fuera de tu celular (imprímelos o anótalos en un
+        papel): <strong>no los volverás a ver</strong>.
+      </p>
+
+      <ol class="lista-codigos">
+        @for (c of codigos(); track c) {
+          <li><code>{{ codigoLegible(c) }}</code></li>
+        }
+      </ol>
+
+      <div class="guardar-codigos">
+        <button type="button" class="secundario" (click)="imprimir()">Imprimir</button>
+        <button type="button" class="secundario" (click)="descargar()">Descargar</button>
+        <button type="button" class="secundario" (click)="copiar()">{{ copiado() ? 'Copiados ✓' : 'Copiar' }}</button>
       </div>
 
-      @if (errorConfirmar()) {
-        <p class="error" role="alert">{{ errorConfirmar() }}</p>
+      @if (errorVentana()) {
+        <p class="error" role="alert">{{ errorVentana() }}</p>
       }
 
+      <label class="ya-guarde">
+        <input type="checkbox" [checked]="yaGuardo()" (change)="yaGuardo.set($any($event.target).checked)" />
+        Ya los guardé en un lugar seguro
+      </label>
+
       <div class="acciones">
-        <button type="button" class="secundario" (click)="cerrarDialogo()">Cancelar</button>
-        <button type="submit" class="primario" [disabled]="confirmando() || formCodigo.invalid">
-          {{ confirmando() ? 'Confirmando…' : 'Confirmar y activar' }}
+        <button type="button" class="primario" [disabled]="!yaGuardo()" (click)="cerrar()">Listo</button>
+      </div>
+    }
+
+    @case ('nuevos') {
+      <h2 id="titulo-2fa">Generar códigos de respaldo nuevos</h2>
+      <p class="ayuda-codigos">
+        Recibirás 10 códigos nuevos y <strong>los que tienes ahora dejarán de servir</strong> (aunque no los hayas
+        usado). Hazlo si se te acabaron, si te quedan pocos o si alguien pudo verlos.
+      </p>
+      @if (errorVentana()) {
+        <p class="error" role="alert">{{ errorVentana() }}</p>
+      }
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="primario" [disabled]="trabajando()" (click)="generarNuevosCodigos()">
+          {{ trabajando() ? 'Generando…' : 'Generar códigos nuevos' }}
         </button>
       </div>
-    </form>
+    }
+
+    @case ('desactivar') {
+      <h2 id="titulo-2fa">Desactivar la verificación en dos pasos</h2>
+      <p class="ayuda-codigos">
+        Para entrar ya no te pedirá el código de la app: solo tu usuario y clave. Tus códigos de respaldo también
+        dejarán de servir. La puedes volver a activar cuando quieras.
+      </p>
+      @if (errorVentana()) {
+        <p class="error" role="alert">{{ errorVentana() }}</p>
+      }
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="cerrar()">No, dejarla activada</button>
+        <button type="button" class="primario" [disabled]="trabajando()" (click)="desactivar()">
+          {{ trabajando() ? 'Desactivando…' : 'Sí, desactivar' }}
+        </button>
+      </div>
+    }
   }
 </dialog>

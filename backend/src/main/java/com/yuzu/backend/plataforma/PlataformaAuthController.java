@@ -34,7 +34,8 @@ public class PlataformaAuthController {
         PlataformaLoginResponse r = resultado.sesion();
         response.addHeader(HttpHeaders.SET_COOKIE,
                 cookieAuth.sesion(CookieAuth.COOKIE_PLATAFORMA, r.token(), r.expiraEnSegundos()).toString());
-        return PlataformaLoginRespuestaDto.de(new PlataformaSesionDto(r.expiraEnSegundos(), r.usuario(), r.nombre()));
+        return PlataformaLoginRespuestaDto.de(new PlataformaSesionDto(r.expiraEnSegundos(), r.usuario(), r.nombre()),
+                resultado.codigosRespaldoRestantes());
     }
 
     @PostMapping("/logout")

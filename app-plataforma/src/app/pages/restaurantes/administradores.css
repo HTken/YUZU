@@ -1,0 +1,113 @@
+/* Mejora 9: ventana "Administradores" de un restaurante (se suma a restaurantes.css, que no se toca). */
+
+.dialogo-admins {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.hecho {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-weight: 600;
+}
+
+.admins {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.admin {
+  padding: 12px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin.elegido {
+  border-color: var(--error);
+}
+
+.admin-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.admin-nombre {
+  font-weight: 700;
+}
+
+.admin-usuario {
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.etiqueta-apagado {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eee;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+.admin-dato {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-dato.con-2fa strong {
+  color: var(--hoja);
+}
+
+.admin-dato.bloqueado {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.admin-dato.historial {
+  font-style: italic;
+}
+
+.quitar {
+  margin-top: 10px;
+}
+
+.confirmar-quitar {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fdecea;
+}
+
+.confirmar-quitar p {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+}
+
+.confirmo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirmo input {
+  width: 18px;
+  height: 18px;
+}
+
+.confirmar-quitar .botones {
+  margin-top: 0;
+}

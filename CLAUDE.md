@@ -14,29 +14,116 @@ respuestas van **en español**.
 
 Módulos hechos: planes y vencimientos, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
-navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN), exportar informes a CSV,
+navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
 mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
 reservas de mesas, carta digital con QR, proveedores y compras,
 preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V25` (la última es `V25__proveedores_compras.sql`; la próxima será `V26__...`).
+Migraciones Flyway: `V2` a `V26` (la última es `V26__codigos_respaldo_2fa.sql`; la próxima será `V27__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 8 — proveedores y compras** y, antes el mismo día, **Mejora 7 — carta
-digital con QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
+Última sesión (11 dic 2026): **Mejora 9 — QR para activar el 2FA (con códigos de respaldo)** y, antes el mismo día,
+**Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
 delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
-2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las ocho justo abajo). Antes de esto
+2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las nueve justo abajo). Antes de esto
 (6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
 todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
 sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Mejora 9: QR para activar el 2FA, códigos de respaldo y quitar el 2FA desde la consola**
+
+Decisión del dueño (al avisarle que, si alguien con el 2FA perdía el celular, nadie podía devolverle la entrada):
+**códigos de respaldo y, además, que la consola de YUZU pueda quitarle el 2FA a un administrador de restaurante**.
+
+- **Activar con QR** (Configuración > Seguridad en app-cliente y Mi cuenta en la consola): la ventana dice cómo
+  hacerlo (abrir Google Authenticator, Microsoft Authenticator o Authy, tocar + y "Escanear un código QR") y muestra el
+  QR. En la app la cuenta se ve como **"YUZU (admin · Nombre del restaurante)"** (o "superadmin · Consola"), para
+  distinguirla si alguien tiene varias. Debajo, "¿No puedes escanearlo? (por ejemplo, si estás en este mismo
+  celular)": un botón **"Abrir en la app autenticadora de este celular"** (enlace `otpauth://`) y la clave para
+  escribirla a mano, como antes. Luego se escribe el código de 6 números y queda activada.
+- **Códigos de respaldo**: al activarla aparecen **10 códigos de un solo uso** (como `K7MP-X9QR`, sin letras que se
+  confunden: ni 0/O ni 1/I) con **Imprimir** (una hoja con casillas para tachar), **Descargar** (.txt) y **Copiar**.
+  Se ven **una sola vez**: "Listo" no se activa hasta marcar "Ya los guardé en un lugar seguro" (y Esc no cierra la
+  ventana). En la base solo se guarda su huella (SHA-256), nunca el código.
+- **Al entrar**: en el paso del 2FA, "**¿No tienes tu celular? Usar un código de respaldo**" (se acepta en
+  minúsculas, con o sin guion). Cada código sirve una vez; uno usado avisa "no es válido o ya se usó". Cuenta como
+  intento fallido si está mal (el bloqueo de 5 intentos sigue igual). Al entrar con uno, lleva a Seguridad / Mi cuenta
+  con el aviso "**Entraste con un código de respaldo. Te quedan 9**" y qué hacer si perdió el celular.
+- **Con el 2FA activado** la pantalla muestra "Códigos de respaldo: te quedan N de 10" (con 3 o menos avisa que genere
+  nuevos) y tres botones: **"Pasar a otro celular"** (un QR nuevo: el celular anterior y los códigos anteriores dejan
+  de servir), **"Generar códigos nuevos"** (los anteriores dejan de servir; pide confirmar) y **"Desactivar"** (ahora
+  pide confirmar; también borra los códigos).
+- **Consola > Restaurantes > "Administradores"** (botón nuevo en cada restaurante): los administradores del restaurante
+  con su correo, si tienen el 2FA y cuántos códigos les quedan, si están **bloqueados por intentos fallidos** (hasta qué
+  hora) y si ya se les quitó antes (cuándo y quién). **"Quitar la verificación"** pide primero comprobar que de verdad
+  es esa persona (por ejemplo, llamándola al número que ya se tiene) y marcar "Ya confirmé que es…". Al quitarla: entra
+  solo con usuario y clave, se borran sus códigos, **se desbloquea** si estaba bloqueado, y en su pantalla de Seguridad
+  ve "**El soporte de YUZU quitó tu verificación en dos pasos el 11/12, 11:51… Si no lo pediste tú, cambia tu
+  contraseña y avísale a YUZU**". Queda en el log del backend quién lo hizo.
+- **Ojo:** un SUPERADMIN que pierde el celular solo puede entrar con sus códigos de respaldo (no hay otra consola que
+  se lo quite). Guárdalos bien.
+- Backend: `V26__codigos_respaldo_2fa.sql` (tabla `codigos_respaldo_2fa`, de un usuario o de un administrador de la
+  consola; y en `usuarios`: `dos_factores_quitado_en` y `dos_factores_quitado_por`). Nuevos en `auth`:
+  `ReglasCodigosRespaldo` (lógica pura: generar, normalizar lo escrito y la huella), `CodigoRespaldo` y su repositorio
+  (gastar un código es un `update … where usado_en is null`, así dos personas no gastan el mismo a la vez),
+  `CodigosRespaldoService`, `CodigosRespaldoDto`. Endpoints: `POST /api/usuarios/2fa/activar` y
+  `POST /api/plataforma/2fa/activar` ahora devuelven `{"codigos": [...]}`; nuevos `POST /api/usuarios/2fa/codigos-respaldo`
+  y `POST /api/plataforma/2fa/codigos-respaldo` (códigos nuevos); `GET …/2fa` trae `codigosRestantes`, `quitadoEn` y
+  `quitadoPor`; el login (los dos) devuelve `codigosRespaldoRestantes` si se entró con un código de respaldo. Consola
+  (regla de `/api/plataforma/**`, SUPERADMIN): `GET /api/plataforma/restaurantes/{id}/administradores` y
+  `POST /api/plataforma/restaurantes/{id}/administradores/{usuarioId}/quitar-2fa` (`AdministradoresRestauranteService`).
+  `Totp.otpauthUrl` usa el emisor "YUZU" y cambia ":" por espacio dentro del nombre de la cuenta.
+- **Librería nueva en `app-plataforma`**: `qrcode-generator` 2.0.4 (la misma que ya usa app-cliente). **Después del
+  `git pull` hay que correr `npm install` dentro de `app-plataforma`.**
+
+**Verificado de verdad:** `mvn clean test` (**265 pruebas en verde**, 8 nuevas: `ReglasCodigosRespaldoTest` (6), una en
+`TotpTest` (el nombre de la cuenta en el QR) y una en `AislamientoEntreRestaurantesTest` que confirma que **un código de
+respaldo de un restaurante no le sirve al administrador de otro**, que sirve una sola vez, que la consola solo le quita
+el 2FA al administrador de ese restaurante (404 con el de otro), que un ADMIN de restaurante recibe 403 en la consola y
+que al administrador del otro restaurante no le cambia nada; la migración V26 corrió en un MySQL 8 real con
+Testcontainers), `ng build` de los 2 frontends sin errores. **Probado en un navegador** (Playwright) con backend y base
+temporales (ya borrados), con una "app autenticadora" de prueba que calcula los códigos igual que Google Authenticator:
+**el QR de la pantalla se leyó con un lector de QR de verdad (jsQR)** y traía la cuenta "YUZU:admin · Restaurante Demo"
+y la misma clave que la escrita; un código equivocado avisó y el bueno la activó; salieron 10 códigos, Esc no cerró la
+ventana, "Listo" esperó la casilla, la descarga, el copiado y la hoja impresa traían los 10; con un código de respaldo
+en minúsculas y sin guion entró y lo llevó a Seguridad con "te quedan 9"; el mismo código no sirvió otra vez; "Pasar a
+otro celular" dejó sin servir el celular viejo y los códigos viejos; "Generar códigos nuevos" dejó sin servir la tanda
+anterior; tras 5 códigos malos quedó bloqueado, la consola lo vio "Bloqueado… hasta las 12:06", le quitó el 2FA (pidió
+confirmar) y quedó desbloqueado, y el administrador entró solo con usuario y clave y vio el aviso del soporte; en la
+consola el superadmin activó su 2FA con el QR ("YUZU:superadmin · Consola") y entró con un código de respaldo. En
+celular (390 px) el login, el QR (220 px de ancho), los códigos y la ventana Administradores se ven sin scroll de lado.
+**Un hallazgo de la prueba, que no era un error del sistema:** la prueba escribía el código antes de que la pantalla
+cambiara al campo de código de respaldo; se corrigió la prueba (una persona no alcanza a escribir tan rápido).
+**No probado:** escanear el QR con un celular de verdad ni el botón "Abrir en la app autenticadora" en un celular real
+(se comprobó con el lector jsQR y que el enlace sea el mismo del QR), ni en tu PC.
+
+Archivos nuevos o modificados — `backend/`: nueva migración `V26__codigos_respaldo_2fa.sql`; nuevos
+`auth/ReglasCodigosRespaldo.java`, `auth/CodigoRespaldo.java`, `auth/CodigoRespaldoRepository.java`,
+`auth/CodigosRespaldoService.java`, `auth/CodigosRespaldoDto.java`, `plataforma/AdministradorRestauranteDto.java`,
+`plataforma/AdministradoresRestauranteService.java`, `plataforma/AdministradoresRestauranteController.java` y la prueba
+`ReglasCodigosRespaldoTest`; modificados `auth/Totp.java`, `auth/TotpEstadoDto.java`, `auth/AuthService.java`,
+`auth/AuthController.java`, `auth/LoginResultado.java`, `auth/LoginRespuestaDto.java`, `usuario/Usuario.java`,
+`usuario/DosFactoresService.java`, `usuario/DosFactoresController.java`, `plataforma/PlataformaAuthService.java`,
+`plataforma/PlataformaAuthController.java`, `plataforma/PlataformaLoginResultado.java`,
+`plataforma/PlataformaLoginRespuestaDto.java`, `plataforma/PlataformaDosFactoresService.java`,
+`plataforma/PlataformaDosFactoresController.java` y las pruebas `TotpTest` y `AislamientoEntreRestaurantesTest`.
+`app-cliente/`: nuevos `core/codigos-respaldo.ts`, `pages/configuracion/seguridad/seguridad-respaldo.css`,
+`pages/login/login-respaldo.css`; modificados `core/dos-factores.api.ts`, `core/auth.service.ts`,
+`pages/configuracion/seguridad/seguridad.ts` y `seguridad.html`, `pages/login/login.ts` y `login.html`.
+`app-plataforma/`: `package.json` y `package-lock.json` (`qrcode-generator`); nuevos `core/qr.ts`, `core/qr-codigo.ts`,
+`core/codigos-respaldo.ts`, `pages/cuenta/cuenta-respaldo.css`, `pages/login/login-respaldo.css`,
+`pages/restaurantes/administradores.ts/.html/.css`; modificados `core/dos-factores.api.ts`, `core/auth.service.ts`,
+`core/plataforma.api.ts`, `core/formato.ts`, `pages/cuenta/cuenta.ts` y `cuenta.html`, `pages/login/login.ts` y
+`login.html`, `pages/restaurantes/restaurantes.ts` y `restaurantes.html` (botón "Administradores"). Ningún `.css`
+existente se tocó en ninguno de los dos.
 
 **Mejora 8: proveedores y compras**
 
@@ -791,9 +878,8 @@ el login lo pide y lo acepta; también probó fallar la clave varias veces segui
 queda bloqueada con el aviso de minutos correspondiente. Las dos partes del módulo quedan confirmadas de
 punta a punta, no solo por pruebas automáticas.
 
-**Pendiente, si lo quieres más adelante:** mostrar un código QR para escanear en vez de copiar el secreto a
-mano (hoy funciona, pero es menos cómodo); se evitó a propósito para no agregar una librería nueva sin
-necesidad.
+**Ya hecho después (Mejora 9, 11 dic 2026):** el código QR para escanear (en vez de copiar el secreto a mano), los
+códigos de respaldo y quitar el 2FA desde la consola. Ver la Mejora 9 arriba.
 
 Archivos nuevos o modificados — `backend/`: nueva migración `V17__seguridad_login.sql`; nuevos
 `auth/ReglasIntentosLogin.java`, `auth/Totp.java`, `auth/LoginResultado.java`, `auth/LoginRespuestaDto.java`,
@@ -980,7 +1066,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: Mejora 9 (QR para activar el 2FA), ver "Pendientes propuestos" abajo.
+- Siguiente paso: Mejora 10 (editar planes desde la consola de plataforma), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -989,7 +1075,8 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
   directory"). Después de cada `git pull` que traiga cambios del backend hay que volver a compilar y reiniciarlo. En el log debe aparecer
   `now at version vN` con la última migración. Necesita MySQL 8 corriendo en Docker.
 - Frontends: `ng serve` dentro de `app-cliente` (4200) y de `app-plataforma` (4300). Si un `git pull` cambió el
-  `package.json` (por ejemplo, la librería de QR de la Mejora 7), antes corre `npm install` en esa carpeta.
+  `package.json` (por ejemplo, la librería de QR de la Mejora 7 en `app-cliente` y de la Mejora 9 en `app-plataforma`),
+  antes corre `npm install` en esa carpeta.
 - Las claves (Culqi, contraseña de MySQL, secreto del JWT) están en `backend/src/main/resources/application-local.properties`.
   **Ese archivo no se sube nunca.** Nunca pidas ni escribas claves o contraseñas en el chat ni en el código.
 
@@ -998,7 +1085,7 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
 - El restaurante **siempre sale del token** (`SesionActual.restauranteId()`), jamás de lo que mande el cliente.
   Toda consulta filtra por restaurante; un dato de otro restaurante responde 404.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V26__...`). Nunca se edita una migración ya aplicada.
+  (`V27__...`). Nunca se edita una migración ya aplicada.
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -1038,7 +1125,7 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 6. ~~Reservas de mesas.~~ **Hecho (11 dic 2026).**
 7. ~~Carta digital con QR para los comensales.~~ **Hecho (11 dic 2026).**
 8. ~~Proveedores y compras (deudas, el stock sube al recibir).~~ **Hecho (11 dic 2026).**
-9. QR para activar el 2FA.
+9. ~~QR para activar el 2FA.~~ **Hecho (11 dic 2026)**, con códigos de respaldo y quitar el 2FA desde la consola.
 10. Editar planes desde la consola de plataforma.
 11. Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).
 12. Varias sucursales — regla del dueño: **cada sucursal paga su propio plan**, pero quedan vinculadas

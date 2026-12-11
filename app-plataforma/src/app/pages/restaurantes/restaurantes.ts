@@ -5,12 +5,13 @@ import { Observable } from 'rxjs';
 
 import { etiquetaEstado, formatearFecha, textoVencimiento } from '../../core/formato';
 import { PlanInfo, PlataformaApi, ResultadoVencimientos, RestauranteResumen } from '../../core/plataforma.api';
+import { Administradores } from './administradores';
 
 type Modo = 'nuevo' | 'renovar' | 'plan' | 'suspender' | 'reactivar';
 
 @Component({
   selector: 'app-restaurantes',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Administradores],
   templateUrl: './restaurantes.html',
   styleUrl: './restaurantes.css',
 })

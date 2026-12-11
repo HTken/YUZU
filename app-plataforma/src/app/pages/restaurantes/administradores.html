@@ -1,0 +1,97 @@
+<dialog #dialogo class="dialogo-admins" aria-labelledby="titulo-admins">
+  <h2 id="titulo-admins">Administradores</h2>
+  <p class="texto">
+    De <strong>{{ restaurante()?.nombre }}</strong>. Si alguno perdió su celular y no tiene sus códigos de respaldo,
+    aquí le puedes quitar la verificación en dos pasos.
+  </p>
+
+  @if (mensaje()) {
+    <p class="hecho" role="status">{{ mensaje() }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="aviso-estado">Cargando…</p>
+  } @else if (error()) {
+    <div class="aviso-estado con-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (lista().length === 0) {
+    <p class="aviso-estado">Este restaurante no tiene administradores.</p>
+  } @else {
+    <ul class="admins">
+      @for (a of lista(); track a.id) {
+        <li class="admin" [class.elegido]="aQuitar()?.id === a.id">
+          <div class="admin-cabecera">
+            <span class="admin-nombre">{{ a.nombre }}</span>
+            <span class="admin-usuario">{{ a.usuario }}</span>
+            @if (!a.activo) {
+              <span class="etiqueta-apagado">Desactivado</span>
+            }
+          </div>
+          @if (a.email) {
+            <p class="admin-dato">{{ a.email }}</p>
+          }
+          @if (a.dosFactores) {
+            <p class="admin-dato con-2fa">
+              Verificación en dos pasos: <strong>activada</strong> · le
+              {{ a.codigosRestantes === 1 ? 'queda 1 código' : 'quedan ' + a.codigosRestantes + ' códigos' }} de
+              respaldo
+            </p>
+          } @else {
+            <p class="admin-dato">Verificación en dos pasos: desactivada</p>
+          }
+          @if (a.bloqueadoHasta) {
+            <p class="admin-dato bloqueado">
+              Bloqueado por intentos fallidos hasta las {{ horaLima(a.bloqueadoHasta) }}
+            </p>
+          }
+          @if (a.dosFactoresQuitadoEn) {
+            <p class="admin-dato historial">
+              Se le quitó desde la consola el {{ fechaHoraLima(a.dosFactoresQuitadoEn) }}
+              @if (a.dosFactoresQuitadoPor) {
+                (por {{ a.dosFactoresQuitadoPor }})
+              }
+            </p>
+          }
+
+          @if (a.dosFactores && aQuitar()?.id !== a.id) {
+            <button type="button" class="secundario quitar" (click)="pedirQuitar(a)">Quitar la verificación</button>
+          }
+
+          @if (aQuitar()?.id === a.id) {
+            <div class="confirmar-quitar">
+              <p>
+                <strong>Antes, comprueba que de verdad es {{ a.nombre }}</strong>: por ejemplo, llámalo al número que
+                ya tienes de él o de ella (no a uno que te den en el mensaje). Quien tenga su clave podrá entrar solo
+                con ella.
+              </p>
+              <p>
+                Después podrá entrar con su usuario y clave, verá en su pantalla de Seguridad que se la quitaste y
+                deberá volver a activarla con su celular nuevo. Sus códigos de respaldo dejan de servir. Si estaba
+                bloqueado por intentos fallidos, también se desbloquea.
+              </p>
+              <label class="confirmo">
+                <input type="checkbox" [checked]="confirmo()" (change)="confirmo.set($any($event.target).checked)" />
+                Ya confirmé que es {{ a.nombre }}
+              </label>
+              @if (errorQuitar()) {
+                <p class="error" role="alert">{{ errorQuitar() }}</p>
+              }
+              <div class="botones">
+                <button type="button" class="secundario" (click)="cancelarQuitar()">Cancelar</button>
+                <button type="button" class="peligro-boton" [disabled]="!confirmo() || quitando()" (click)="quitar()">
+                  {{ quitando() ? 'Quitando…' : 'Quitar la verificación' }}
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="botones">
+    <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
+  </div>
+</dialog>

@@ -24,6 +24,13 @@ interface SesionApi {
 interface LoginRespuestaApi {
   requiere2fa: boolean;
   sesion: SesionApi | null;
+  /** Si entró con un código de respaldo del 2FA: cuántos le quedan. Si no, viene vacío. */
+  codigosRespaldoRestantes?: number | null;
+}
+
+export interface ResultadoLogin {
+  requiere2fa: boolean;
+  codigosRespaldoRestantes: number | null;
 }
 
 export interface Sesion extends SesionApi {
@@ -59,14 +66,14 @@ export class AuthService {
 
   /** Si requiere2fa viene en true, no se guarda ninguna sesión todavía: hay que reenviar el mismo login
    *  con el código de la app autenticadora en codigoTotp. */
-  login(datos: LoginRequest): Observable<{ requiere2fa: boolean }> {
+  login(datos: LoginRequest): Observable<ResultadoLogin> {
     return this.http.post<LoginRespuestaApi>(`${API_URL}/api/auth/login`, datos, { withCredentials: true }).pipe(
       tap((r) => {
         if (!r.requiere2fa && r.sesion) {
           this.guardar({ ...r.sesion, expiraEn: Date.now() + r.sesion.expiraEnSegundos * 1000 });
         }
       }),
-      map((r) => ({ requiere2fa: r.requiere2fa })),
+      map((r) => ({ requiere2fa: r.requiere2fa, codigosRespaldoRestantes: r.codigosRespaldoRestantes ?? null })),
     );
   }
 

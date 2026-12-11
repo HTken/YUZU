@@ -34,6 +34,8 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import com.yuzu.backend.auth.CodigosRespaldoService;
+import com.yuzu.backend.auth.Totp;
 import com.yuzu.backend.catalogo.Categoria;
 import com.yuzu.backend.catalogo.CategoriaRepository;
 import com.yuzu.backend.catalogo.Producto;
@@ -105,6 +107,9 @@ class AislamientoEntreRestaurantesTest {
 
     @Autowired
     private MesaRepository mesas;
+
+    @Autowired
+    private CodigosRespaldoService codigosRespaldo;
 
     private Long restauranteA;
     private Long restauranteB;
@@ -409,6 +414,94 @@ class AislamientoEntreRestaurantesTest {
                         .header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.compras").value(0));
+    }
+
+    @Test
+    void losCodigosDeRespaldoSoloSirvenParaSuCuentaYLaConsolaPuedeQuitarEl2FA() throws Exception {
+        for (Long id : java.util.List.of(usuarioAdminA, usuarioAdminB)) {
+            Usuario admin = usuarios.findById(id).orElseThrow();
+            admin.setTotpSecret(Totp.generarSecreto());
+            usuarios.save(admin);
+        }
+        java.util.List<String> codigosDeA = codigosRespaldo.nuevosDeUsuario(usuarioAdminA);
+        codigosRespaldo.nuevosDeUsuario(usuarioAdminB);
+        String subdominioA = restaurantes.findById(restauranteA).orElseThrow().getSubdominio();
+        String subdominioB = restaurantes.findById(restauranteB).orElseThrow().getSubdominio();
+
+        // Un código de respaldo de A no le sirve al administrador de B.
+        login(subdominioB, "admin.b", codigosDeA.get(0)).andExpect(status().isUnauthorized());
+        // A entra con su código (escrito en minúsculas y sin guion) y le avisan cuántos le quedan.
+        login(subdominioA, "admin.a", codigosDeA.get(0).replace("-", "").toLowerCase())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requiere2fa").value(false))
+                .andExpect(jsonPath("$.codigosRespaldoRestantes").value(9));
+        // Ya se gastó: la segunda vez no sirve.
+        login(subdominioA, "admin.a", codigosDeA.get(0)).andExpect(status().isUnauthorized());
+        login(subdominioA, "admin.a", "").andExpect(jsonPath("$.requiere2fa").value(true));
+
+        // La consola de YUZU ve a los administradores del restaurante; un administrador de restaurante, no.
+        String soporte = tokenPlataforma("soporte.yuzu");
+        mockMvc.perform(get("/api/plataforma/restaurantes/" + restauranteA + "/administradores")
+                        .header("Authorization", "Bearer " + soporte))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].usuario").value("admin.a"))
+                .andExpect(jsonPath("$[0].dosFactores").value(true))
+                .andExpect(jsonPath("$[0].codigosRestantes").value(9));
+        mockMvc.perform(get("/api/plataforma/restaurantes/" + restauranteA + "/administradores")
+                        .header("Authorization", "Bearer " + token(restauranteA, usuarioAdminA, "admin.a", "ADMIN")))
+                .andExpect(status().isForbidden());
+
+        // El administrador de B no es del restaurante A: no se le puede quitar por ahí.
+        mockMvc.perform(post("/api/plataforma/restaurantes/" + restauranteA + "/administradores/" + usuarioAdminB
+                        + "/quitar-2fa").header("Authorization", "Bearer " + soporte))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/plataforma/restaurantes/" + restauranteA + "/administradores/" + usuarioAdminA
+                        + "/quitar-2fa").header("Authorization", "Bearer " + soporte))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dosFactores").value(false))
+                .andExpect(jsonPath("$.dosFactoresQuitadoPor").value("soporte.yuzu"));
+        mockMvc.perform(post("/api/plataforma/restaurantes/" + restauranteA + "/administradores/" + usuarioAdminA
+                        + "/quitar-2fa").header("Authorization", "Bearer " + soporte))
+                .andExpect(status().isConflict());
+
+        // A ya entra solo con usuario y clave, y en su pantalla ve que el soporte le quitó el 2FA.
+        login(subdominioA, "admin.a", "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requiere2fa").value(false));
+        mockMvc.perform(get("/api/usuarios/2fa")
+                        .header("Authorization", "Bearer " + token(restauranteA, usuarioAdminA, "admin.a", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activo").value(false))
+                .andExpect(jsonPath("$.quitadoPor").value("soporte.yuzu"));
+        // A B no le cambió nada.
+        if (usuarios.findById(usuarioAdminB).orElseThrow().getTotpSecret() == null
+                || codigosRespaldo.restantesDeUsuario(usuarioAdminB) != 10) {
+            throw new AssertionError("Quitarle el 2FA al administrador de A tocó el 2FA del administrador de B");
+        }
+    }
+
+    private org.springframework.test.web.servlet.ResultActions login(String subdominio, String usuario, String codigo)
+            throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("subdominio", subdominio, "usuario", usuario,
+                        "clave", "clave-de-prueba", "codigoTotp", codigo))));
+    }
+
+    /** Un token de la consola de YUZU, firmado igual que PlataformaAuthService.login(). */
+    private String tokenPlataforma(String usuario) {
+        Instant ahora = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("yuzu")
+                .issuedAt(ahora)
+                .expiresAt(ahora.plus(10, ChronoUnit.MINUTES))
+                .subject("1")
+                .claim("tipo", "PLATAFORMA")
+                .claim("rol", "SUPERADMIN")
+                .claim("usuario", usuario)
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
     private String crearMesaConQr(Long restauranteId) {

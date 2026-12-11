@@ -21,6 +21,7 @@ public final class Totp {
     private static final int PASO_SEGUNDOS = 30;
     private static final String ALGORITMO = "HmacSHA1";
     private static final String ALFABETO_BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    private static final String EMISOR = "YUZU";
 
     private Totp() {
     }
@@ -50,10 +51,15 @@ public final class Totp {
         return false;
     }
 
-    /** La dirección "otpauth://" que entiende cualquier app autenticadora al escanearla o escribirla a mano. */
+    /**
+     * La dirección "otpauth://" que entiende cualquier app autenticadora al escanear el QR. La app muestra la cuenta
+     * como "YUZU (admin · Cevichería Lima)", para distinguirla si alguien tiene cuentas en varios restaurantes. Los
+     * dos puntos separan el emisor de la cuenta, así que dentro de la cuenta se cambian por un espacio.
+     */
     public static String otpauthUrl(String cuenta, String secretoBase32) {
-        String etiqueta = URLEncoder.encode("Yuzu:" + cuenta, StandardCharsets.UTF_8).replace("+", "%20");
-        String emisor = URLEncoder.encode("Yuzu", StandardCharsets.UTF_8);
+        String limpia = cuenta.replace(':', ' ').trim();
+        String etiqueta = URLEncoder.encode(EMISOR + ":" + limpia, StandardCharsets.UTF_8).replace("+", "%20");
+        String emisor = URLEncoder.encode(EMISOR, StandardCharsets.UTF_8);
         return "otpauth://totp/" + etiqueta + "?secret=" + secretoBase32 + "&issuer=" + emisor
                 + "&digits=" + DIGITOS + "&period=" + PASO_SEGUNDOS;
     }

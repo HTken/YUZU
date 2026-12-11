@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.yuzu.backend.auth.CodigosRespaldoDto;
 import com.yuzu.backend.auth.TotpActivarRequest;
 import com.yuzu.backend.auth.TotpEstadoDto;
 import com.yuzu.backend.auth.TotpSetupDto;
@@ -33,9 +34,16 @@ public class PlataformaDosFactoresController {
         return servicio.iniciar();
     }
 
+    /** Lo activa y devuelve los 10 códigos de respaldo (se muestran una sola vez). */
     @PostMapping("/activar")
-    public TotpEstadoDto activar(@Valid @RequestBody TotpActivarRequest request) {
+    public CodigosRespaldoDto activar(@Valid @RequestBody TotpActivarRequest request) {
         return servicio.activar(request);
+    }
+
+    /** Códigos de respaldo nuevos (los anteriores dejan de servir). */
+    @PostMapping("/codigos-respaldo")
+    public CodigosRespaldoDto nuevosCodigos() {
+        return servicio.nuevosCodigos();
     }
 
     @PostMapping("/desactivar")

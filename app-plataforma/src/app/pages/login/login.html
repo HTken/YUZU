@@ -34,19 +34,37 @@
     <form class="formulario" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
       @if (paso2fa()) {
         <h2>Verificación en dos pasos</h2>
-        <p class="sub">Escribe el código de 6 dígitos de tu app autenticadora.</p>
+        @if (usarRespaldo()) {
+          <p class="sub">Escribe uno de tus códigos de respaldo (por ejemplo, K7MP-X9QR). Cada uno sirve una sola vez.</p>
 
-        <div class="campo">
-          <label for="codigoTotp">Código</label>
-          <input
-            id="codigoTotp"
-            type="text"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            maxlength="6"
-            formControlName="codigoTotp"
-          />
-        </div>
+          <div class="campo">
+            <label for="codigoTotp">Código de respaldo</label>
+            <input
+              id="codigoTotp"
+              class="codigo-respaldo"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="11"
+              formControlName="codigoTotp"
+            />
+          </div>
+        } @else {
+          <p class="sub">Escribe el código de 6 dígitos de tu app autenticadora.</p>
+
+          <div class="campo">
+            <label for="codigoTotp">Código</label>
+            <input
+              id="codigoTotp"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              formControlName="codigoTotp"
+            />
+          </div>
+        }
 
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
@@ -54,6 +72,9 @@
 
         <button class="entrar" type="submit" [disabled]="cargando()">
           {{ cargando() ? 'Verificando…' : 'Verificar' }}
+        </button>
+        <button type="button" class="usar-respaldo" (click)="cambiarTipoDeCodigo()">
+          {{ usarRespaldo() ? 'Usar el código de la app' : '¿No tienes tu celular? Usar un código de respaldo' }}
         </button>
         <button type="button" class="volver" (click)="volverAEmpezar()">Volver</button>
       } @else {

@@ -52,6 +52,13 @@ public class Usuario {
     @Column(name = "totp_secret", length = 64)
     private String totpSecret;
 
+    /** Si el soporte de YUZU le quitó el 2FA desde la consola (perdió el celular): cuándo y quién. */
+    @Column(name = "dos_factores_quitado_en")
+    private LocalDateTime dosFactoresQuitadoEn;
+
+    @Column(name = "dos_factores_quitado_por", length = 60)
+    private String dosFactoresQuitadoPor;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }
