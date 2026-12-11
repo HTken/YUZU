@@ -121,6 +121,30 @@ pruebas `ReglasCulqiSuscripcionTest` y `ReglasAvisoVencimientoTest`. `app-client
 `app.routes.ts`, `pages/shell/shell.html` y `shell.ts` (pestañas), `pages/restaurantes/restaurantes.html` (aviso en
 "Cambiar de plan") y `restaurantes.ts`. Ningún `.css` existente se tocó.
 
+**Arreglos después de que el dueño lo probó en su PC (11 dic 2026):**
+
+- **"Tirante" en vez de "Suspender"** en la consola: las dos apps decían estar en inglés (`<html lang="en">`) y Chrome
+  las "traducía" (suspender → tirante). Ahora `lang="es"`, `translate="no"` y `<meta name="google"
+  content="notranslate">` en los dos `index.html`; la pestaña del navegador dice "YUZU" y "YUZU · Consola" (antes
+  "AppCliente" / "AppPlataforma").
+- **El menú lateral de app-cliente se salía de su fondo verde** en pantallas bajas o con zoom (con 11 opciones más
+  "En vivo", sonido y "Cerrar sesión" ya no entraba en 100vh): ahora se desplaza por dentro y en pantallas bajas las
+  opciones son más bajas (`pages/shell/shell-menu-alto.css`, nuevo). A 1536 × 698 (la pantalla del dueño) entra entero.
+- **"No se pudo cancelar el cobro automático en Culqi"** con un cobro que Culqi ya había cancelado (en el CulqiPanel
+  salía con ✗, por cobros rechazados, y el aviso no llegó a la PC del dueño porque sin ngrok los webhooks no llegan):
+  ahora, si Culqi no deja cancelar, YUZU consulta la suscripción y, si Culqi dice **Cancelada (4) o Vencida (6)**, la
+  marca cancelada también aquí (motivo CULQI) y Mi plan lo explica; si sigue activa, el error trae el mensaje de Culqi.
+  Vale igual al cambiar el precio o el plan (ya no queda "por cancelar" para siempre). Los estados se sacaron de la
+  **especificación oficial de la API de Culqi** (`apidocs.culqi.com/apiculqi.yaml`, que esta vez sí se pudo leer):
+  1 Creada, 2 Periodo de prueba, 3 Activa, 4 Cancelada, 5 En cola, 6 Vencida. Esa misma especificación confirma que el
+  nombre corto del plan (5 a 50 caracteres) y el monto (S/ 3 a S/ 50,000) que usa YUZU son válidos.
+- Mi plan: si no se sabe la tarjeta, dice "con la tarjeta que guardaste" (antes "terminada en ····").
+- `mvn clean test`: **276 pruebas en verde** (una más en `ReglasCulqiSuscripcionTest` y una en `PlanesConsolaTest` con
+  Culqi simulado: ya cancelada en Culqi → se marca; sigue activa → error con el mensaje de Culqi). Archivos:
+  `backend/` `pago/CulqiSuscripcionService.java`, `pago/ReglasCulqiSuscripcion.java`, `plataforma/PlanesService.java` y
+  sus 2 pruebas; `app-cliente/` `src/index.html`, `pages/shell/shell.ts`, nuevo `pages/shell/shell-menu-alto.css`,
+  `pages/configuracion/plan/plan.ts`; `app-plataforma/` `src/index.html`.
+
 **Mejora 9: QR para activar el 2FA, códigos de respaldo y quitar el 2FA desde la consola**
 
 Decisión del dueño (al avisarle que, si alguien con el 2FA perdía el celular, nadie podía devolverle la entrada):

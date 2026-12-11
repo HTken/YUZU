@@ -59,6 +59,26 @@ final class ReglasCulqiSuscripcion {
         return "yuzu-" + codigo.toLowerCase(Locale.ROOT).replace('_', '-') + "-" + centimos;
     }
 
+    /**
+     * Si una suscripción ya no le cobra al cliente, según el "status" que devuelve Culqi al consultarla (su
+     * documentación: 1 = Creada, 2 = Periodo de prueba, 3 = Activa, 4 = Cancelada, 5 = En cola, 6 = Vencida). Sirve
+     * cuando Culqi no deja cancelarla porque ya estaba cancelada (por ejemplo, la canceló Culqi después de cobros
+     * rechazados y el aviso no llegó a YUZU).
+     */
+    static boolean yaNoCobra(Object status) {
+        Integer valor = null;
+        if (status instanceof Number n) {
+            valor = n.intValue();
+        } else if (status != null) {
+            try {
+                valor = Integer.valueOf(status.toString().trim());
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
+        return valor != null && (valor == 4 || valor == 6);
+    }
+
     /** Culqi solo acepta de 5 a 15 caracteres en el teléfono: se limpia lo que haya escrito el administrador. */
     static String telefonoCulqi(String telefono) {
         String limpio = telefono.replaceAll("[^0-9]", "");

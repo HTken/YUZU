@@ -94,4 +94,18 @@ class ReglasCulqiSuscripcionTest {
         assertThat(ReglasCulqiSuscripcion.nombreCortoPlan("PREMIUM_PLUS", new java.math.BigDecimal("149.9")))
                 .isEqualTo("yuzu-premium-plus-14990");
     }
+
+    @Test
+    void unaSuscripcionCanceladaOVencidaEnCulqiYaNoCobra() {
+        // Según Culqi: 1 Creada, 2 Periodo de prueba, 3 Activa, 4 Cancelada, 5 En cola, 6 Vencida.
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(4)).isTrue();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(6L)).isTrue();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra("4")).isTrue();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(4.0)).isTrue();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(3)).isFalse();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(1)).isFalse();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(5)).isFalse();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra(null)).isFalse();
+        assertThat(ReglasCulqiSuscripcion.yaNoCobra("activa")).isFalse();
+    }
 }

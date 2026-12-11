@@ -222,6 +222,40 @@ class PlanesConsolaTest {
         verify(culqi, never()).crearPlanRecurrente(org.mockito.ArgumentMatchers.any());
     }
 
+    @Test
+    void siCulqiYaTeniaCanceladoElCobroAutomaticoYuzuLoMarcaYSiNoDiceQuePasa() throws Exception {
+        String sufijo = UUID.randomUUID().toString().substring(0, 6);
+        Long estandar = planes.findByCodigo("ESTANDAR").orElseThrow().getId();
+        String precio = planes.findById(estandar).orElseThrow().getPrecioMensual().toPlainString();
+        Long x = restaurante("x-" + sufijo, estandar);
+        Long y = restaurante("y-" + sufijo, estandar);
+        cobro(x, "sub-x-" + sufijo, precio);
+        cobro(y, "sub-y-" + sufijo, precio);
+        when(culqi.estaConfigurado()).thenReturn(true);
+        // X: Culqi no deja cancelarla porque ya la había cancelado él (status 4 = Cancelada).
+        when(culqi.cancelarSuscripcion("sub-x-" + sufijo)).thenReturn(new RespuestaCulqi(400,
+                Map.of("object", "error", "merchant_message", "La suscripción ya fue cancelada")));
+        when(culqi.obtenerSuscripcion("sub-x-" + sufijo)).thenReturn(new RespuestaCulqi(200, Map.of("status", 4)));
+        // Y: Culqi falla y la suscripción sigue activa (status 3).
+        when(culqi.cancelarSuscripcion("sub-y-" + sufijo)).thenReturn(new RespuestaCulqi(500,
+                Map.of("object", "error", "merchant_message", "Servicio no disponible")));
+        when(culqi.obtenerSuscripcion("sub-y-" + sufijo)).thenReturn(new RespuestaCulqi(200, Map.of("status", 3)));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/pagos/culqi/suscripcion").header("Authorization", "Bearer " + tokenRestaurante(x)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activa").value(false))
+                .andExpect(jsonPath("$.canceladoPor").value("CULQI"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/pagos/culqi/suscripcion").header("Authorization", "Bearer " + tokenRestaurante(y)))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.mensaje").value("No se pudo cancelar el cobro automático en Culqi (Culqi dice: "
+                        + "«Servicio no disponible»). Inténtalo de nuevo en unos minutos."));
+        if (!cobros.findById(y).orElseThrow().isActiva()) {
+            throw new AssertionError("Si Culqi no la canceló y sigue activa, en YUZU tiene que seguir activa");
+        }
+    }
+
     private Map<String, Object> plan(String nombre, String precio, int usuarios, int productos, int mesasMax,
                                      int insumos, boolean activo) {
         Map<String, Object> m = new LinkedHashMap<>();

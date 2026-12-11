@@ -189,12 +189,13 @@ public class PlanesService {
         if (cobro == null || !conOtroPrecio(cobro, plan)) {
             return true;
         }
-        boolean ok = cobros.cancelarPorCambio(restauranteId, CulqiSuscripcion.MOTIVO_CAMBIO_PLAN);
-        if (ok) {
+        CulqiSuscripcionService.ResultadoCancelacion r =
+                cobros.cancelarPorCambio(restauranteId, CulqiSuscripcion.MOTIVO_CAMBIO_PLAN);
+        if (r == CulqiSuscripcionService.ResultadoCancelacion.CANCELADA) {
             avisos.avisarCobroAutomaticoDesactivado(restaurante, plan.getNombre(), cobro.getMonto(),
                     plan.getPrecioMensual(), true);
         }
-        return ok;
+        return r != CulqiSuscripcionService.ResultadoCancelacion.FALLO;
     }
 
     private record Cancelaciones(int canceladas, List<String> fallidas) {
@@ -210,12 +211,16 @@ public class PlanesService {
             if (cobro == null || !conOtroPrecio(cobro, plan)) {
                 continue;
             }
-            if (cobros.cancelarPorCambio(r.getId(), motivo)) {
-                canceladas++;
+            CulqiSuscripcionService.ResultadoCancelacion resultado = cobros.cancelarPorCambio(r.getId(), motivo);
+            if (resultado == CulqiSuscripcionService.ResultadoCancelacion.FALLO) {
+                fallidas.add(r.getNombre());
+                continue;
+            }
+            canceladas++;
+            // Si Culqi ya la tenía cancelada, no se le escribe "por el cambio de precio": ya no pagaba solo.
+            if (resultado == CulqiSuscripcionService.ResultadoCancelacion.CANCELADA) {
                 avisos.avisarCobroAutomaticoDesactivado(r, plan.getNombre(), cobro.getMonto(), plan.getPrecioMensual(),
                         false);
-            } else {
-                fallidas.add(r.getNombre());
             }
         }
         return new Cancelaciones(canceladas, fallidas);

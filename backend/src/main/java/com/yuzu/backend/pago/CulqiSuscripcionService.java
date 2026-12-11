@@ -172,15 +172,17 @@ public class CulqiSuscripcionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No tienes el cobro automático activado"));
 
-        RespuestaCulqi resp = culqi.cancelarSuscripcion(fila.getCulqiSuscripcionId());
-        if (!resp.esExitosa()) {
-            log.warn("Culqi no canceló la suscripción {} (http={}): {}",
-                    fila.getCulqiSuscripcionId(), resp.estado(), resp.cuerpo());
+        Cancelacion resultado = cancelarEnCulqi(fila.getCulqiSuscripcionId());
+        if (resultado.resultado() == ResultadoCancelacion.FALLO) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "No se pudo cancelar el cobro automático en Culqi. Inténtalo de nuevo.");
+                    "No se pudo cancelar el cobro automático en Culqi"
+                            + (resultado.mensajeCulqi() == null ? "" : " (Culqi dice: «" + resultado.mensajeCulqi() + "»)")
+                            + ". Inténtalo de nuevo en unos minutos.");
         }
         fila.setActiva(false);
-        fila.setCanceladaMotivo(CulqiSuscripcion.MOTIVO_RESTAURANTE);
+        // Si ya estaba cancelada en Culqi (por ejemplo, la canceló Culqi), se anota eso: el frontend lo explica.
+        fila.setCanceladaMotivo(resultado.resultado() == ResultadoCancelacion.YA_ESTABA_CANCELADA
+                ? CulqiSuscripcion.MOTIVO_CULQI : CulqiSuscripcion.MOTIVO_RESTAURANTE);
         fila.setCanceladaEn(Tiempo.ahora());
         culqiSuscripciones.save(fila);
         return dto(fila);
@@ -191,36 +193,74 @@ public class CulqiSuscripcionService {
      * seguiría cobrando el monto anterior. En "Mi plan" se le pide activarlo de nuevo (con el precio nuevo).
      * Devuelve false si Culqi no lo canceló (queda activo y se puede reintentar desde la consola).
      */
-    public boolean cancelarPorCambio(Long restauranteId, String motivo) {
+    public ResultadoCancelacion cancelarPorCambio(Long restauranteId, String motivo) {
         CulqiSuscripcion fila = culqiSuscripciones.findById(restauranteId).filter(CulqiSuscripcion::isActiva).orElse(null);
         if (fila == null) {
-            return true;
+            return ResultadoCancelacion.YA_ESTABA_CANCELADA;
         }
         if (!culqi.estaConfigurado()) {
             log.warn("Culqi no está configurado: no se pudo cancelar la suscripción {} (restaurante={})",
                     fila.getCulqiSuscripcionId(), restauranteId);
-            return false;
+            return ResultadoCancelacion.FALLO;
         }
-        RespuestaCulqi resp;
-        try {
-            resp = culqi.cancelarSuscripcion(fila.getCulqiSuscripcionId());
-        } catch (RuntimeException e) {
-            log.warn("No se pudo llamar a Culqi para cancelar la suscripción {}: {}", fila.getCulqiSuscripcionId(),
-                    e.toString());
-            return false;
-        }
-        if (!resp.esExitosa()) {
-            log.warn("Culqi no canceló la suscripción {} (http={}): {}",
-                    fila.getCulqiSuscripcionId(), resp.estado(), resp.cuerpo());
-            return false;
+        ResultadoCancelacion resultado = cancelarEnCulqi(fila.getCulqiSuscripcionId()).resultado();
+        if (resultado == ResultadoCancelacion.FALLO) {
+            return resultado;
         }
         fila.setActiva(false);
-        fila.setCanceladaMotivo(motivo);
+        // Si Culqi ya la tenía cancelada, no fue por este cambio: se anota que la canceló Culqi.
+        fila.setCanceladaMotivo(resultado == ResultadoCancelacion.CANCELADA ? motivo : CulqiSuscripcion.MOTIVO_CULQI);
         fila.setCanceladaEn(Tiempo.ahora());
         culqiSuscripciones.save(fila);
-        log.info("Cobro automático cancelado por {}: restaurante={} suscripcion={}", motivo, restauranteId,
-                fila.getCulqiSuscripcionId());
-        return true;
+        log.info("Cobro automático {} ({}): restaurante={} suscripcion={}",
+                resultado == ResultadoCancelacion.CANCELADA ? "cancelado" : "que ya estaba cancelado en Culqi, marcado",
+                motivo, restauranteId, fila.getCulqiSuscripcionId());
+        return resultado;
+    }
+
+    /** Qué pasó al pedirle a Culqi que cancele una suscripción. */
+    public enum ResultadoCancelacion {
+        /** Culqi la canceló. */
+        CANCELADA,
+        /** Culqi no la canceló porque ya no estaba cobrando (Cancelada o Vencida en Culqi). */
+        YA_ESTABA_CANCELADA,
+        /** No se pudo (Culqi respondió con error o no respondió): sigue cobrando. */
+        FALLO
+    }
+
+    private record Cancelacion(ResultadoCancelacion resultado, String mensajeCulqi) {
+    }
+
+    /**
+     * Le pide a Culqi que cancele la suscripción. Si Culqi no la cancela, se consulta cómo está: si Culqi ya la tiene
+     * cancelada o vencida (por ejemplo, la canceló él mismo después de cobros rechazados y el aviso no llegó a YUZU,
+     * como pasa al probar en tu PC sin un túnel), ya no cobra: eso también cuenta como cancelada.
+     */
+    private Cancelacion cancelarEnCulqi(String suscripcionId) {
+        RespuestaCulqi resp;
+        try {
+            resp = culqi.cancelarSuscripcion(suscripcionId);
+        } catch (RuntimeException e) {
+            log.warn("No se pudo llamar a Culqi para cancelar la suscripción {}: {}", suscripcionId, e.toString());
+            return new Cancelacion(ResultadoCancelacion.FALLO, null);
+        }
+        if (resp.esExitosa()) {
+            return new Cancelacion(ResultadoCancelacion.CANCELADA, null);
+        }
+        log.warn("Culqi no canceló la suscripción {} (http={}): {}", suscripcionId, resp.estado(), resp.cuerpo());
+        try {
+            RespuestaCulqi consulta = culqi.obtenerSuscripcion(suscripcionId);
+            Object status = consulta.cuerpo() == null ? null : consulta.cuerpo().get("status");
+            if (consulta.esExitosa() && ReglasCulqiSuscripcion.yaNoCobra(status)) {
+                log.info("La suscripción {} ya no cobra en Culqi (status={}): se marca cancelada", suscripcionId, status);
+                return new Cancelacion(ResultadoCancelacion.YA_ESTABA_CANCELADA, null);
+            }
+            log.warn("La suscripción {} sigue en Culqi con status={}", suscripcionId, status);
+        } catch (RuntimeException e) {
+            log.warn("No se pudo consultar la suscripción {} en Culqi: {}", suscripcionId, e.toString());
+        }
+        String mensaje = resp.texto("merchant_message");
+        return new Cancelacion(ResultadoCancelacion.FALLO, mensaje != null ? mensaje : resp.mensajeUsuario());
     }
 
     /** Los cobros automáticos activos de estos restaurantes. */

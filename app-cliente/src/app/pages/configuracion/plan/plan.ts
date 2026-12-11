@@ -147,8 +147,12 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
           @if (suscripcionCulqi(); as s) {
             @if (s.activa) {
               <p class="nota">
-                Tu plan se renueva solo cada mes con la tarjeta
-                {{ s.marcaTarjeta ?? 'guardada' }} terminada en {{ s.ultimosCuatro ?? '····' }}.
+                @if (s.ultimosCuatro) {
+                  Tu plan se renueva solo cada mes con la tarjeta {{ s.marcaTarjeta ?? 'guardada' }} terminada en
+                  {{ s.ultimosCuatro }}.
+                } @else {
+                  Tu plan se renueva solo cada mes con la tarjeta que guardaste.
+                }
               </p>
               <button
                 type="button"
@@ -619,7 +623,12 @@ export class Plan implements OnInit {
     try {
       const resultado = await firstValueFrom(this.pagos.cancelarSuscripcion());
       this.suscripcionCulqi.set(resultado);
-      this.mensajeOkSuscripcion.set('Cobro automático cancelado.');
+      this.mensajeOkSuscripcion.set(
+        resultado.canceladoPor === 'CULQI'
+          ? 'Tu cobro automático ya estaba cancelado en Culqi (por ejemplo, después de un cobro rechazado). Ya quedó ' +
+              'desactivado aquí también. Puedes activarlo de nuevo cuando quieras.'
+          : 'Cobro automático cancelado.',
+      );
     } catch (e) {
       this.mensajeErrorSuscripcion.set(this.textoError(e));
     } finally {

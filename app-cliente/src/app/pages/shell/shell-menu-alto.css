@@ -1,0 +1,36 @@
+/* El menú lateral mide lo mismo que la pantalla. Con todas las opciones (y con el zoom de Windows o del navegador),
+   en pantallas bajas no entraba y lo de abajo (tu nombre y "Cerrar sesión") se salía de su fondo verde: ahora el menú
+   se desplaza por dentro y, en pantallas bajas, las opciones son un poco más bajas (se suma a shell.css). */
+.menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 881px) and (max-height: 860px) {
+  .menu {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .menu-cabecera {
+    padding-bottom: 14px;
+  }
+
+  nav {
+    gap: 2px;
+  }
+
+  nav a {
+    height: 38px;
+  }
+}
+
+@media (min-width: 881px) and (max-height: 760px) {
+  .menu-cabecera {
+    padding-bottom: 8px;
+  }
+
+  nav a {
+    height: 34px;
+  }
+}
