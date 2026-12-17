@@ -27,7 +27,8 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 
 ## Estado actual
 
-Última sesión (11 dic 2026): **Mejora 12 — varias sucursales** y, antes el mismo día, **Mejora 11 — métricas del negocio
+Última sesión (17 dic 2026): **menú "Ventas"** (pedido del dueño, ver justo abajo). Antes (11 dic 2026): **Mejora 12 —
+varias sucursales** y, el mismo día, **Mejora 11 — métricas del negocio
 YUZU en la consola**, **Mejora 10 — editar planes desde la consola**, **Mejora 9 — QR
 para activar el 2FA (con códigos de respaldo)**, **Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con
 QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
@@ -39,6 +40,42 @@ sesión, avisos de vencimiento por correo, y antes de eso: cobro
 recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
 hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
 automáticas reales, ver más abajo).
+
+**Menú "Ventas" (17 dic 2026, pedido del dueño con imágenes de referencia)**
+
+El dueño probó la Mejora 12 en su PC (entró a su sucursal "Frankie Ruíz" y vio "Cambiar de sucursal") y pidió que
+**todos los puntos de venta estén en un solo grupo del menú** que al tocarlo muestre los demás. Solo `app-cliente`.
+
+- **Menú lateral:** Mesas, Para llevar y Reservas ya no van sueltos: ahora están dentro de **"Ventas"** (con flecha), que
+  se abre y se cierra al tocarlo y muestra **Resumen, Mesas, Para llevar y Reservas**. Cada uno lleva un **contador**
+  (mesas ocupadas, pedidos para llevar sin entregar, reservas de hoy por llegar) que se actualiza **en vivo** (en la
+  prueba, 0.4 s después de crear un pedido). Estando en un punto de venta, "Ventas" se ve marcado en amarillo y la
+  opción elegida, más suave. El grupo **se abre solo** al entrar a cualquiera de esas pantallas (también a una mesa o a
+  un pedido) y, fuera de ellas, **se recuerda abierto o cerrado en cada equipo**. Se abre con Enter. Lo ven
+  administrador, cajero y mozo (cocina no).
+- **Ventas > Resumen** (`/ventas`, página nueva "Puntos de venta"): arriba, **Cuentas abiertas** (en mesas + para llevar
+  y delivery), **Por cobrar** (lo que suman las cuentas sin cobrar) y **Reservas de hoy** (personas y cuántas por
+  llegar); debajo, una tarjeta por punto de venta con su estado y botón **"Abrir…"**: **Mesas** (salones, "1 / 4
+  mesas", lo que hay en cuentas, platos listos para servir), **Para llevar y delivery** (en preparación, listos, en
+  camino, entregados hoy) y **Reservas** (de hoy, llegaron, "Próxima: 12:00 pm · Juan (6)"). Se actualiza sola.
+- **Ojo en tu pantalla (1536 × 698):** con "Ventas" abierto el menú es un poco más alto que la pantalla y se desplaza
+  por dentro para llegar a "Cerrar sesión" (cerrado, entra entero).
+- Sin cambios en el backend: usa los mismos datos que las pantallas de mesas (`GET /api/pedidos/abiertos`), para llevar
+  (`GET /api/pedidos/llevar`) y reservas (`GET /api/reservas?fecha=`).
+
+**Verificado de verdad:** `mvn clean compile` del backend (sin cambios) y `ng build` de los 2 frontends sin errores
+(app-cliente con las mismas 8 advertencias de tamaño de CSS de siempre). **Probado en un navegador** (Playwright) con
+backend y base temporales (ya borrados), con una mesa abierta (S/ 60), un para llevar (S/ 35.50) y una reserva: el
+grupo empezó cerrado y al tocarlo mostró las 4 opciones con sus contadores (1, 2, 1); el Resumen mostró 3 cuentas
+abiertas, S/ 95.50 por cobrar, 1 / 4 mesas, 2 pedidos en preparación y "Próxima: 12:00 pm · Juan (6)"; "Abrir mesas"
+llevó al mapa con "Ventas" y "Mesas" marcados; un pedido nuevo subió el contador de Para llevar solo; cerrado en Clientes
+se recordó al recargar; entrar a Reservas lo abrió solo; el mozo lo ve y cocina no (y no puede entrar a `/ventas`); en
+celular (390 px) el menú y el Resumen se ven sin scroll de lado y el menú se cierra al elegir. **No probado:** en tu PC.
+
+Archivos — `app-cliente/`: nuevos `core/ventas.ts` (los números de cada punto de venta y el servicio que los mantiene
+al día), `pages/ventas/ventas.ts/.html/.css` y `ventas-canales.css`, `pages/shell/shell-ventas.css`; modificados
+`pages/shell/shell.html` (el grupo), `pages/shell/shell.ts` y `app.routes.ts` (ruta `/ventas`). Ningún `.css` existente
+se tocó. `backend/` y `app-plataforma/`: sin cambios.
 
 **Mejora 12: varias sucursales**
 

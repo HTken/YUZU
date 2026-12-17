@@ -24,6 +24,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/inicio/inicio').then((m) => m.Inicio),
       },
       {
+        // Ventas > Resumen: cómo están ahora las mesas, los pedidos para llevar y las reservas.
+        path: 'ventas',
+        canActivate: [soloRoles('ADMIN', 'CAJERO', 'MOZO')],
+        loadComponent: () => import('./pages/ventas/ventas').then((m) => m.Ventas),
+      },
+      {
         path: 'mesas',
         children: [
           {

@@ -1,0 +1,136 @@
+<header class="cabecera">
+  <h1>Puntos de venta</h1>
+  <p class="descripcion">Elige dónde atender. Los números se actualizan solos.</p>
+</header>
+
+@if (ventas.resumen(); as r) {
+  <section class="tiles" aria-label="Ahora mismo">
+    <div class="tile">
+      <p class="tile-titulo">Cuentas abiertas</p>
+      <p class="tile-valor">{{ r.cuentasMesa + r.llevar.activos }}</p>
+      <p class="tile-nota">{{ r.cuentasMesa }} en mesas · {{ r.llevar.activos }} para llevar y delivery</p>
+    </div>
+    <div class="tile">
+      <p class="tile-titulo">Por cobrar</p>
+      <p class="tile-valor">{{ soles(r.enCuentasMesa + r.llevar.enCuentas) }}</p>
+      <p class="tile-nota">Lo que suman las cuentas que aún no se cobran</p>
+    </div>
+    <div class="tile">
+      <p class="tile-titulo">Reservas de hoy</p>
+      <p class="tile-valor">{{ r.reservas.hoy }}</p>
+      <p class="tile-nota">{{ cuantos(r.reservas.personas, 'persona', 'personas') }} · {{ r.reservas.porLlegar }} por llegar</p>
+    </div>
+  </section>
+
+  <h2 class="subtitulo">Puntos de venta</h2>
+  <section class="canales">
+    <!-- Mesas -->
+    <article class="canal">
+      <div class="canal-cabecera">
+        <span class="canal-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <rect x="3" y="6" width="18" height="4" rx="1" />
+            <path d="M6 10v8M18 10v8" />
+          </svg>
+        </span>
+        <div class="canal-nombre">
+          <h3>Mesas</h3>
+          <p>{{ textoSalones() }}</p>
+        </div>
+        <span class="estado" [class.activo]="r.cuentasMesa > 0">{{ r.cuentasMesa > 0 ? 'Atendiendo' : 'Todo libre' }}</span>
+      </div>
+      <dl class="canal-datos">
+        <div>
+          <dt>Ocupación</dt>
+          <dd>
+            @if (totalMesas() !== null) {
+              {{ r.mesasOcupadas }} / {{ totalMesas() }} mesas
+            } @else {
+              {{ r.mesasOcupadas === 1 ? '1 ocupada' : r.mesasOcupadas + ' ocupadas' }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>En cuentas</dt>
+          <dd>{{ soles(r.enCuentasMesa) }}</dd>
+        </div>
+      </dl>
+      <div class="canal-pie">
+        <span [class.resaltado]="r.listosParaServir > 0">
+          {{ r.listosParaServir > 0 ? cuantos(r.listosParaServir, 'plato listo', 'platos listos') + ' para servir' : 'Nada pendiente de servir' }}
+        </span>
+        <a routerLink="/mesas" class="abrir">Abrir mesas <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+
+    <!-- Para llevar y delivery -->
+    <article class="canal">
+      <div class="canal-cabecera">
+        <span class="canal-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path d="M5 8h14l-1.2 12H6.2z" />
+            <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+          </svg>
+        </span>
+        <div class="canal-nombre">
+          <h3>Para llevar y delivery</h3>
+          <p>Mostrador, recojo y reparto</p>
+        </div>
+        <span class="estado" [class.activo]="r.llevar.activos > 0">{{ r.llevar.activos > 0 ? 'En servicio' : 'Sin pedidos' }}</span>
+      </div>
+      <dl class="canal-datos">
+        <div>
+          <dt>En preparación</dt>
+          <dd>{{ cuantos(r.llevar.preparacion, 'pedido', 'pedidos') }}</dd>
+        </div>
+        <div>
+          <dt>Listos</dt>
+          <dd>{{ cuantos(r.llevar.listos, 'pedido', 'pedidos') }}</dd>
+        </div>
+      </dl>
+      <div class="canal-pie">
+        <span>{{ r.llevar.enCamino }} en camino · {{ r.llevar.entregadosHoy }} {{ r.llevar.entregadosHoy === 1 ? 'entregado' : 'entregados' }} hoy</span>
+        <a routerLink="/llevar" class="abrir">Abrir para llevar <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+
+    <!-- Reservas -->
+    <article class="canal">
+      <div class="canal-cabecera">
+        <span class="canal-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4" />
+          </svg>
+        </span>
+        <div class="canal-nombre">
+          <h3>Reservas</h3>
+          <p>Mesas apartadas para hoy</p>
+        </div>
+        <span class="estado" [class.activo]="r.reservas.porLlegar > 0">{{ r.reservas.porLlegar > 0 ? r.reservas.porLlegar + ' por llegar' : 'Sin pendientes' }}</span>
+      </div>
+      <dl class="canal-datos">
+        <div>
+          <dt>Hoy</dt>
+          <dd>{{ cuantos(r.reservas.hoy, 'reserva', 'reservas') }}</dd>
+        </div>
+        <div>
+          <dt>Llegaron</dt>
+          <dd>{{ r.reservas.llegaron }}</dd>
+        </div>
+      </dl>
+      <div class="canal-pie">
+        <span>
+          @if (r.reservas.proxima; as p) {
+            Próxima: {{ horaReserva(p.fechaHora) }} · {{ textoCorto(p) }}
+          } @else {
+            No hay más reservas hoy
+          }
+        </span>
+        <a routerLink="/reservas" class="abrir">Abrir reservas <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+  </section>
+} @else {
+  <p class="cargando">Cargando los puntos de venta…</p>
+}

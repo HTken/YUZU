@@ -1,0 +1,134 @@
+/* Página "Puntos de venta": una tarjeta por cada punto de venta (mesas, para llevar y delivery, reservas). */
+
+.canales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.canal {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.canal-cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf0ec;
+}
+
+.canal-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--yuzu);
+}
+
+.canal-icono svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--hoja);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.canal-nombre {
+  flex: 1;
+  min-width: 0;
+}
+
+.canal-nombre h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.canal-nombre p {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.estado {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef0ed;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado.activo {
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.canal-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.canal-datos dt {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.canal-datos dd {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.canal-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.canal-pie .resaltado {
+  color: var(--hoja);
+  font-weight: 700;
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.abrir:hover {
+  background: #0e3322;
+}
+
+.abrir:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
