@@ -17,8 +17,8 @@ avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de gua
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
 mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
-reservas de mesas, carta digital con QR, proveedores y compras,
-preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
+reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (los puntos de venta juntos, con un
+resumen), preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
 Migraciones Flyway: `V2` a `V29` (la última es `V29__sucursales.sql`; la próxima será `V30__...`).
@@ -27,19 +27,52 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 
 ## Estado actual
 
-Última sesión (17 dic 2026): **menú "Ventas"** (pedido del dueño, ver justo abajo). Antes (11 dic 2026): **Mejora 12 —
-varias sucursales** y, el mismo día, **Mejora 11 — métricas del negocio
-YUZU en la consola**, **Mejora 10 — editar planes desde la consola**, **Mejora 9 — QR
-para activar el 2FA (con códigos de respaldo)**, **Mejora 8 — proveedores y compras**, **Mejora 7 — carta digital con
-QR** y **Mejora 6 — reservas de mesas**. Antes (10 dic 2026): **Mejora 5 — pantallas en tiempo real**, **Mejora 4 — pedidos para llevar y
-delivery**, **Mejora 3 — clientes frecuentes** (más el arreglo del mapa de mesas que se quedaba cargando), **Mejora
-2 — dividir la cuenta, mover y juntar mesas** y **Mejora 1 — descuentos y propinas** (las doce justo abajo). Antes de esto
-(6 dic 2026): preparar el código para desplegar en un VPS propio con Docker (**el despliegue en sí
-todavía no se hizo y quedó en pausa por decisión tuya**). Y antes (27 nov 2026): exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la
-sesión, avisos de vencimiento por correo, y antes de eso: cobro
-recurrente + webhook + 3D Secure de Culqi, **probado de verdad** con tarjetas de prueba y un túnel ngrok
-hacia tu backend local (antes de esto se verificó que todo compilaba y se agregaron las primeras pruebas
-automáticas reales, ver más abajo).
+**Resumen rápido (al 18 dic 2026).** El detalle de cada cosa está más abajo, de lo más nuevo a lo más viejo.
+
+- **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
+  `V29` (la próxima, `V30`). `mvn clean test`: 296 pruebas en verde. `ng build` de los 2 frontends sin errores.
+- **Hecho:**
+  - **17 dic 2026: menú "Ventas"** (Mesas, Para llevar y Reservas en un solo grupo del menú, con la página Resumen
+    "Puntos de venta"). **El dueño lo probó en su PC el 18 dic 2026 y funciona.**
+  - **11 dic 2026:** Mejora 12 (varias sucursales; en su PC el dueño entró a su sucursal "Frankie Ruíz" y usó "Cambiar
+    de sucursal"), Mejora 11 (métricas del negocio YUZU en la consola), Mejora 10 (editar planes; el dueño la probó en
+    su PC y de ahí salieron los arreglos del idioma, el menú lateral y los cobros ya cancelados en Culqi), Mejora 9 (QR
+    y códigos de respaldo del 2FA), Mejora 8 (proveedores y compras), Mejora 7 (carta digital con QR) y Mejora 6
+    (reservas de mesas).
+  - **10 dic 2026:** Mejora 5 (pantallas en tiempo real), Mejora 4 (para llevar y delivery), Mejora 3 (clientes
+    frecuentes, más el arreglo del mapa de mesas que se quedaba cargando), Mejora 2 (dividir la cuenta, mover y juntar
+    mesas) y Mejora 1 (descuentos y propinas). Con esto quedaron hechas **las 12 mejoras elegidas**.
+  - **6 dic 2026:** el código listo para desplegar en un VPS propio (Docker Compose + Caddy). El despliegue en sí no se
+    hizo.
+  - **27 nov 2026 y antes:** exportar informes a CSV, límite de intentos de login y 2FA, cookie httpOnly para la sesión,
+    avisos de vencimiento por correo y Culqi (cobro con 3D Secure, webhook y cobro automático, **probado de verdad** con
+    tarjetas de prueba y un túnel ngrok), más las primeras pruebas automáticas (JUnit y Testcontainers).
+- **En pausa por decisión del dueño:**
+  - El despliegue en DigitalOcean: crear el Droplet y poner los DNS en Namecheap. Los pasos están más abajo, en
+    "Preparar el despliegue".
+  - La facturación electrónica SUNAT.
+- **Falta probar o hacer a mano (no se pudo hacer aquí):**
+  - Lo que dice "No probado" en cada mejora. Lo más importante:
+    - escanear con un celular de verdad los QR de la carta (necesita YUZU en internet: en la PC apuntan a `localhost`)
+      y el QR del 2FA;
+    - el sonido y la vibración de los avisos en celulares reales;
+    - el ticket en una impresora térmica real;
+    - las sucursales en internet, con HTTPS y los subdominios reales.
+  - Culqi:
+    - confirmar que llega el aviso de **cobro exitoso** (`subscription.update.succeeded`), que en la prueba nunca
+      llegó;
+    - antes de producción, crear los 3 webhooks en el CulqiPanel de producción apuntando a
+      `https://api.yuzusato.com/api/pagos/culqi/webhook`.
+  - La primera vez que se corra `docker compose up -d --build` en el servidor, revisarlo juntos (aquí no se pudieron
+    construir las imágenes).
+- **Dejado fuera a propósito** (se puede hacer si el dueño lo pide):
+  - volver sucursales dos restaurantes que ya existían por separado, separar una sucursal de su grupo y pasar stock de
+    una sucursal a otra;
+  - clientes frecuentes con carné de extranjería (hoy solo DNI);
+  - que los tiempos de las reservas (1 hora antes en el mapa, 15 minutos de tolerancia, 2 horas entre reservas de una
+    mesa) se puedan configurar por restaurante;
+  - los avisos en vivo con varios servidores (hoy sirven con uno solo, como el Droplet planeado).
+- **Siguiente paso:** lo decide el dueño (ver "Pendientes propuestos" al final).
 
 **Menú "Ventas" (17 dic 2026, pedido del dueño con imágenes de referencia)**
 
@@ -70,7 +103,8 @@ grupo empezó cerrado y al tocarlo mostró las 4 opciones con sus contadores (1,
 abiertas, S/ 95.50 por cobrar, 1 / 4 mesas, 2 pedidos en preparación y "Próxima: 12:00 pm · Juan (6)"; "Abrir mesas"
 llevó al mapa con "Ventas" y "Mesas" marcados; un pedido nuevo subió el contador de Para llevar solo; cerrado en Clientes
 se recordó al recargar; entrar a Reservas lo abrió solo; el mozo lo ve y cocina no (y no puede entrar a `/ventas`); en
-celular (390 px) el menú y el Resumen se ven sin scroll de lado y el menú se cierra al elegir. **No probado:** en tu PC.
+celular (390 px) el menú y el Resumen se ven sin scroll de lado y el menú se cierra al elegir. **Probado por el dueño
+en su PC (18 dic 2026): funciona.**
 
 Archivos — `app-cliente/`: nuevos `core/ventas.ts` (los números de cada punto de venta y el servicio que los mantiene
 al día), `pages/ventas/ventas.ts/.html/.css` y `ventas-canales.css`, `pages/shell/shell-ventas.css`; modificados
@@ -152,8 +186,9 @@ escribir la clave** con la carta ya copiada; con las dos pestañas abiertas, la 
 las suyas (ninguna); un cliente creado en demo se encontró en Miraflores, se le cobraron S/ 60 ahí y su ficha en demo
 dijo "Demo Miraflores"; Informes "Todas las sucursales" mostró S/ 60 con 100 % en Miraflores y "Esta sucursal" S/ 0; el
 mozo de demo no entró a Miraflores y no ve el botón; cerrar sesión en Miraflores dejó abierta la de demo; en celular
-(390 px) el menú, "Tus sucursales", Informes y la consola se ven sin scroll de lado. **No probado:** en tu PC, ni en
-internet con HTTPS y los subdominios reales (en tu PC funciona igual con `*.localhost`).
+(390 px) el menú, "Tus sucursales", Informes y la consola se ven sin scroll de lado. **En tu PC:** entraste a tu
+sucursal "Frankie Ruíz" (`frankie.localhost`) y usaste "Cambiar de sucursal" (17 dic 2026). **No probado:** en internet
+con HTTPS y los subdominios reales (en tu PC funciona igual con `*.localhost`).
 
 Archivos nuevos o modificados — `backend/`: nueva migración `V29__sucursales.sql`; nuevos
 `restaurante/ReglasSucursales.java`, `restaurante/Sucursales.java`, `auth/EmisorSesion.java`, `auth/SesionService.java`,
@@ -1380,8 +1415,9 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
     MySQL): las pruebas bajan una imagen `mysql:8.0` aparte y la usan solo para probar, sin tocar tu
     base de datos real.
 - Sigue pendiente: probar el ticket de venta en una impresora térmica real.
-- Siguiente paso: las 12 mejoras elegidas están hechas. El dueño decide lo que sigue (en pausa: el despliegue en
-  DigitalOcean y la facturación electrónica SUNAT), ver "Pendientes propuestos" abajo.
+- Siguiente paso: las 12 mejoras elegidas y el menú "Ventas" están hechos (el menú, probado por el dueño en su PC el
+  18 dic 2026). El dueño decide lo que sigue (en pausa: el despliegue en DigitalOcean y la facturación electrónica
+  SUNAT), ver "Pendientes propuestos" abajo.
 
 ## Cómo correrlo
 
@@ -1451,6 +1487,9 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 10. ~~Editar planes desde la consola de plataforma.~~ **Hecho (11 dic 2026).**
 11. ~~Métricas del negocio YUZU en la consola (ingresos, activos, altas y bajas).~~ **Hecho (11 dic 2026).**
 12. ~~Varias sucursales (cada sucursal paga su plan; mismo dueño, informes juntos).~~ **Hecho (11 dic 2026).**
+
+Pedido aparte del dueño: ~~menú "Ventas" con los puntos de venta juntos y un resumen~~ **Hecho (17 dic 2026) y probado
+por el dueño en su PC (18 dic 2026).**
 
 ## Sincronización entre módulos (backend + frontends)
 
