@@ -1,0 +1,159 @@
+<main class="pagina">
+  <section class="marca">
+    <div class="marca-texto">
+      <span class="logo">yuzu</span>
+      <p class="marca-linea">Sistema para restaurantes</p>
+    </div>
+
+    <svg class="rodaja" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <circle cx="200" cy="200" r="196" fill="#e0a100" />
+      <circle cx="200" cy="200" r="178" fill="#fff4c2" />
+      @for (grados of gajos; track grados) {
+        <g [attr.transform]="'rotate(' + grados + ' 200 200)'">
+          <path
+            d="M200 204 L164 68 Q200 44 236 68 Z"
+            fill="#ffd84d"
+            stroke="#ffd84d"
+            stroke-width="8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M200 184 L181 96 Q200 82 219 96 Z"
+            fill="#ffeb99"
+            stroke="#ffeb99"
+            stroke-width="6"
+            stroke-linejoin="round"
+          />
+        </g>
+      }
+      <circle cx="200" cy="200" r="16" fill="#fff4c2" />
+    </svg>
+  </section>
+
+  <section class="panel">
+    <form class="formulario" [formGroup]="form" (ngSubmit)="paso() === 'usuario' ? pedir() : cambiar()" novalidate>
+      <h2>Recuperar tu contraseña</h2>
+
+      @if (paso() === 'usuario') {
+        <p class="sub">
+          Te mandamos un código de 6 números al correo que confirmaste en Configuración &gt; Seguridad.
+        </p>
+
+        @if (subdominioFijo) {
+          <p class="restaurante">
+            Restaurante: <strong>{{ subdominioFijo }}</strong>
+          </p>
+        } @else {
+          <div class="campo">
+            <label for="subdominio">Restaurante</label>
+            <input
+              id="subdominio"
+              type="text"
+              formControlName="subdominio"
+              placeholder="nombre-de-tu-restaurante"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            @if (form.controls.subdominio.touched && !form.controls.subdominio.value.trim()) {
+              <small class="aviso">Escribe el nombre de tu restaurante</small>
+            }
+          </div>
+        }
+
+        <div class="campo">
+          <label for="usuario">Tu usuario</label>
+          <input
+            id="usuario"
+            type="text"
+            formControlName="usuario"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          @if (form.controls.usuario.touched && !form.controls.usuario.value.trim()) {
+            <small class="aviso">Escribe tu usuario</small>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <button class="entrar" type="submit" [disabled]="cargando()">
+          {{ cargando() ? 'Enviando…' : 'Enviarme un código' }}
+        </button>
+
+        <p class="nota-recuperar">
+          ¿No tienes un correo confirmado? Pídele a otro administrador de tu restaurante que te cambie la contraseña en
+          Configuración &gt; Usuarios, o escríbele al soporte de YUZU.
+        </p>
+      } @else {
+        <p class="listo-recuperar" role="status">{{ aviso() }}</p>
+
+        <div class="campo">
+          <label for="codigo">Código que te llegó al correo</label>
+          <input
+            id="codigo"
+            class="codigo-recuperar"
+            type="text"
+            inputmode="numeric"
+            maxlength="7"
+            autocomplete="one-time-code"
+            formControlName="codigo"
+            placeholder="000000"
+          />
+        </div>
+
+        <div class="campo">
+          <label for="nueva">Contraseña nueva</label>
+          <input
+            id="nueva"
+            [type]="verClaves() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [attr.maxlength]="CLAVE_MAXIMA"
+            aria-describedby="reglas-recuperar"
+            formControlName="nueva"
+          />
+          <small id="reglas-recuperar" class="reglas-recuperar">
+            De {{ CLAVE_MINIMA }} a {{ CLAVE_MAXIMA }} caracteres, sin tu usuario. Una frase que recuerdes es más fácil
+            y más segura, por ejemplo: «ceviche con ají los viernes».
+          </small>
+        </div>
+
+        <div class="campo">
+          <label for="repetida">Repite la contraseña nueva</label>
+          <input
+            id="repetida"
+            [type]="verClaves() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [attr.maxlength]="CLAVE_MAXIMA"
+            formControlName="repetida"
+          />
+        </div>
+
+        <label class="ver-claves-recuperar">
+          <input type="checkbox" [checked]="verClaves()" (change)="verClaves.set($any($event.target).checked)" />
+          Mostrar las contraseñas
+        </label>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <button class="entrar" type="submit" [disabled]="cargando()">
+          {{ cargando() ? 'Cambiando…' : 'Cambiar mi contraseña' }}
+        </button>
+
+        <div class="otras-acciones">
+          <button type="button" class="enlace-recuperar" [disabled]="cargando()" (click)="pedir(true)">
+            ¿No te llegó? Pedir otro código
+          </button>
+          <button type="button" class="enlace-recuperar" (click)="otroUsuario()">Es otro usuario</button>
+        </div>
+      }
+
+      <a routerLink="/login" class="volver-login">Volver a iniciar sesión</a>
+    </form>
+  </section>
+</main>

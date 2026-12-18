@@ -16,6 +16,7 @@ import { DosFactoresApi, TotpEstado, TotpSetup } from '../../../core/dos-factore
 import { fechaHora } from '../../../core/formato';
 import { imprimirDocumento } from '../../../core/qr';
 import { QrCodigo } from '../mesas/qr-codigo';
+import { CorreoRecuperacion } from './correo-recuperacion';
 
 /** Qué muestra la ventana: activar (QR + código), los códigos de respaldo, o una confirmación. */
 type Ventana = 'activar' | 'codigos' | 'nuevos' | 'desactivar';
@@ -26,7 +27,7 @@ const POCOS_CODIGOS = 3;
 /** Verificación en dos pasos (2FA) con una app autenticadora. Solo para administradores. */
 @Component({
   selector: 'app-seguridad',
-  imports: [ReactiveFormsModule, RouterLink, QrCodigo],
+  imports: [ReactiveFormsModule, RouterLink, QrCodigo, CorreoRecuperacion],
   templateUrl: './seguridad.html',
   styleUrls: ['./seguridad.css', './seguridad-respaldo.css'],
 })

@@ -1,0 +1,17 @@
+/* El enlace "¿Olvidaste tu contraseña?" y el aviso al volver de recuperarla. login.css no se toca. */
+
+.olvide {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--hoja);
+  font-weight: 600;
+}
+
+.listo-recuperada {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-size: 0.95rem;
+}

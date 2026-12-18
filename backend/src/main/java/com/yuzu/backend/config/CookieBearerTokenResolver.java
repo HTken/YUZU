@@ -35,7 +35,9 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     @Override
     public String resolve(HttpServletRequest request) {
-        if (SIN_COOKIE.contains(request.getRequestURI())) {
+        // "Olvidé mi contraseña" tampoco usa sesión: una cookie vencida no debe impedir recuperarla.
+        if (SIN_COOKIE.contains(request.getRequestURI())
+                || request.getRequestURI().startsWith("/api/auth/recuperar/")) {
             return null;
         }
 

@@ -11,7 +11,7 @@ import { AdministradorRestaurante, PlataformaApi, RestauranteResumen } from '../
 @Component({
   selector: 'app-administradores',
   templateUrl: './administradores.html',
-  styleUrls: ['./restaurantes.css', './administradores.css'],
+  styleUrls: ['./restaurantes.css', './administradores.css', './administradores-correo.css'],
 })
 export class Administradores {
   private readonly api = inject(PlataformaApi);

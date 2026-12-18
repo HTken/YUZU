@@ -1,0 +1,77 @@
+/* "Olvidé mi contraseña". El diseño de la página viene de login.css (sin tocarlo); aquí solo lo nuevo. */
+
+.listo-recuperar {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-size: 0.95rem;
+}
+
+.nota-recuperar {
+  margin: 18px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.codigo-recuperar {
+  font-size: 1.3rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.reglas-recuperar {
+  display: block;
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.ver-claves-recuperar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  cursor: pointer;
+}
+
+/* login.css le da a todo input 100 % de ancho y 48 px de alto; la casilla vuelve a su tamaño normal. */
+.ver-claves-recuperar input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+
+.otras-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.enlace-recuperar {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--hoja);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.enlace-recuperar:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.volver-login {
+  display: inline-block;
+  margin-top: 22px;
+  color: var(--hoja);
+  font-weight: 600;
+}

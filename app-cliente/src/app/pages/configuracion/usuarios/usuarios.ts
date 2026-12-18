@@ -11,7 +11,7 @@ import { ROLES, Rol, UsuarioDto, UsuariosApi } from './usuarios.api';
   selector: 'app-usuarios',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './usuarios.html',
-  styleUrls: ['./usuarios.css', './usuarios-sucursales.css'],
+  styleUrls: ['./usuarios.css', './usuarios-sucursales.css', './usuarios-correo.css'],
 })
 export class Usuarios implements OnInit {
   private readonly api = inject(UsuariosApi);

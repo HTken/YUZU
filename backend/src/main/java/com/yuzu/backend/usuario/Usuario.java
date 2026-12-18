@@ -63,6 +63,17 @@ public class Usuario {
     @Column(name = "todas_las_sucursales", nullable = false)
     private boolean todasLasSucursales = false;
 
+    /** Cuándo confirmó que el correo es suyo, con el código que le llegó (V31). Null = sin confirmar. */
+    @Column(name = "email_confirmado_en")
+    private LocalDateTime emailConfirmadoEn;
+
+    /** Sube en 1 cada vez que cambia la contraseña: los tokens con otra versión dejan de servir (V31). */
+    @Column(name = "clave_version", nullable = false)
+    private int claveVersion = 0;
+
+    @Column(name = "clave_cambiada_en")
+    private LocalDateTime claveCambiadaEn;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

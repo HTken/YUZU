@@ -1,0 +1,9 @@
+/* La marca "Correo sin confirmar" en la lista de usuarios. usuarios.css no se toca. */
+
+.correo-sin-confirmar {
+  display: inline-block;
+  margin-top: 2px;
+  color: #9a5b00;
+  font-size: 0.8rem;
+  font-weight: 600;
+}

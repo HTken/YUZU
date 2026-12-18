@@ -12,7 +12,7 @@ respuestas van **en español**.
 | `app-cliente/` | Angular 22: lo que usa el restaurante (mesas, caja, cocina, inventario, informes, configuración) | 4200 |
 | `app-plataforma/` | Angular: consola de YUZU para administrar restaurantes, planes y cobranzas (rol `SUPERADMIN`) | 4300 |
 
-Módulos hechos: respaldos diarios cifrados de la base a DigitalOcean Spaces (scripts listos para el servidor), cambiar la contraseña del SUPERADMIN desde Mi cuenta (cierra sus otras sesiones), varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
+Módulos hechos: recuperar la contraseña por correo ("Olvidé mi contraseña" con un código de 6 números) y confirmar el correo de cada cuenta, respaldos diarios cifrados de la base a DigitalOcean Spaces (scripts listos para el servidor), cambiar la contraseña del SUPERADMIN desde Mi cuenta (cierra sus otras sesiones), varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V30` (la última es `V30__clave_superadmin.sql`; la próxima será `V31__...`).
+Migraciones Flyway: `V2` a `V31` (la última es `V31__recuperar_clave.sql`; la próxima será `V32__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,13 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 18 dic 2026).** El detalle de cada cosa está más abajo, de lo más nuevo a lo más viejo.
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V30` (la próxima, `V31`). `mvn clean test`: 312 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V31` (la próxima, `V32`). `mvn clean test`: 325 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **18 dic 2026: recuperar la contraseña por correo** ("¿Olvidaste tu contraseña?" en el login: llega un código de 6
+    números al correo **confirmado** y recién ahí se elige la nueva) y **confirmar el correo** de cada cuenta con un
+    código (Configuración > Seguridad). Al cambiar una contraseña se cierran las otras sesiones de esa persona. Ver
+    "Recuperar la contraseña por correo" más abajo. **Para que funcione en el servidor hay que configurar el correo
+    (SMTP) en el `.env`.**
   - **18 dic 2026: respaldos de la base** (`scripts/`): uno diario, cifrado, en el servidor (7 días) y en DigitalOcean
     Spaces (30 días), con aviso de Healthchecks.io y una prueba de restauración automática cada mes. Probado aquí con un
     Spaces y un Healthchecks simulados. Ver "Respaldos de la base" más abajo y `docs/respaldos.md`.
@@ -72,6 +77,8 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
       llegó;
     - antes de producción, crear los 3 webhooks en el CulqiPanel de producción apuntando a
       `https://api.yuzusato.com/api/pagos/culqi/webhook`.
+  - Recuperar la contraseña: configurar el correo saliente (SMTP) en el `.env` del servidor y probar que los códigos
+    llegan a una bandeja de verdad (aquí se usó Mailpit, un servidor de correo de prueba) y no caen en spam.
   - Respaldos: probarlos contra el **Spaces y el Healthchecks.io de verdad** (aquí se simularon) al dejarlos andando
     en el servidor (`docs/respaldos.md`).
   - La primera vez que se corra `docker compose up -d --build` en el servidor, revisarlo juntos. Aquí ya se construyó y
@@ -85,6 +92,94 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
     mesa) se puedan configurar por restaurante;
   - los avisos en vivo con varios servidores (hoy sirven con uno solo, como el Droplet planeado).
 - **Siguiente paso:** lo decide el dueño (ver "Pendientes propuestos" al final).
+
+**Recuperar la contraseña por correo (18 dic 2026)**
+
+Pedido del dueño: si el administrador de un restaurante olvida su contraseña, hoy no tenía cómo volver a entrar.
+Decisiones del dueño: **por correo, con un código** (le llega un código a su correo, por ejemplo su Gmail, y recién con
+ese código elige su contraseña nueva); **el correo de cada cuenta se confirma con un código** antes de guardarlo (así
+nadie recupera una cuenta con un correo mal escrito o ajeno); y **al cambiar una contraseña se cierran las otras
+sesiones** de esa persona.
+
+- **Login > "¿Olvidaste tu contraseña?"** (pantalla nueva `/recuperar`, sin sesión): escribe su usuario (el
+  restaurante sale de la dirección, como en el login) → "Enviarme un código" → **siempre la misma respuesta**, exista o
+  no el usuario ("Si ese usuario existe y tiene un correo confirmado, le mandamos un código…"), para que nadie averigüe
+  qué usuarios hay → escribe el código (con o sin espacios), la contraseña nueva y la repite ("Mostrar las
+  contraseñas") → vuelve al login con "Listo: ya puedes entrar con tu contraseña nueva." y el usuario ya escrito. Si
+  tiene el 2FA, el login se lo sigue pidiendo (recuperar la contraseña no se salta el 2FA). "¿No te llegó? Pedir otro
+  código" y "Es otro usuario". Sin correo confirmado: pedírselo a otro administrador (Configuración > Usuarios) o al
+  soporte.
+- **Los códigos**: 6 números, **vencen a los 15 minutos**, sirven **una sola vez**, aguantan **5 intentos** y se mandan
+  **como mucho 3 por hora** (por persona y para lo mismo); uno nuevo anula el anterior. En la base solo se guarda su
+  huella (HMAC-SHA256 con el secreto del JWT), nunca el código. Recuperar la contraseña también **desbloquea** a quien
+  se equivocó 5 veces en el login. Al cambiarla le llega un correo **"Tu contraseña de YUZU cambió"** (con la hora de
+  Lima y "Si no fuiste tú, avisa…").
+- **Configuración > Seguridad > "Correo para recuperar tu contraseña"** (administradores): "Todavía no tienes un
+  correo" / "kenji@… · sin confirmar" / "✓ kenji@gmail.com · confirmado", con "Agregar mi correo", "Confirmar este
+  correo", "Usar otro correo" o "Cambiar mi correo". La ventana pide el correo → manda el código → se escribe → recién ahí
+  se guarda ("✓ Tu correo quedó confirmado"). Si hay un código pendiente, la tarjeta lo dice y deja escribirlo. Si el
+  servidor no tiene correo configurado, lo avisa y los botones quedan apagados. **Los correos que ya estaban guardados
+  quedan sin confirmar**: cada administrador lo confirma una vez.
+- **Configuración > Usuarios**: junto al correo de un administrador sin confirmar, "Correo sin confirmar"; si el
+  administrador le cambia el correo a alguien, queda sin confirmar. **Cambiarle la contraseña a alguien cierra sus
+  sesiones abiertas** (y le avisa por correo si lo tiene confirmado). Si el administrador **se cambia la suya ahí**, su
+  pestaña recibe una cookie nueva y sigue dentro; sus otras sesiones se cierran.
+- **Las sesiones cerradas** vuelven al login con **"Tu contraseña cambió. Vuelve a entrar con la nueva."** (el login de
+  app-cliente ahora muestra el motivo cuando el servidor cierra una sesión y lo dice, igual que la consola).
+- **Consola > Restaurantes > Administradores**: junto al correo, "· confirmado" o "· sin confirmar (no puede recuperar
+  su contraseña solo)", y "Sin correo…" si no tiene.
+- **Para producción:** el correo saliente se configura en el `.env` (`SPRING_MAIL_*` y `YUZU_CORREO_REMITENTE`; el
+  `.env.example` explica cómo con una cuenta de Gmail y una "contraseña de aplicación"). Un `SPRING_MAIL_HOST` vacío
+  cuenta como "sin configurar".
+- Backend: `V31__recuperar_clave.sql` (en `usuarios`: `email_confirmado_en`, `clave_version`, `clave_cambiada_en`; tabla
+  `codigos_correo`). Nuevos en `auth`: `ReglasCodigosCorreo` (lógica pura: generar, normalizar y comparar códigos,
+  vigencia, límites, el correo y la contraseña nueva (8 a 64, sin espacios pegados ni el usuario), y los textos de los 3
+  correos), `CodigoCorreo` y su repositorio, `CodigosCorreoService`, `CorreoSaliente`, `RecuperarClaveController`
+  (`POST /api/auth/recuperar/pedir` y `/cambiar`, públicos), `MiCorreoController` (`GET /api/usuarios/mi-correo`,
+  `POST …/codigo` y `…/confirmar`, solo ADMIN por la regla de `/api/usuarios/**`), `MiCorreoDto`,
+  `RecuperarClaveRequests` y `SesionUsuarioInterceptor` (el token de los restaurantes ahora lleva la versión de la
+  contraseña, `cv`; si no coincide, 401; los tokens de antes de V31 cuentan como versión 0, así que **nadie tiene que
+  volver a entrar al actualizar**). `CookieBearerTokenResolver` ignora la cookie en `/api/auth/recuperar/` (una cookie
+  vencida no debe impedir recuperar la contraseña). `UsuarioDto` y `AdministradorRestauranteDto` traen
+  `emailConfirmado`.
+
+**Verificado de verdad:** `mvn clean test` (**325 pruebas en verde**, 13 nuevas: `ReglasCodigosCorreoTest` (7),
+`CorreoSalienteTest` (2) y **`RecuperarClaveTest`** (4) contra un MySQL 8 real con Testcontainers, cookies de verdad y un
+correo simulado del que se leen los códigos: confirmar un correo (el equivocado no, el bueno con espacios sí); sin
+correo confirmado no se manda nada; el usuario que no existe, el de otro restaurante y el que no tiene correo reciben
+la misma respuesta; el 4.º código en una hora no se manda; 5 intentos agotan el código; código equivocado o contraseña
+corta no cambian nada; con el bueno cambia, la anterior ya no entra, llega el aviso y **las sesiones de la PC y del
+celular dan 401 con el aviso**; el código no sirve dos veces; recuperar desbloquea; un token sin `cv` sirve hasta el
+cambio; cambiarle la contraseña al mozo cierra sus sesiones y no la del administrador; el administrador que se cambia la
+suya sigue con su cookie nueva y su otra pestaña se cierra; cambiar el correo lo deja sin confirmar; el mozo recibe 403
+en Seguridad; una cookie vencida no impide pedir el código; la migración V31 corrió ahí). **Las 312 pruebas de antes
+siguieron en verde con el control nuevo de sesiones.** `ng build` de los 2 frontends sin errores (app-cliente con las
+mismas 8 advertencias de tamaño de CSS de siempre). **Probado en un navegador** (Playwright) con backend (jar real,
+perfil local, V31), base temporal y **Mailpit** (un servidor de correo de prueba; de ahí se leyeron los códigos como en
+una bandeja), todo ya borrado: con la misma cuenta abierta en una PC y un celular, en Seguridad avisó el correo mal
+escrito, mandó el código a `kenji.dueno@gmail.com` (en minúsculas), el equivocado no confirmó y el bueno sí; en otro
+equipo "¿Olvidaste tu contraseña?" llevó a la pantalla con el usuario escrito, llegó el código, avisó la repetida
+distinta, cambió la contraseña y volvió al login con el aviso; la anterior no entró y la nueva sí; llegó "Tu contraseña
+de YUZU cambió"; la PC y el celular volvieron al login con "Tu contraseña cambió…"; en el celular (390 px) el login,
+"Recuperar tu contraseña" y la ventana del correo se ven sin scroll de lado. Se arregló de paso la casilla "Mostrar las
+contraseñas", que salía enorme por el estilo de los campos del login. **No probado:** con un correo de verdad (Gmail u
+otro) ni en tu PC.
+
+Archivos — `backend/`: nueva migración `V31__recuperar_clave.sql`; nuevos `auth/ReglasCodigosCorreo.java`,
+`auth/CodigoCorreo.java`, `auth/CodigoCorreoRepository.java`, `auth/CodigosCorreoService.java`, `auth/CorreoSaliente.java`,
+`auth/RecuperarClaveController.java`, `auth/MiCorreoController.java`, `auth/MiCorreoDto.java`,
+`auth/RecuperarClaveRequests.java`, `auth/SesionUsuarioInterceptor.java` y las pruebas `ReglasCodigosCorreoTest`,
+`CorreoSalienteTest` y `RecuperarClaveTest`; modificados `usuario/Usuario.java`, `usuario/UsuarioDto.java`,
+`usuario/UsuarioService.java`, `usuario/UsuarioController.java`, `auth/EmisorSesion.java`, `config/SecurityConfig.java`,
+`config/CookieBearerTokenResolver.java`, `config/WebConfig.java`, `plataforma/AdministradorRestauranteDto.java` y
+`plataforma/AdministradoresRestauranteService.java`. `app-cliente/`: nuevos `core/correo-cuenta.api.ts`,
+`core/recuperar-clave.ts`, `pages/recuperar/recuperar.ts/.html/.css`, `pages/login/login-recuperar.css`,
+`pages/configuracion/seguridad/correo-recuperacion.ts/.html/.css` y `pages/configuracion/usuarios/usuarios-correo.css`;
+modificados `app.routes.ts`, `core/auth.service.ts`, `core/auth.interceptor.ts`, `pages/login/login.ts` y `login.html`,
+`pages/configuracion/seguridad/seguridad.ts` y `seguridad.html`, `pages/configuracion/usuarios/usuarios.ts`,
+`usuarios.html` y `usuarios.api.ts`. `app-plataforma/`: nuevo `pages/restaurantes/administradores-correo.css`;
+modificados `core/plataforma.api.ts`, `pages/restaurantes/administradores.ts` y `administradores.html`. Ningún `.css`
+existente se tocó. Raíz del repo: `.env.example` (cómo configurar el correo saliente, por ejemplo con Gmail).
 
 **Respaldos de la base (18 dic 2026)**
 
@@ -1333,8 +1428,8 @@ Railway completa.
    cd YUZU
    ```
 5. **Crea tu archivo de variables reales**: `cp .env.example .env` y después `nano .env` — rellena cada
-   línea (contraseña de MySQL, tu `YUZU_JWT_SECRET` largo y random, tus claves de Culqi y el usuario y la clave del
-   primer SUPERADMIN, `YUZU_SUPERADMIN_*`), **cada valor entre comillas simples** (ver `.env.example`). Nunca me digas
+   línea (contraseña de MySQL, tu `YUZU_JWT_SECRET` largo y random, tus claves de Culqi, el usuario y la clave del
+   primer SUPERADMIN, `YUZU_SUPERADMIN_*`, y el correo saliente, `SPRING_MAIL_*`, para "Olvidé mi contraseña"), **cada valor entre comillas simples** (ver `.env.example`). Nunca me digas
    a mí estos valores ni los subas a GitHub (`.env` ya está en `.gitignore`).
 6. **Levanta todo**: `docker compose up -d --build` (la primera vez tarda varios minutos, compila los 3
    proyectos). Revisa que los 5 contenedores queden "Up": `docker compose ps`. Si el backend no arranca,
@@ -1645,10 +1740,11 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V31__...`). Nunca se edita una migración ya aplicada.
-- Sesiones de la consola: el token lleva la versión de la contraseña (`cv`) y `SesionConsolaInterceptor` la revisa en
-  cada petición contra la base. En las pruebas, un token de la consola tiene que ser de un administrador que exista de
-  verdad (si no, 401).
+  (`V32__...`). Nunca se edita una migración ya aplicada.
+- Sesiones: el token (de la consola y de los restaurantes) lleva la versión de la contraseña (`cv`), y
+  `SesionConsolaInterceptor` / `SesionUsuarioInterceptor` la revisan en cada petición contra la base. Para cambiar una
+  contraseña de un restaurante, usar `CodigosCorreoService.cambiarClave` (sube la versión y avisa por correo). En las
+  pruebas, un token tiene que ser de un usuario o administrador que exista de verdad (si no, 401).
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas

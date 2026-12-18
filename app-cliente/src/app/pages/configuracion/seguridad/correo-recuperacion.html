@@ -1,0 +1,132 @@
+<div class="tarjeta tarjeta-correo">
+  <h2 class="titulo-correo">Correo para recuperar tu contraseña</h2>
+
+  @if (listo()) {
+    <p class="listo-correo" role="status">
+      ✓ Tu correo quedó confirmado. Si un día olvidas tu contraseña, en el inicio de sesión toca «¿Olvidaste tu
+      contraseña?» y te llegará un código a este correo.
+    </p>
+  }
+
+  @if (errorCarga()) {
+    <p class="error" role="alert">{{ errorCarga() }}</p>
+  } @else if (estado(); as e) {
+    @if (e.confirmado) {
+      <p class="estado activo">✓ <strong>{{ e.correo }}</strong> · confirmado</p>
+      <p class="ayuda">
+        Si olvidas tu contraseña, en el inicio de sesión toca «¿Olvidaste tu contraseña?» y te llegará un código a este
+        correo.
+      </p>
+      <div class="botones-correo">
+        <button type="button" class="secundario" [disabled]="!e.correoConfigurado" (click)="abrirCorreo(false)">
+          Cambiar mi correo
+        </button>
+      </div>
+    } @else if (e.correo) {
+      <p class="estado">{{ e.correo }} · <strong class="sin-confirmar">sin confirmar</strong></p>
+      <p class="ayuda">
+        Confírmalo para poder recuperar tu contraseña si la olvidas: te mandamos un código de 6 números a ese correo.
+      </p>
+      <div class="botones-correo">
+        <button type="button" class="primario" [disabled]="!e.correoConfigurado" (click)="abrirCorreo(true)">
+          Confirmar este correo
+        </button>
+        <button type="button" class="secundario" [disabled]="!e.correoConfigurado" (click)="abrirCorreo(false)">
+          Usar otro correo
+        </button>
+      </div>
+    } @else {
+      <p class="estado">Todavía no tienes un correo.</p>
+      <p class="ayuda">
+        Sin un correo confirmado, si olvidas tu contraseña solo otro administrador de tu restaurante o el soporte de
+        YUZU pueden cambiártela.
+      </p>
+      <div class="botones-correo">
+        <button type="button" class="primario" [disabled]="!e.correoConfigurado" (click)="abrirCorreo(false)">
+          Agregar mi correo
+        </button>
+      </div>
+    }
+
+    @if (e.pendiente && e.pendienteVenceEn) {
+      <div class="pendiente-correo">
+        <p>
+          Te mandamos un código a <strong>{{ e.pendiente }}</strong> (sirve hasta las {{ hora(e.pendienteVenceEn) }}).
+        </p>
+        <button type="button" class="secundario" (click)="abrirCodigo()">Escribir el código</button>
+      </div>
+    }
+
+    @if (!e.correoConfigurado) {
+      <p class="sin-correo-servidor">
+        YUZU todavía no puede mandar correos (falta configurar el correo del servidor). Avísale al soporte de YUZU.
+      </p>
+    }
+  } @else {
+    <p class="ayuda">Cargando…</p>
+  }
+</div>
+
+<dialog #dialogoCorreo class="dialogo dialogo-correo" aria-labelledby="titulo-dialogo-correo">
+  @if (paso() === 'correo') {
+    <h2 id="titulo-dialogo-correo">Tu correo</h2>
+    <p class="ayuda-dialogo">
+      Te mandamos un código de 6 números para confirmar que es tuyo. Hasta que lo escribas, no se guarda.
+    </p>
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <div class="campo">
+        <label for="correo-cuenta">Correo</label>
+        <input
+          id="correo-cuenta"
+          class="input-correo"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          maxlength="150"
+          placeholder="nombre@gmail.com"
+          formControlName="correo"
+        />
+      </div>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="trabajando()">
+          {{ trabajando() ? 'Enviando…' : 'Enviarme el código' }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <h2 id="titulo-dialogo-correo">Escribe el código</h2>
+    <p class="ayuda-dialogo">
+      Lo mandamos a <strong>{{ estado()?.pendiente }}</strong>. Puede tardar un par de minutos; revisa también la
+      carpeta de spam.
+    </p>
+    <form [formGroup]="form" (ngSubmit)="confirmar()" novalidate>
+      <div class="campo">
+        <label for="codigo-correo">Código de 6 números</label>
+        <input
+          id="codigo-correo"
+          type="text"
+          inputmode="numeric"
+          maxlength="7"
+          autocomplete="one-time-code"
+          formControlName="codigo"
+        />
+      </div>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="trabajando()">
+          {{ trabajando() ? 'Confirmando…' : 'Confirmar' }}
+        </button>
+      </div>
+      <button type="button" class="enlace-correo" [disabled]="trabajando()" (click)="reenviar()">
+        ¿No te llegó? Mandar otro código
+      </button>
+    </form>
+  }
+</dialog>

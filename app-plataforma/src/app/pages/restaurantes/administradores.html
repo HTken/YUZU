@@ -30,7 +30,18 @@
             }
           </div>
           @if (a.email) {
-            <p class="admin-dato">{{ a.email }}</p>
+            <p class="admin-dato">
+              {{ a.email }}
+              @if (a.emailConfirmado) {
+                <span class="correo-confirmado">· confirmado</span>
+              } @else {
+                <span class="correo-sin-confirmar">· sin confirmar (no puede recuperar su contraseña solo)</span>
+              }
+            </p>
+          } @else {
+            <p class="admin-dato">
+              <span class="correo-sin-confirmar">Sin correo (no puede recuperar su contraseña solo)</span>
+            </p>
           }
           @if (a.dosFactores) {
             <p class="admin-dato con-2fa">

@@ -42,7 +42,9 @@ public class EmisorSesion {
                 .claim("restauranteId", restaurante.getId())
                 .claim("subdominio", restaurante.getSubdominio())
                 .claim("usuario", usuario.getUsuario())
-                .claim("rol", usuario.getRol());
+                .claim("rol", usuario.getRol())
+                // La versión de la contraseña: si cambia, esta sesión deja de servir (SesionUsuarioInterceptor).
+                .claim("cv", usuario.getClaveVersion());
         if (!usuario.getRestauranteId().equals(restaurante.getId())) {
             claims.claim("usuarioRestauranteId", usuario.getRestauranteId());
         }

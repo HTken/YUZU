@@ -8,7 +8,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.auth.CodigosCorreoService;
+import com.yuzu.backend.auth.EmisorSesion;
+import com.yuzu.backend.auth.LoginResponse;
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.restaurante.Restaurante;
+import com.yuzu.backend.restaurante.RestauranteRepository;
 import com.yuzu.backend.restaurante.Sucursales;
 import com.yuzu.backend.suscripcion.SuscripcionService;
 
@@ -19,15 +24,31 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final SuscripcionService suscripcion;
     private final Sucursales sucursales;
+    private final CodigosCorreoService cambiosDeClave;
+    private final EmisorSesion emisor;
+    private final RestauranteRepository restaurantes;
 
     public UsuarioService(UsuarioRepository usuarios,
                           PasswordEncoder passwordEncoder,
                           SuscripcionService suscripcion,
-                          Sucursales sucursales) {
+                          Sucursales sucursales,
+                          CodigosCorreoService cambiosDeClave,
+                          EmisorSesion emisor,
+                          RestauranteRepository restaurantes) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.suscripcion = suscripcion;
         this.sucursales = sucursales;
+        this.cambiosDeClave = cambiosDeClave;
+        this.emisor = emisor;
+        this.restaurantes = restaurantes;
+    }
+
+    /**
+     * El usuario como quedó y, si quien lo cambió se cambió su propia contraseña, su sesión nueva (las de antes dejan
+     * de servir al subir la versión de la contraseña, también la de esta pestaña si no se le da una nueva).
+     */
+    public record Actualizado(UsuarioDto usuario, LoginResponse sesionNueva) {
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +81,7 @@ public class UsuarioService {
     }
 
     @Transactional
-    public UsuarioDto actualizar(Long id, UsuarioActualizarRequest request) {
+    public Actualizado actualizar(Long id, UsuarioActualizarRequest request) {
         Long restauranteId = SesionActual.restauranteId();
 
         // Si el usuario es de otro restaurante, se responde "no encontrado".
@@ -99,15 +120,30 @@ public class UsuarioService {
             usuario.setTodasLasSucursales(false);
         }
 
+        // Un correo distinto queda sin confirmar: esa persona lo confirma con el código en Configuración > Seguridad.
+        String correo = limpiar(request.email());
+        if (correo == null || !correo.equalsIgnoreCase(usuario.getEmail() == null ? "" : usuario.getEmail())) {
+            usuario.setEmailConfirmadoEn(null);
+        }
         usuario.setNombre(request.nombre().trim());
-        usuario.setEmail(limpiar(request.email()));
+        usuario.setEmail(correo);
         usuario.setRol(rol);
         usuario.setActivo(activo);
 
-        if (request.clave() != null && !request.clave().isBlank()) {
-            usuario.setClaveHash(passwordEncoder.encode(request.clave()));
+        // Contraseña nueva: se cierran sus sesiones abiertas en otros equipos y, si tiene correo confirmado, se le avisa.
+        boolean cambioClave = request.clave() != null && !request.clave().isBlank();
+        if (cambioClave) {
+            cambiosDeClave.cambiarClave(usuario, request.clave(), false);
         }
-        return UsuarioDto.desde(usuarios.save(usuario));
+        Usuario guardado = usuarios.save(usuario);
+
+        LoginResponse sesionNueva = null;
+        if (cambioClave && esElMismo) {
+            Restaurante restaurante = restaurantes.findById(restauranteId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurante no encontrado"));
+            sesionNueva = emisor.emitir(guardado, restaurante, sucursales.accesibles(guardado).size());
+        }
+        return new Actualizado(UsuarioDto.desde(guardado), sesionNueva);
     }
 
     /** Que quien hace el cambio entre a más de una sucursal (es el dueño del grupo). */

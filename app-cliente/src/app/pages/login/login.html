@@ -81,6 +81,10 @@
         <h2>Iniciar sesión</h2>
         <p class="sub">Entra con tu usuario del restaurante.</p>
 
+        @if (recuperada) {
+          <p class="listo-recuperada" role="status">Listo: ya puedes entrar con tu contraseña nueva.</p>
+        }
+
         @if (subdominioFijo) {
           <p class="restaurante">
             Restaurante: <strong>{{ subdominioFijo }}</strong>
@@ -148,6 +152,14 @@
         <button class="entrar" type="submit" [disabled]="cargando()">
           {{ cargando() ? 'Entrando…' : 'Entrar' }}
         </button>
+
+        <a
+          class="olvide"
+          routerLink="/recuperar"
+          [queryParams]="{ usuario: form.controls.usuario.value.trim() || null }"
+        >
+          ¿Olvidaste tu contraseña?
+        </a>
       }
     </form>
   </section>

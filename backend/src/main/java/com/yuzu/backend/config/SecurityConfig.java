@@ -68,6 +68,8 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/logout",
                         "/api/plataforma/auth/login", "/api/plataforma/auth/logout", "/error").permitAll()
+                // "Olvidé mi contraseña": sin sesión (el código llega al correo confirmado; ver CodigosCorreoService).
+                .requestMatchers("/api/auth/recuperar/**").permitAll()
                 // Lo que llama Culqi, no el navegador: no manda ningún token (ver CulqiWebhookController).
                 .requestMatchers("/api/pagos/culqi/webhook").permitAll()
                 // Lo llama Caddy (el reverse proxy), no el navegador: ver DominioController.

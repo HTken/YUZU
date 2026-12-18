@@ -23,6 +23,8 @@ export interface UsuarioDto {
   activo: boolean;
   /** Mejora 12: si este administrador entra con su cuenta a todas las sucursales. */
   todasLasSucursales: boolean;
+  /** Si confirmó su correo con el código que le llegó (solo así puede recuperar su contraseña). */
+  emailConfirmado: boolean;
 }
 
 export interface UsuarioCrear {

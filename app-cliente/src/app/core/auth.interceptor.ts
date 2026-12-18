@@ -21,9 +21,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(peticion).pipe(
     catchError((err: HttpErrorResponse) => {
-      // Token vencido o inválido: se cierra la sesión y vuelve al login.
+      // Token vencido o inválido: se cierra la sesión y vuelve al login (con el motivo, si el servidor lo dijo).
       if (err.status === 401 && esApi && !esLogin && !esLogout) {
-        auth.logout();
+        const mensaje: unknown = err.error?.mensaje;
+        auth.logout(typeof mensaje === 'string' ? mensaje : '');
       }
       return throwError(() => err);
     }),

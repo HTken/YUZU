@@ -129,6 +129,8 @@ export interface AdministradorRestaurante {
   /** Si ya se le quitó el 2FA desde la consola: cuándo (ISO, UTC) y quién. */
   dosFactoresQuitadoEn: string | null;
   dosFactoresQuitadoPor: string | null;
+  /** Si confirmó su correo con el código: solo así puede recuperar su contraseña solo ("¿Olvidaste tu contraseña?"). */
+  emailConfirmado: boolean;
 }
 
 /** Métricas del negocio YUZU (Mejora 11). Los montos en soles; los meses como "2026-12" (hora de Lima). */

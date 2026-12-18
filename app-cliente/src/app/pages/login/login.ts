@@ -1,20 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, isDevMode, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
-  styleUrls: ['./login.css', './login-2fa.css', './login-respaldo.css'],
+  styleUrls: ['./login.css', './login-2fa.css', './login-respaldo.css', './login-recuperar.css'],
 })
 export class Login {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   /** Restaurante tomado de la dirección (demo.localhost). Vacío si no hay. */
   protected readonly subdominioFijo = this.auth.subdominioDelHost();
@@ -23,8 +24,11 @@ export class Login {
   protected readonly gajos = Array.from({ length: 10 }, (_, i) => i * 36);
 
   protected readonly cargando = signal(false);
-  protected readonly error = signal('');
+  /** Si el servidor cerró la sesión anterior y dijo por qué (por ejemplo, la contraseña cambió), se ve aquí. */
+  protected readonly error = signal(this.auth.tomarMotivoCierre());
   protected readonly verClave = signal(false);
+  /** Viene de "Olvidé mi contraseña" con la contraseña ya cambiada. */
+  protected readonly recuperada = this.route.snapshot.queryParamMap.has('recuperada');
 
   /** true cuando el servidor ya validó usuario y clave pero falta el código de la app autenticadora. */
   protected readonly paso2fa = signal(false);
@@ -33,7 +37,7 @@ export class Login {
 
   protected readonly form = this.fb.group({
     subdominio: [this.subdominioFijo || (isDevMode() ? 'demo' : ''), Validators.required],
-    usuario: ['', Validators.required],
+    usuario: [this.route.snapshot.queryParamMap.get('usuario') ?? '', Validators.required],
     clave: ['', Validators.required],
     codigoTotp: [''],
   });

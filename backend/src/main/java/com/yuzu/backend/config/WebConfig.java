@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import com.yuzu.backend.auth.SesionUsuarioInterceptor;
 import com.yuzu.backend.envivo.AvisoDeCambiosInterceptor;
 import com.yuzu.backend.plataforma.SesionConsolaInterceptor;
 
@@ -14,13 +15,16 @@ public class WebConfig implements WebMvcConfigurer {
     private final SuscripcionInterceptor suscripcionInterceptor;
     private final AvisoDeCambiosInterceptor avisoDeCambios;
     private final SesionConsolaInterceptor sesionConsola;
+    private final SesionUsuarioInterceptor sesionUsuario;
 
     public WebConfig(AccesoSucursalInterceptor accesoSucursal, SuscripcionInterceptor suscripcionInterceptor,
-                     AvisoDeCambiosInterceptor avisoDeCambios, SesionConsolaInterceptor sesionConsola) {
+                     AvisoDeCambiosInterceptor avisoDeCambios, SesionConsolaInterceptor sesionConsola,
+                     SesionUsuarioInterceptor sesionUsuario) {
         this.accesoSucursal = accesoSucursal;
         this.suscripcionInterceptor = suscripcionInterceptor;
         this.avisoDeCambios = avisoDeCambios;
         this.sesionConsola = sesionConsola;
+        this.sesionUsuario = sesionUsuario;
     }
 
     @Override
@@ -29,6 +33,11 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(sesionConsola)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/plataforma/auth/login", "/api/plataforma/auth/logout");
+
+        // Igual para las sesiones de los restaurantes: si la contraseña cambió, las otras sesiones se cierran.
+        registry.addInterceptor(sesionUsuario)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns("/api/auth/login", "/api/auth/logout", "/api/auth/recuperar/**");
 
         // Primero: si el dueño entró a otra sucursal, que todavía pueda (Mejora 12).
         registry.addInterceptor(accesoSucursal)

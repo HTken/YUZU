@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    // "Olvidé mi contraseña": sin sesión; el código llega al correo confirmado.
+    path: 'recuperar',
+    loadComponent: () => import('./pages/recuperar/recuperar').then((m) => m.Recuperar),
+  },
+  {
     // La carta digital del comensal (QR de cada mesa): pública, sin iniciar sesión.
     path: 'carta/:codigo',
     loadComponent: () => import('./pages/carta/carta').then((m) => m.CartaPublica),

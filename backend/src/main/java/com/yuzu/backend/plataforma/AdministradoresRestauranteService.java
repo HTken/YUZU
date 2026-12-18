@@ -81,7 +81,7 @@ public class AdministradoresRestauranteService {
                 dosFactores, dosFactores ? codigosRespaldo.restantesDeUsuario(u.getId()) : 0,
                 bloqueado ? Tiempo.iso(u.getBloqueadoHasta()) : null,
                 u.getDosFactoresQuitadoEn() == null ? null : Tiempo.iso(u.getDosFactoresQuitadoEn()),
-                u.getDosFactoresQuitadoPor());
+                u.getDosFactoresQuitadoPor(), u.getEmail() != null && u.getEmailConfirmadoEn() != null);
     }
 
     private void existeRestaurante(Long restauranteId) {
