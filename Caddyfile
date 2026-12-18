@@ -16,7 +16,12 @@ yuzusato.com {
 	reverse_proxy app-cliente:80
 }
 
-*.yuzusato.com {
+# El subdominio de cada restaurante (demo.yuzusato.com, frankie.yuzusato.com, ...). Es un sitio "para cualquier otro
+# nombre" y no "*.yuzusato.com" a propósito: con un comodín, Caddy (probado con la 2.11.9) deja de sacar certificados propios
+# para api y plataforma, los manda por este bloque, el backend dice que no son restaurantes y se quedan sin HTTPS
+# (probado con docker compose el 18 dic 2026). Aquí el certificado de cada restaurante se pide recién la primera vez que
+# alguien entra, y solo si el backend confirma que ese restaurante existe (ver "ask" arriba).
+https:// {
 	tls {
 		on_demand
 	}

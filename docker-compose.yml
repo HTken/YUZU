@@ -10,12 +10,21 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     networks: [interna]
+    # "Listo" recién cuando MySQL acepta conexiones por red (127.0.0.1). La primera vez, MySQL arranca un servidor
+    # temporal sin red para crear la base, y el backend fallaba si se conectaba en ese momento (probado el 18 dic 2026).
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysqladmin ping -h 127.0.0.1 -u root --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
 
   backend:
     build: ./backend
     restart: unless-stopped
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yuzu_saas?serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: yuzu_app

@@ -32,6 +32,10 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
   `V29` (la próxima, `V30`). `mvn clean test`: 296 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **18 dic 2026: se construyeron y se probaron de verdad las imágenes de Docker** (los 5 contenedores juntos, desde una
+    base vacía). Aparecieron 2 errores del despliegue y se arreglaron (`Caddyfile` y `docker-compose.yml`); ver "Prueba
+    de las imágenes de Docker" más abajo. **Falta decidir cómo se crea el primer SUPERADMIN en producción** (hoy no hay
+    forma: ver ahí mismo).
   - **17 dic 2026: menú "Ventas"** (Mesas, Para llevar y Reservas en un solo grupo del menú, con la página Resumen
     "Puntos de venta"). **El dueño lo probó en su PC el 18 dic 2026 y funciona.**
   - **11 dic 2026:** Mejora 12 (varias sucursales; en su PC el dueño entró a su sucursal "Frankie Ruíz" y usó "Cambiar
@@ -63,8 +67,9 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
       llegó;
     - antes de producción, crear los 3 webhooks en el CulqiPanel de producción apuntando a
       `https://api.yuzusato.com/api/pagos/culqi/webhook`.
-  - La primera vez que se corra `docker compose up -d --build` en el servidor, revisarlo juntos (aquí no se pudieron
-    construir las imágenes).
+  - La primera vez que se corra `docker compose up -d --build` en el servidor, revisarlo juntos. Aquí ya se construyó y
+    se probó todo (18 dic 2026); lo que solo se verá en el servidor es el certificado real de Let's Encrypt (aquí se usó
+    una autoridad local) y el DNS.
 - **Dejado fuera a propósito** (se puede hacer si el dueño lo pide):
   - volver sucursales dos restaurantes que ya existían por separado, separar una sucursal de su grupo y pasar stock de
     una sucursal a otra;
@@ -73,6 +78,49 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
     mesa) se puedan configurar por restaurante;
   - los avisos en vivo con varios servidores (hoy sirven con uno solo, como el Droplet planeado).
 - **Siguiente paso:** lo decide el dueño (ver "Pendientes propuestos" al final).
+
+**Prueba de las imágenes de Docker (18 dic 2026)**
+
+El despliegue en DigitalOcean sigue en pausa (el Droplet no se creó). Ese día se acordó, para cuando se retome:
+Ubuntu 24.04, Basic 4 GB / 2 vCPU en NYC3 (o ATL1 si el panel la ofrece), MySQL dentro del Droplet (gestionado más
+adelante, cuando haya varios restaurantes pagando), backups diarios del Droplet + un `mysqldump` diario subido a
+DigitalOcean Spaces (30 días) con una prueba de restauración al montar y una vez al mes, Cloud Firewall solo con 22, 80
+y 443, usuario sin root, SSH solo con llave, actualizaciones automáticas de seguridad y alerta de facturación en
+US$ 45 (lo esperado: unos US$ 36 al mes). El primer paso pendiente es crear la llave SSH en la PC del dueño.
+
+Lo que se hizo: se construyeron las 3 imágenes con los `Dockerfile` reales (backend en 45 s; los 2 frontends con
+`ng build` de producción, con las mismas advertencias de tamaño de CSS de siempre) y se levantaron los 5 contenedores
+con el `docker-compose.yml` real y una base vacía. Para este entorno de pruebas hubo que agregarle, **solo en una copia
+fuera del repo**, el certificado y el proxy de salida a internet del entorno en la etapa de compilación, y
+`local_certs` al `Caddyfile` (certificados de una autoridad local, porque aquí no se puede pedir uno a Let's Encrypt).
+Los archivos del repo no llevan nada de eso.
+
+- **Error 1 (grave, arreglado): `api.yuzusato.com` y `plataforma.yuzusato.com` se quedaban sin HTTPS.** Con el sitio
+  comodín `*.yuzusato.com`, Caddy (2.11.9, la que baja `caddy:2-alpine`) ya no saca certificados propios para los
+  subdominios que el comodín cubre; los mandaba al bloque "on-demand", el backend respondía que `api` no es un
+  restaurante y la conexión se cortaba. La validación del 6 dic (`caddy validate`) solo revisaba la sintaxis y no lo
+  podía ver. Arreglo: el bloque de los restaurantes ahora es `https://` (cualquier otro nombre) en vez de
+  `*.yuzusato.com`. Probado: `api`, `plataforma` y `yuzusato.com` sacan su certificado al arrancar; el de un restaurante
+  que existe (`prueba.yuzusato.com`) se saca la primera vez que se entra; uno que no existe no recibe certificado.
+- **Error 2 (arreglado): el backend fallaba al arrancar la primera vez** ("Communications link failure"), porque MySQL
+  todavía estaba creando la base; Docker lo reiniciaba solo y a la segunda funcionaba. Ahora MySQL tiene un
+  `healthcheck` y el backend espera a que esté listo: desde una base vacía arrancó sin ningún reinicio y migró hasta V29.
+- **Probado y funciona a través de Caddy:** HTTP pasa a HTTPS solo; las rutas de Angular al refrescar
+  (`/restaurantes`, `/mesas`) no dan 404; los frontends apuntan a `https://api.yuzusato.com` (no a `localhost`); CORS
+  y login desde `https://prueba.yuzusato.com` con la cookie `yuzu_token_prueba` (`Secure; HttpOnly; SameSite=None`) y
+  `/api/me` con esa cookie; login de la consola desde `https://plataforma.yuzusato.com`; la conexión en vivo (`/api/eventos`)
+  recibió el aviso de un cambio al instante; MySQL no publica ningún puerto (el 3306 rechaza conexiones desde fuera);
+  los datos siguen ahí después de apagar y prender los contenedores. Memoria usada: unos 830 MB los 5 juntos (el
+  Droplet de 4 GB alcanza de sobra).
+- **Normal, no es un error:** después de reiniciar el servidor, los subdominios de restaurante tardan unos 10 segundos
+  en tener HTTPS (lo que tarda el backend en arrancar y responderle a Caddy).
+- **Pendiente de decidir (el dueño): el primer SUPERADMIN en producción.** El `superadmin` y el "Restaurante Demo" de
+  `DatosDemo` solo se crean con el perfil `local`; en producción la base queda **sin ningún administrador de la
+  consola**, así que nadie puede entrar a `plataforma.yuzusato.com` ni crear restaurantes. Para la prueba se insertó uno
+  a mano en la base temporal.
+
+Archivos modificados — raíz del repo: `Caddyfile` y `docker-compose.yml`. `backend/`, `app-cliente/` y
+`app-plataforma/`: sin cambios (sus imágenes se construyeron tal como están).
 
 **Menú "Ventas" (17 dic 2026, pedido del dueño con imágenes de referencia)**
 
@@ -1107,6 +1155,8 @@ arquitectura en un solo servidor (Droplet):
   se corrigió antes de seguir, no se dejó pasar.
 - El `docker-compose.yml` se validó con `docker compose config` (sintaxis y variables de entorno
   correctas).
+- **Actualización 18 dic 2026:** ya se construyeron y se probaron las imágenes (ver "Prueba de las imágenes de Docker"
+  arriba), y de ahí salieron 2 arreglos al `Caddyfile` y al `docker-compose.yml`. Lo que sigue es lo que decía el 6 dic.
 - **Lo que NO se pudo probar aquí:** construir de verdad las imágenes de Docker del backend y los 2
   frontends (`docker build`) — el entorno donde corro no tiene salida libre a internet para bajar
   dependencias de Maven ni de npm dentro de un contenedor (sí para otras cosas, pero no para esto). No es
@@ -1144,7 +1194,7 @@ Railway completa.
 7. **DNS en Namecheap** (Domain List → Manage → Advanced DNS de yuzusato.com): agrega **4 registros tipo
    A**, los 4 apuntando a la **misma IP** de tu Droplet (la ves en el panel de DigitalOcean):
    - `@` (el dominio solo, yuzusato.com)
-   - `*` (todos los subdominios de restaurantes)
+   - `*` (todos los subdominios de restaurantes; en el `Caddyfile` los atiende el bloque `https://`)
    - `api`
    - `plataforma`
 8. **Espera que propague** (minutos a un par de horas) y entra a `https://yuzusato.com`,
