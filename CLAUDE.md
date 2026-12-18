@@ -30,12 +30,12 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 18 dic 2026).** El detalle de cada cosa está más abajo, de lo más nuevo a lo más viejo.
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V29` (la próxima, `V30`). `mvn clean test`: 296 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V29` (la próxima, `V30`). `mvn clean test`: 304 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
   - **18 dic 2026: se construyeron y se probaron de verdad las imágenes de Docker** (los 5 contenedores juntos, desde una
     base vacía). Aparecieron 2 errores del despliegue y se arreglaron (`Caddyfile` y `docker-compose.yml`); ver "Prueba
-    de las imágenes de Docker" más abajo. **Falta decidir cómo se crea el primer SUPERADMIN en producción** (hoy no hay
-    forma: ver ahí mismo).
+    de las imágenes de Docker" más abajo. También quedó cómo se crea **el primer SUPERADMIN en producción**: desde el
+    `.env` del servidor (decisión del dueño).
   - **17 dic 2026: menú "Ventas"** (Mesas, Para llevar y Reservas en un solo grupo del menú, con la página Resumen
     "Puntos de venta"). **El dueño lo probó en su PC el 18 dic 2026 y funciona.**
   - **11 dic 2026:** Mejora 12 (varias sucursales; en su PC el dueño entró a su sucursal "Frankie Ruíz" y usó "Cambiar
@@ -114,13 +114,41 @@ Los archivos del repo no llevan nada de eso.
   Droplet de 4 GB alcanza de sobra).
 - **Normal, no es un error:** después de reiniciar el servidor, los subdominios de restaurante tardan unos 10 segundos
   en tener HTTPS (lo que tarda el backend en arrancar y responderle a Caddy).
-- **Pendiente de decidir (el dueño): el primer SUPERADMIN en producción.** El `superadmin` y el "Restaurante Demo" de
-  `DatosDemo` solo se crean con el perfil `local`; en producción la base queda **sin ningún administrador de la
-  consola**, así que nadie puede entrar a `plataforma.yuzusato.com` ni crear restaurantes. Para la prueba se insertó uno
-  a mano en la base temporal.
+- **Encontrado en la prueba y resuelto: el primer SUPERADMIN en producción.** El `superadmin` y el "Restaurante Demo"
+  de `DatosDemo` solo se crean con el perfil `local`; en producción la base quedaba **sin ningún administrador de la
+  consola** y nadie podía entrar a `plataforma.yuzusato.com` ni crear restaurantes. Decisión del dueño: **crearlo desde
+  el `.env`**.
+  - En el `.env` del servidor: `YUZU_SUPERADMIN_USUARIO` (3 a 60 caracteres, sin espacios ni tildes),
+    `YUZU_SUPERADMIN_CLAVE` (12 a 64 caracteres, sin espacios pegados al inicio o al final, que no contenga el usuario)
+    y, opcional, `YUZU_SUPERADMIN_NOMBRE` (si no, "Administrador YUZU").
+  - Al arrancar, el backend lo crea **solo si la consola todavía no tiene ningún administrador**. En los arranques
+    siguientes esas líneas se ignoran: no crean otro ni cambian la clave (el log dice que se puede borrar la línea de
+    la clave). Si faltan o están mal, el backend arranca igual y el log dice qué corregir. La clave nunca se escribe en
+    el log.
+  - Después de entrar por primera vez: activar el 2FA en "Mi cuenta" y **borrar `YUZU_SUPERADMIN_CLAVE` del `.env`**.
+    Ojo: hoy el SUPERADMIN **no puede cambiar su propia contraseña** desde la consola (no existe esa pantalla); si se
+    necesita, es un módulo chico aparte.
+  - **Comillas simples en el `.env`:** sin ellas, Docker Compose cambia lo que va después de un `$` y corta lo que va
+    después de ` #` (probado: `Pr$ueba-Con-Dolar #2026` llegó como `Pr-Con-Dolar`, con solo un aviso "variable is not
+    set" fácil de pasar por alto). Vale para todas las claves del `.env`. Se anotó en `.env.example`.
+  - Backend: `plataforma/ReglasSuperadminInicial.java` (lógica pura: crear, ya hay administradores, faltan datos o
+    datos que no sirven, con el mensaje de qué corregir) y `plataforma/SuperadminInicial.java` (al arrancar; propiedades
+    `yuzu.superadmin.usuario`, `.clave` y `.nombre`, que en el servidor llegan como `YUZU_SUPERADMIN_*`).
 
-Archivos modificados — raíz del repo: `Caddyfile` y `docker-compose.yml`. `backend/`, `app-cliente/` y
-`app-plataforma/`: sin cambios (sus imágenes se construyeron tal como están).
+**Verificado de verdad:** `mvn clean test` (**304 pruebas en verde**, 8 nuevas: `ReglasSuperadminInicialTest` (7) y
+`SuperadminInicialTest` contra un MySQL 8 real con Testcontainers: lo crea con la clave cifrada, entra a la consola con
+su cookie, y un segundo arranque con otros datos no crea otro ni le cambia la clave). **Con Docker de verdad** (imagen
+del backend reconstruida, base vacía, `.env` con comillas simples y una clave con `$` y `#`): el log dijo "Se creó el
+primer administrador de la consola de YUZU: dueno.yuzu"; entró a la consola por `https://api.yuzusato.com` con esa
+clave (200) y con una equivocada no (401); la clave no aparece en ningún log; al reiniciar el backend dijo "La consola
+ya tiene administradores…" y siguió habiendo uno solo. `ng build` de los 2 frontends: sin cambios, se compilaron dentro
+de sus imágenes de Docker ese mismo día sin errores.
+
+Archivos modificados o creados — raíz del repo: `Caddyfile`, `docker-compose.yml` (healthcheck y las 3 variables
+`YUZU_SUPERADMIN_*`) y `.env.example` (las comillas simples y las 3 variables). `backend/`: nuevos
+`plataforma/ReglasSuperadminInicial.java`, `plataforma/SuperadminInicial.java` y las pruebas
+`ReglasSuperadminInicialTest` y `SuperadminInicialTest`; ningún archivo existente modificado. `app-cliente/` y
+`app-plataforma/`: sin cambios.
 
 **Menú "Ventas" (17 dic 2026, pedido del dueño con imágenes de referencia)**
 
@@ -1186,20 +1214,24 @@ Railway completa.
    cd YUZU
    ```
 5. **Crea tu archivo de variables reales**: `cp .env.example .env` y después `nano .env` — rellena cada
-   línea (contraseña de MySQL, tu `YUZU_JWT_SECRET` largo y random, tus claves de Culqi). Nunca me digas a
-   mí estos valores ni los subas a GitHub (`.env` ya está en `.gitignore`).
+   línea (contraseña de MySQL, tu `YUZU_JWT_SECRET` largo y random, tus claves de Culqi y el usuario y la clave del
+   primer SUPERADMIN, `YUZU_SUPERADMIN_*`), **cada valor entre comillas simples** (ver `.env.example`). Nunca me digas
+   a mí estos valores ni los subas a GitHub (`.env` ya está en `.gitignore`).
 6. **Levanta todo**: `docker compose up -d --build` (la primera vez tarda varios minutos, compila los 3
    proyectos). Revisa que los 5 contenedores queden "Up": `docker compose ps`. Si el backend no arranca,
-   `docker compose logs backend --tail=80` para ver el error.
+   `docker compose logs backend --tail=80` para ver el error. En ese log debe salir "Se creó el primer administrador
+   de la consola de YUZU".
 7. **DNS en Namecheap** (Domain List → Manage → Advanced DNS de yuzusato.com): agrega **4 registros tipo
    A**, los 4 apuntando a la **misma IP** de tu Droplet (la ves en el panel de DigitalOcean):
    - `@` (el dominio solo, yuzusato.com)
    - `*` (todos los subdominios de restaurantes; en el `Caddyfile` los atiende el bloque `https://`)
    - `api`
    - `plataforma`
-8. **Espera que propague** (minutos a un par de horas) y entra a `https://yuzusato.com`,
-   `https://demo.yuzusato.com` (o el subdominio de un restaurante real que ya tengas) y
-   `https://plataforma.yuzusato.com` — Caddy debería conseguir el candado solo, sin que hagas nada más.
+8. **Espera que propague** (minutos a un par de horas) y entra a `https://yuzusato.com` y
+   `https://plataforma.yuzusato.com` — Caddy debería conseguir el candado solo, sin que hagas nada más. Entra a la
+   consola con el SUPERADMIN del `.env`, activa el 2FA en "Mi cuenta", **borra `YUZU_SUPERADMIN_CLAVE` del `.env`** y
+   crea tu primer restaurante; su subdominio (por ejemplo `https://frankie.yuzusato.com`) recibe el candado la primera
+   vez que entras. (En producción no existe el "Restaurante Demo": ese solo está en tu PC.)
 9. **Pendiente ya anotado desde el módulo de Culqi:** en el CulqiPanel de producción, crear los 3 webhooks
    apuntando a `https://api.yuzusato.com/api/pagos/culqi/webhook`.
 
@@ -1540,6 +1572,10 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 
 Pedido aparte del dueño: ~~menú "Ventas" con los puntos de venta juntos y un resumen~~ **Hecho (17 dic 2026) y probado
 por el dueño en su PC (18 dic 2026).**
+
+**Ideas chicas que salieron de la prueba de Docker (18 dic 2026), por si el dueño las quiere:** que el SUPERADMIN pueda
+cambiar su propia contraseña desde "Mi cuenta" (hoy no se puede), y el script del `mysqldump` diario a DigitalOcean
+Spaces con su prueba de restauración (parte del plan del despliegue).
 
 ## Sincronización entre módulos (backend + frontends)
 
