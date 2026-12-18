@@ -45,6 +45,9 @@ export class AuthService {
 
   readonly sesion = this.estado.asReadonly();
 
+  /** Por qué el servidor cerró la sesión (por ejemplo, la contraseña cambió en otra sesión), para decirlo en el login. */
+  private motivoCierre = '';
+
   estaAutenticado(): boolean {
     const actual = this.estado();
     if (actual && actual.expiraEn <= Date.now()) {
@@ -69,7 +72,16 @@ export class AuthService {
       );
   }
 
-  logout(): void {
+  /** Lo devuelve una sola vez (el login lo muestra y no vuelve a aparecer). */
+  tomarMotivoCierre(): string {
+    const motivo = this.motivoCierre;
+    this.motivoCierre = '';
+    return motivo;
+  }
+
+  /** Cierra la sesión; si el servidor dijo por qué la cerró, el login lo muestra. */
+  logout(motivo = ''): void {
+    this.motivoCierre = motivo;
     // El token vive en una cookie httpOnly: solo el backend puede borrarla.
     this.http.post(`${API_URL}/api/plataforma/auth/logout`, {}, { withCredentials: true }).subscribe({
       complete: () => this.cerrarSesionLocal(),

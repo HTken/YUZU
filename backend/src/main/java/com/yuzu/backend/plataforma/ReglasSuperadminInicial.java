@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
  */
 public final class ReglasSuperadminInicial {
 
-    static final int CLAVE_MINIMA = 12;
-    static final int CLAVE_MAXIMA = 64;
+    static final int CLAVE_MINIMA = ReglasClaveSuperadmin.MINIMA;
+    static final int CLAVE_MAXIMA = ReglasClaveSuperadmin.MAXIMA;
     static final String NOMBRE_POR_DEFECTO = "Administrador YUZU";
 
     private static final Pattern USUARIO_VALIDO = Pattern.compile("[a-zA-Z0-9._-]{3,60}");

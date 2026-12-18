@@ -1,0 +1,68 @@
+/* Mi cuenta > Contraseña. La tarjeta, los botones y la ventana vienen de cuenta.css (sin tocarlo). */
+
+.tarjeta-clave {
+  margin-top: 20px;
+}
+
+.titulo-clave {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.listo-clave {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+  color: var(--hoja);
+  font-size: 0.95rem;
+}
+
+.ayuda-clave {
+  margin: 0 0 16px;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.input-clave {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  font-size: 1rem;
+}
+
+.input-clave:focus-visible {
+  outline: none;
+  border-color: var(--hoja);
+  box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
+}
+
+.reglas-clave {
+  display: block;
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.ver-claves {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .dialogo-clave .acciones {
+    flex-direction: column-reverse;
+  }
+
+  .dialogo-clave .acciones button {
+    width: 100%;
+  }
+}

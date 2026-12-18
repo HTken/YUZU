@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,10 +21,13 @@ import org.springframework.web.server.ResponseStatusException;
 import com.yuzu.backend.auth.CodigosRespaldoService;
 import com.yuzu.backend.auth.ReglasIntentosLogin;
 import com.yuzu.backend.auth.Totp;
+import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 
 @Service
 public class PlataformaAuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(PlataformaAuthService.class);
 
     private final AdministradorPlataformaRepository administradores;
     private final CodigosRespaldoService codigosRespaldo;
@@ -81,6 +86,58 @@ public class PlataformaAuthService {
         admin.setBloqueadoHasta(null);
         administradores.save(admin);
 
+        return PlataformaLoginResultado.completo(emitirSesion(admin), codigosRestantes);
+    }
+
+    /**
+     * Cambia la contraseña del administrador de la sesión (Mi cuenta). Pide la actual: equivocarse cuenta como intento
+     * fallido, igual que en el login. Sube la versión de la contraseña, así que sus otras sesiones abiertas dejan de
+     * servir (ver {@link SesionConsolaInterceptor}); devuelve una sesión nueva para que la de quien la cambió siga.
+     */
+    public PlataformaLoginResponse cambiarClave(CambiarClaveRequest request) {
+        AdministradorPlataforma admin = administradores.findById(SesionActual.usuarioId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Administrador no encontrado"));
+
+        LocalDateTime ahora = Tiempo.ahora();
+        if (ReglasIntentosLogin.estaBloqueado(admin.getBloqueadoHasta(), ahora)) {
+            throw bloqueado(ReglasIntentosLogin.minutosRestantes(admin.getBloqueadoHasta(), ahora));
+        }
+        if (!passwordEncoder.matches(request.claveActual(), admin.getClaveHash())) {
+            int intentos = ReglasIntentosLogin.siguienteIntento(admin.getIntentosFallidos());
+            admin.setIntentosFallidos(intentos);
+            if (ReglasIntentosLogin.debeBloquear(intentos, maxIntentos)) {
+                admin.setBloqueadoHasta(ReglasIntentosLogin.calcularBloqueoHasta(ahora, minutosBloqueo));
+                administradores.save(admin);
+                throw bloqueado(minutosBloqueo);
+            }
+            administradores.save(admin);
+            int quedan = maxIntentos - intentos;
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña actual no es correcta. "
+                    + (quedan == 1 ? "Te queda 1 intento" : "Te quedan " + quedan + " intentos")
+                    + " antes de que tu cuenta se bloquee " + minutosBloqueo + " minutos.");
+        }
+
+        String problema = ReglasClaveSuperadmin.problemaClaveNueva(admin.getUsuario(), request.claveNueva());
+        if (problema != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, problema);
+        }
+        if (passwordEncoder.matches(request.claveNueva(), admin.getClaveHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La contraseña nueva es igual a la actual. Elige una distinta.");
+        }
+
+        admin.setClaveHash(passwordEncoder.encode(request.claveNueva()));
+        admin.setClaveVersion(ReglasClaveSuperadmin.siguienteVersion(admin.getClaveVersion()));
+        admin.setClaveCambiadaEn(ahora);
+        admin.setIntentosFallidos(0);
+        administradores.save(admin);
+        log.info("El administrador de la consola {} cambió su contraseña; sus otras sesiones se cerraron.",
+                admin.getUsuario());
+        return emitirSesion(admin);
+    }
+
+    /** El token de una sesión de la consola. Lleva la versión de la contraseña ("cv") para poder cerrarla si cambia. */
+    private PlataformaLoginResponse emitirSesion(AdministradorPlataforma admin) {
         Instant emitido = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("yuzu")
@@ -90,13 +147,12 @@ public class PlataformaAuthService {
                 .claim("tipo", "PLATAFORMA")
                 .claim("rol", "SUPERADMIN")
                 .claim("usuario", admin.getUsuario())
+                .claim("cv", admin.getClaveVersion())
                 .build();
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-
-        return PlataformaLoginResultado.completo(
-                new PlataformaLoginResponse(token, minutos * 60, admin.getUsuario(), admin.getNombre()), codigosRestantes);
+        return new PlataformaLoginResponse(token, minutos * 60, admin.getUsuario(), admin.getNombre());
     }
 
     private ResponseStatusException registrarIntentoFallido(AdministradorPlataforma admin, LocalDateTime ahora) {

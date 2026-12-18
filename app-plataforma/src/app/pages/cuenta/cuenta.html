@@ -1,7 +1,7 @@
 <header class="cabecera">
   <a routerLink="/" class="volver">Restaurantes</a>
   <h1>Mi cuenta</h1>
-  <p class="descripcion">Verificación en dos pasos con una app autenticadora (Google Authenticator, Authy, etc).</p>
+  <p class="descripcion">Tu contraseña y la verificación en dos pasos con una app autenticadora (Google Authenticator, Authy, etc).</p>
 </header>
 
 @if (entroConRespaldo() !== null) {
@@ -69,6 +69,8 @@
     }
   </div>
 }
+
+<app-cambiar-clave />
 
 <dialog
   #dialogo

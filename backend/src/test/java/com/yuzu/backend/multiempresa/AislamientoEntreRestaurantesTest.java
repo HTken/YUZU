@@ -34,6 +34,8 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import com.yuzu.backend.plataforma.AdministradorPlataforma;
+import com.yuzu.backend.plataforma.AdministradorPlataformaRepository;
 import com.yuzu.backend.auth.CodigosRespaldoService;
 import com.yuzu.backend.auth.Totp;
 import com.yuzu.backend.catalogo.Categoria;
@@ -488,6 +490,23 @@ class AislamientoEntreRestaurantesTest {
                         "clave", "clave-de-prueba", "codigoTotp", codigo))));
     }
 
+    @Autowired
+    private AdministradorPlataformaRepository administradoresConsola;
+
+    /**
+     * El id del administrador de la consola del token, que tiene que existir de verdad: desde V30 cada petición de la
+     * consola revisa en la base que su contraseña no haya cambiado (SesionConsolaInterceptor).
+     */
+    private String idAdministradorConsola(String usuario) {
+        return String.valueOf(administradoresConsola.findByUsuario(usuario).orElseGet(() -> {
+            AdministradorPlataforma admin = new AdministradorPlataforma();
+            admin.setUsuario(usuario);
+            admin.setNombre("Soporte de pruebas");
+            admin.setClaveHash("sin-clave: solo entra con el token de la prueba");
+            return administradoresConsola.save(admin);
+        }).getId());
+    }
+
     /** Un token de la consola de YUZU, firmado igual que PlataformaAuthService.login(). */
     private String tokenPlataforma(String usuario) {
         Instant ahora = Instant.now();
@@ -495,7 +514,7 @@ class AislamientoEntreRestaurantesTest {
                 .issuer("yuzu")
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(10, ChronoUnit.MINUTES))
-                .subject("1")
+                .subject(idAdministradorConsola(usuario))
                 .claim("tipo", "PLATAFORMA")
                 .claim("rol", "SUPERADMIN")
                 .claim("usuario", usuario)

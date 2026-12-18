@@ -58,9 +58,9 @@ public class SuperadminInicial implements ApplicationRunner {
                 admin.setNombre(decision.nombre());
                 admin.setClaveHash(passwordEncoder.encode(clave));
                 administradores.save(admin);
-                log.info("Se creó el primer administrador de la consola de YUZU: {}. Entra a la consola, activa la"
-                        + " verificación en dos pasos en Mi cuenta y luego borra YUZU_SUPERADMIN_CLAVE del .env.",
-                        decision.usuario());
+                log.info("Se creó el primer administrador de la consola de YUZU: {}. Entra a la consola y, en Mi"
+                        + " cuenta, cambia la contraseña y activa la verificación en dos pasos; luego borra"
+                        + " YUZU_SUPERADMIN_CLAVE del .env.", decision.usuario());
             }
         }
     }

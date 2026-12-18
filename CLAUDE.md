@@ -12,7 +12,7 @@ respuestas van **en español**.
 | `app-cliente/` | Angular 22: lo que usa el restaurante (mesas, caja, cocina, inventario, informes, configuración) | 4200 |
 | `app-plataforma/` | Angular: consola de YUZU para administrar restaurantes, planes y cobranzas (rol `SUPERADMIN`) | 4300 |
 
-Módulos hechos: varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
+Módulos hechos: cambiar la contraseña del SUPERADMIN desde Mi cuenta (cierra sus otras sesiones), varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver abajo), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V29` (la última es `V29__sucursales.sql`; la próxima será `V30__...`).
+Migraciones Flyway: `V2` a `V30` (la última es `V30__clave_superadmin.sql`; la próxima será `V31__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,10 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 18 dic 2026).** El detalle de cada cosa está más abajo, de lo más nuevo a lo más viejo.
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V29` (la próxima, `V30`). `mvn clean test`: 304 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V30` (la próxima, `V31`). `mvn clean test`: 312 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **18 dic 2026: el SUPERADMIN cambia su contraseña** en Consola > Mi cuenta (pide la actual; sus otras sesiones de
+    la consola se cierran al instante). Ver "Cambiar la contraseña del SUPERADMIN" más abajo.
   - **18 dic 2026: se construyeron y se probaron de verdad las imágenes de Docker** (los 5 contenedores juntos, desde una
     base vacía). Aparecieron 2 errores del despliegue y se arreglaron (`Caddyfile` y `docker-compose.yml`); ver "Prueba
     de las imágenes de Docker" más abajo. También quedó cómo se crea **el primer SUPERADMIN en producción**: desde el
@@ -78,6 +80,67 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
     mesa) se puedan configurar por restaurante;
   - los avisos en vivo con varios servidores (hoy sirven con uno solo, como el Droplet planeado).
 - **Siguiente paso:** lo decide el dueño (ver "Pendientes propuestos" al final).
+
+**Cambiar la contraseña del SUPERADMIN (18 dic 2026)**
+
+Salió de la prueba de Docker: el SUPERADMIN no podía cambiar su propia contraseña. Decisiones del dueño: **al cambiarla
+se cierran sus otras sesiones abiertas de la consola** (la de quien la cambió sigue) y **se pide la contraseña actual**
+(equivocarse cuenta como intento fallido, igual que en el login).
+
+- **Consola > Mi cuenta**: tarjeta nueva **"Contraseña"** debajo de la del 2FA ("Es la contraseña con la que entras a la
+  consola" o "La cambiaste por última vez el 18/12/2026, 02:13", en hora de Lima) con **"Cambiar contraseña"**. La
+  ventana pide la actual, la nueva y repetirla, con "Mostrar las contraseñas", y avisa antes de enviar: de **12 a 64
+  caracteres**, sin espacios pegados al inicio o al final, **sin el usuario**, distinta de la actual y las dos iguales
+  (sugiere usar una frase, "ceviche con ají los viernes"). Con la actual equivocada: "La contraseña actual no es
+  correcta. Te quedan 4 intentos antes de que tu cuenta se bloquee 15 minutos." (y se vacía ese campo); al 5.º, la
+  cuenta se bloquea 15 minutos (tampoco entra por el login; la sesión abierta sigue). Al cambiarla: "✓ Cambiaste tu
+  contraseña. Se cerraron tus otras sesiones de la consola (otra computadora o tu celular)…".
+- **Las otras sesiones**: en la siguiente acción vuelven al login con el aviso **"Tu contraseña de la consola cambió en
+  otra sesión. Vuelve a entrar con la nueva."** (el login de la consola ahora muestra el motivo cuando el servidor cierra
+  una sesión y lo dice). Las sesiones de otros SUPERADMIN y las de los restaurantes no se tocan.
+- **Cómo funciona**: `V30__clave_superadmin.sql` agrega a `administradores_plataforma` `clave_version` (sube en 1 con
+  cada cambio) y `clave_cambiada_en`. El token de la consola ahora lleva la versión (`cv`) y
+  `plataforma/SesionConsolaInterceptor` la compara en cada petición con un token de la consola (`tipo` PLATAFORMA); si
+  no coincide, o el administrador ya no existe, responde 401. Los tokens de antes de V30 no traen `cv` y cuentan como
+  versión 0: **nadie tiene que volver a entrar al actualizar**. El cambio responde con la cookie nueva, así que la sesión
+  de quien la cambió sigue. Endpoints (regla de `/api/plataforma/**`, SUPERADMIN): `GET /api/plataforma/cuenta`
+  (`{usuario, nombre, claveCambiadaEn}`) y `POST /api/plataforma/cuenta/clave` (`{claveActual, claveNueva}`). El log
+  dice "El administrador de la consola X cambió su contraseña…" (nunca la contraseña). Lógica pura:
+  `plataforma/ReglasClaveSuperadmin.java` (la clave nueva y si la sesión sigue vigente); `ReglasSuperadminInicial` usa
+  sus mismos límites (12 y 64).
+- **Pruebas que se ajustaron:** `AislamientoEntreRestaurantesTest`, `SucursalesTest`, `MetricasConsolaTest` y
+  `PlanesConsolaTest` armaban un token de la consola para el administrador n.° 1 sin crearlo; con el control nuevo eso
+  da 401 (bien: una sesión de un administrador que no existe no debe servir). Ahora crean su administrador de verdad.
+
+**Verificado de verdad:** `mvn clean test` (**312 pruebas en verde**, 8 nuevas: `ReglasClaveSuperadminTest` (4) y
+**`CambioClaveConsolaTest`** (4) contra un MySQL 8 real con Testcontainers y cookies de verdad: con dos sesiones abiertas
+de la misma cuenta y un token sin `cv`, cambiarla desde una deja seguir a esa con su cookie nueva y las otras dan 401 con
+el aviso; la sesión de otro SUPERADMIN sigue; la clave anterior ya no entra y la nueva sí (guardada cifrada); clave
+corta, igual a la actual, con el usuario o vacía no cambian nada; 5 actuales equivocadas bloquean (403) y ni con la
+correcta cambia mientras dure; un ADMIN de restaurante recibe 403; la migración V30 corrió ahí). **Se comprobó que la
+prueba detecta el problema**: con el control de sesiones roto a propósito falló (la sesión vieja daba 200) y se restauró
+el código. `ng build` de los 2 frontends sin errores (app-cliente con las mismas 8 advertencias de tamaño de CSS).
+**Probado en un navegador** (Playwright) con backend (jar real, el SUPERADMIN creado desde las variables del `.env`) y
+base temporales (ya borrados), la misma cuenta en una PC y en un celular: los avisos de clave corta, repetida distinta y
+con el usuario; la actual equivocada ("Te quedan 4 intentos…", campo vaciado); "Mostrar las contraseñas"; al cambiarla
+la PC siguió en Planes y mostró la fecha, y el celular volvió al login con "Tu contraseña de la consola cambió en otra
+sesión…", no entró con la anterior y sí con la nueva; en el celular (390 px) el login y la ventana se ven sin scroll de
+lado (la ventana se desplaza por dentro hasta "Cancelar") y Esc la cierra. **Ojo, solo de esta prueba:** el nombre
+"Dueño de YUZU" se vio como "Due��o" porque aquí Java leyó las variables sin UTF-8 (`LANG` vacío); la imagen de Docker
+del servidor trae `LANG=en_US.UTF-8` y en la prueba con Docker el nombre llegó bien. **No probado:** en tu PC.
+
+Archivos — `backend/`: nueva migración `V30__clave_superadmin.sql`; nuevos `plataforma/ReglasClaveSuperadmin.java`,
+`plataforma/SesionConsolaInterceptor.java`, `plataforma/CuentaPlataformaController.java`,
+`plataforma/CambiarClaveRequest.java`, `plataforma/CuentaPlataformaDto.java` y las pruebas `ReglasClaveSuperadminTest`
+y `CambioClaveConsolaTest`; modificados `plataforma/AdministradorPlataforma.java`, `plataforma/PlataformaAuthService.java`
+(el token lleva `cv`; `cambiarClave`), `plataforma/ReglasSuperadminInicial.java` (usa los mismos límites),
+`plataforma/SuperadminInicial.java` (el consejo del log), `config/WebConfig.java` (el control nuevo) y las pruebas
+`AislamientoEntreRestaurantesTest`, `SucursalesTest`, `MetricasConsolaTest` y `PlanesConsolaTest`. `app-plataforma/`:
+nuevos `core/cuenta.api.ts`, `core/clave.ts` (las mismas reglas, para avisar antes de enviar) y
+`pages/cuenta/cambiar-clave.ts/.html/.css`; modificados `pages/cuenta/cuenta.html` (la tarjeta y el texto de arriba),
+`pages/cuenta/cuenta.ts`, `core/auth.service.ts` y `core/auth.interceptor.ts` (el motivo del cierre de sesión) y
+`pages/login/login.ts` (lo muestra). Ningún `.css` existente se tocó. `app-cliente/`: sin cambios (no tiene SUPERADMIN).
+Raíz del repo: `.env.example` (el consejo de cambiar la contraseña después del primer ingreso).
 
 **Prueba de las imágenes de Docker (18 dic 2026)**
 
@@ -126,8 +189,8 @@ Los archivos del repo no llevan nada de eso.
     la clave). Si faltan o están mal, el backend arranca igual y el log dice qué corregir. La clave nunca se escribe en
     el log.
   - Después de entrar por primera vez: activar el 2FA en "Mi cuenta" y **borrar `YUZU_SUPERADMIN_CLAVE` del `.env`**.
-    Ojo: hoy el SUPERADMIN **no puede cambiar su propia contraseña** desde la consola (no existe esa pantalla); si se
-    necesita, es un módulo chico aparte.
+    Desde el mismo 18 dic el SUPERADMIN **ya puede cambiar su contraseña** en Mi cuenta (ver "Cambiar la contraseña del
+    SUPERADMIN"): conviene hacerlo después del primer ingreso, así la que quedó escrita en el `.env` deja de servir.
   - **Comillas simples en el `.env`:** sin ellas, Docker Compose cambia lo que va después de un `$` y corta lo que va
     después de ` #` (probado: `Pr$ueba-Con-Dolar #2026` llegó como `Pr-Con-Dolar`, con solo un aviso "variable is not
     set" fácil de pasar por alto). Vale para todas las claves del `.env`. Se anotó en `.env.example`.
@@ -1229,7 +1292,8 @@ Railway completa.
    - `plataforma`
 8. **Espera que propague** (minutos a un par de horas) y entra a `https://yuzusato.com` y
    `https://plataforma.yuzusato.com` — Caddy debería conseguir el candado solo, sin que hagas nada más. Entra a la
-   consola con el SUPERADMIN del `.env`, activa el 2FA en "Mi cuenta", **borra `YUZU_SUPERADMIN_CLAVE` del `.env`** y
+   consola con el SUPERADMIN del `.env`; en "Mi cuenta" **cambia la contraseña** y activa el 2FA; **borra
+   `YUZU_SUPERADMIN_CLAVE` del `.env`** y
    crea tu primer restaurante; su subdominio (por ejemplo `https://frankie.yuzusato.com`) recibe el candado la primera
    vez que entras. (En producción no existe el "Restaurante Demo": ese solo está en tu PC.)
 9. **Pendiente ya anotado desde el módulo de Culqi:** en el CulqiPanel de producción, crear los 3 webhooks
@@ -1522,7 +1586,10 @@ documentación de Culqi no dice bien, y se fueron arreglando una por una:
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V30__...`). Nunca se edita una migración ya aplicada.
+  (`V31__...`). Nunca se edita una migración ya aplicada.
+- Sesiones de la consola: el token lleva la versión de la contraseña (`cv`) y `SesionConsolaInterceptor` la revisa en
+  cada petición contra la base. En las pruebas, un token de la consola tiene que ser de un administrador que exista de
+  verdad (si no, 401).
 - Errores como `{"mensaje": "..."}` con `ManejadorErrores`. Los mensajes van en español y dicen qué hacer.
 - Fechas: `LocalDateTime` en UTC con `Tiempo.ahora()` / `Tiempo.iso()`. Lima es UTC-5: el frontend convierte al mostrar.
 - Permisos en `config/SecurityConfig.java`: gana la **primera** regla que coincide, así que las reglas específicas
@@ -1573,9 +1640,9 @@ no se llegó a crear, ver "Estado actual" arriba). El dominio yuzusato.com ya es
 Pedido aparte del dueño: ~~menú "Ventas" con los puntos de venta juntos y un resumen~~ **Hecho (17 dic 2026) y probado
 por el dueño en su PC (18 dic 2026).**
 
-**Ideas chicas que salieron de la prueba de Docker (18 dic 2026), por si el dueño las quiere:** que el SUPERADMIN pueda
-cambiar su propia contraseña desde "Mi cuenta" (hoy no se puede), y el script del `mysqldump` diario a DigitalOcean
-Spaces con su prueba de restauración (parte del plan del despliegue).
+**Ideas chicas que salieron de la prueba de Docker (18 dic 2026), por si el dueño las quiere:** ~~que el SUPERADMIN
+pueda cambiar su propia contraseña desde "Mi cuenta"~~ **Hecho (18 dic 2026)**, y el script del `mysqldump` diario a
+DigitalOcean Spaces con su prueba de restauración (parte del plan del despliegue).
 
 ## Sincronización entre módulos (backend + frontends)
 

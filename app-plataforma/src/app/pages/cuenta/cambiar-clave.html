@@ -1,0 +1,86 @@
+<div class="tarjeta tarjeta-clave">
+  <h2 class="titulo-clave">Contraseña</h2>
+
+  @if (recienCambiada()) {
+    <p class="listo-clave" role="status">
+      ✓ Cambiaste tu contraseña. Se cerraron tus otras sesiones de la consola (otra computadora o tu celular): ahí
+      tendrás que entrar con la nueva. Esta sesión sigue abierta.
+    </p>
+  }
+
+  <p class="ayuda">
+    @if (cuenta()?.claveCambiadaEn; as fecha) {
+      La cambiaste por última vez el {{ fechaHoraLima(fecha) }}.
+    } @else {
+      Es la contraseña con la que entras a la consola.
+    }
+  </p>
+
+  <button type="button" class="secundario" (click)="abrir()">Cambiar contraseña</button>
+</div>
+
+<dialog #dialogoClave class="dialogo dialogo-clave" aria-labelledby="titulo-dialogo-clave" (close)="alCerrar()">
+  <h2 id="titulo-dialogo-clave">Cambiar tu contraseña</h2>
+  <p class="ayuda-clave">
+    Al cambiarla se cierran tus otras sesiones abiertas de la consola (otra computadora o tu celular). Esta sigue
+    abierta.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="campo">
+      <label for="claveActual">Contraseña actual</label>
+      <input
+        id="claveActual"
+        class="input-clave"
+        [type]="verClaves() ? 'text' : 'password'"
+        autocomplete="current-password"
+        formControlName="actual"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="claveNueva">Contraseña nueva</label>
+      <input
+        id="claveNueva"
+        class="input-clave"
+        [type]="verClaves() ? 'text' : 'password'"
+        autocomplete="new-password"
+        [attr.maxlength]="CLAVE_MAXIMA"
+        aria-describedby="reglasClave"
+        formControlName="nueva"
+      />
+      <small id="reglasClave" class="reglas-clave">
+        De {{ CLAVE_MINIMA }} a {{ CLAVE_MAXIMA }} caracteres, sin tu usuario. Una frase que recuerdes es más fácil y
+        más segura, por ejemplo: «ceviche con ají los viernes».
+      </small>
+    </div>
+
+    <div class="campo">
+      <label for="claveRepetida">Repite la contraseña nueva</label>
+      <input
+        id="claveRepetida"
+        class="input-clave"
+        [type]="verClaves() ? 'text' : 'password'"
+        autocomplete="new-password"
+        [attr.maxlength]="CLAVE_MAXIMA"
+        formControlName="repetida"
+      />
+    </div>
+
+    <label class="ver-claves">
+      <input type="checkbox" [checked]="verClaves()" (change)="verClaves.set($any($event.target).checked)" />
+      Mostrar las contraseñas
+    </label>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+      <button type="submit" class="primario" [disabled]="guardando()">
+        {{ guardando() ? 'Cambiando…' : 'Cambiar contraseña' }}
+      </button>
+    </div>
+  </form>
+</dialog>

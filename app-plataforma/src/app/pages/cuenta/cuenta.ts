@@ -15,6 +15,7 @@ import {
 import { DosFactoresApi, TotpEstado, TotpSetup } from '../../core/dos-factores.api';
 import { imprimirDocumento } from '../../core/qr';
 import { QrCodigo } from '../../core/qr-codigo';
+import { CambiarClave } from './cambiar-clave';
 
 /** Qué muestra la ventana: activar (QR + código), los códigos de respaldo, o una confirmación. */
 type Ventana = 'activar' | 'codigos' | 'nuevos' | 'desactivar';
@@ -22,10 +23,10 @@ type Ventana = 'activar' | 'codigos' | 'nuevos' | 'desactivar';
 /** Con 3 códigos o menos se avisa que conviene generar nuevos. */
 const POCOS_CODIGOS = 3;
 
-/** Verificación en dos pasos (2FA) con una app autenticadora, para tu propia cuenta de SUPERADMIN. */
+/** Mi cuenta de SUPERADMIN: la verificación en dos pasos (2FA) con una app autenticadora y la contraseña (CambiarClave). */
 @Component({
   selector: 'app-cuenta',
-  imports: [ReactiveFormsModule, RouterLink, QrCodigo],
+  imports: [ReactiveFormsModule, RouterLink, QrCodigo, CambiarClave],
   templateUrl: './cuenta.html',
   styleUrls: ['./cuenta.css', './cuenta-respaldo.css'],
 })

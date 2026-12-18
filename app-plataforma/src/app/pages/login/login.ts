@@ -20,7 +20,8 @@ export class Login {
   protected readonly gajos = Array.from({ length: 10 }, (_, i) => i * 36);
 
   protected readonly cargando = signal(false);
-  protected readonly error = signal('');
+  /** Si el servidor cerró la sesión anterior y dijo por qué (por ejemplo, la contraseña cambió), se ve aquí. */
+  protected readonly error = signal(this.auth.tomarMotivoCierre());
   protected readonly verClave = signal(false);
 
   /** true cuando el servidor ya validó usuario y clave pero falta el código de la app autenticadora. */

@@ -328,10 +328,27 @@ class PlanesConsolaTest {
         cobros.save(fila);
     }
 
+    @Autowired
+    private AdministradorPlataformaRepository administradoresConsola;
+
+    /**
+     * El id del administrador de la consola del token, que tiene que existir de verdad: desde V30 cada petición de la
+     * consola revisa en la base que su contraseña no haya cambiado (SesionConsolaInterceptor).
+     */
+    private String idAdministradorConsola(String usuario) {
+        return String.valueOf(administradoresConsola.findByUsuario(usuario).orElseGet(() -> {
+            AdministradorPlataforma admin = new AdministradorPlataforma();
+            admin.setUsuario(usuario);
+            admin.setNombre("Soporte de pruebas");
+            admin.setClaveHash("sin-clave: solo entra con el token de la prueba");
+            return administradoresConsola.save(admin);
+        }).getId());
+    }
+
     private String tokenPlataforma() {
         Instant ahora = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer("yuzu").issuedAt(ahora)
-                .expiresAt(ahora.plus(10, ChronoUnit.MINUTES)).subject("1")
+                .expiresAt(ahora.plus(10, ChronoUnit.MINUTES)).subject(idAdministradorConsola("soporte.yuzu"))
                 .claim("tipo", "PLATAFORMA").claim("rol", "SUPERADMIN").claim("usuario", "soporte.yuzu").build();
         return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();

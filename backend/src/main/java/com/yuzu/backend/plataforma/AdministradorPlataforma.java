@@ -43,6 +43,14 @@ public class AdministradorPlataforma {
     @Column(name = "totp_secret", length = 64)
     private String totpSecret;
 
+    /** Sube en 1 cada vez que cambia su contraseña: los tokens con otra versión dejan de servir (ver V30). */
+    @Column(name = "clave_version", nullable = false)
+    private int claveVersion = 0;
+
+    /** Cuándo cambió su contraseña desde Mi cuenta (UTC). Null = nunca. */
+    @Column(name = "clave_cambiada_en")
+    private LocalDateTime claveCambiadaEn;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }
