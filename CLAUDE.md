@@ -12,7 +12,7 @@ respuestas van **en español**.
 | `app-cliente/` | Angular 22: lo que usa el restaurante (mesas, caja, cocina, inventario, informes, configuración) | 4200 |
 | `app-plataforma/` | Angular: consola de YUZU para administrar restaurantes, planes y cobranzas (rol `SUPERADMIN`) | 4300 |
 
-Módulos hechos: cambiar la contraseña del SUPERADMIN desde Mi cuenta (cierra sus otras sesiones), varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
+Módulos hechos: respaldos diarios cifrados de la base a DigitalOcean Spaces (scripts listos para el servidor), cambiar la contraseña del SUPERADMIN desde Mi cuenta (cierra sus otras sesiones), varias sucursales por dueño (cada una paga su plan), planes y vencimientos (y editar planes desde la consola), métricas del negocio YUZU en la consola, Culqi (cobro manual, 3D Secure y cobro automático por suscripción),
 avisos de vencimiento por correo, cookie httpOnly para la sesión (en vez de guardar el token en el
 navegador), límite de intentos de login y 2FA opcional (ADMIN y SUPERADMIN, con QR y códigos de respaldo), exportar informes a CSV,
 descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes iguales), mover la cuenta a otra
@@ -32,6 +32,9 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
   `V30` (la próxima, `V31`). `mvn clean test`: 312 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **18 dic 2026: respaldos de la base** (`scripts/`): uno diario, cifrado, en el servidor (7 días) y en DigitalOcean
+    Spaces (30 días), con aviso de Healthchecks.io y una prueba de restauración automática cada mes. Probado aquí con un
+    Spaces y un Healthchecks simulados. Ver "Respaldos de la base" más abajo y `docs/respaldos.md`.
   - **18 dic 2026: el SUPERADMIN cambia su contraseña** en Consola > Mi cuenta (pide la actual; sus otras sesiones de
     la consola se cierran al instante). Ver "Cambiar la contraseña del SUPERADMIN" más abajo.
   - **18 dic 2026: se construyeron y se probaron de verdad las imágenes de Docker** (los 5 contenedores juntos, desde una
@@ -69,6 +72,8 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
       llegó;
     - antes de producción, crear los 3 webhooks en el CulqiPanel de producción apuntando a
       `https://api.yuzusato.com/api/pagos/culqi/webhook`.
+  - Respaldos: probarlos contra el **Spaces y el Healthchecks.io de verdad** (aquí se simularon) al dejarlos andando
+    en el servidor (`docs/respaldos.md`).
   - La primera vez que se corra `docker compose up -d --build` en el servidor, revisarlo juntos. Aquí ya se construyó y
     se probó todo (18 dic 2026); lo que solo se verá en el servidor es el certificado real de Let's Encrypt (aquí se usó
     una autoridad local) y el DNS.
@@ -80,6 +85,57 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
     mesa) se puedan configurar por restaurante;
   - los avisos en vivo con varios servidores (hoy sirven con uno solo, como el Droplet planeado).
 - **Siguiente paso:** lo decide el dueño (ver "Pendientes propuestos" al final).
+
+**Respaldos de la base (18 dic 2026)**
+
+Parte del plan del despliegue acordado (backups diarios del Droplet + un `mysqldump` diario fuera del servidor y
+comprobar que se puede restaurar). Decisiones del dueño: **los respaldos van cifrados** (con una frase suya) y el aviso
+si un día no se hace es **Healthchecks.io** (servicio gratuito que manda un correo si no recibe el "estoy vivo" del día;
+también detecta el servidor apagado). Guía para el dueño, paso a paso: **`docs/respaldos.md`**.
+
+- **`scripts/respaldo.sh`** (todos los días a las 3:00 a. m. de Lima): `mysqldump` dentro del contenedor de MySQL
+  (`--single-transaction`, sin parar el sistema; con `--hex-blob` por las fotos) → `gzip` → `gpg` simétrico AES-256 con
+  `YUZU_RESPALDO_FRASE` (la frase pasa por un descriptor de archivo: no se ve en la lista de procesos), sin que la copia
+  sin cifrar toque nunca el disco. Comprueba que se abre y que termina en "-- Dump completed" antes de guardarla.
+  Guarda `respaldos/yuzu-AAAA-MM-DD_HHMM.sql.gz.gpg` (7 días) y la sube a Spaces (`<bucket>/yuzu/`, 30 días) con
+  **rclone en un contenedor** (`rclone/rclone:1`: no hay que instalar nada en el servidor), comprueba que allá quedó
+  del mismo tamaño y recién ahí borra los viejos (nunca se queda sin ninguno). Un solo respaldo a la vez (`flock`).
+  Avisa a Healthchecks.io al empezar, al terminar y si falla (con el motivo). Si Spaces no responde, se rinde en
+  menos de 30 s y el respaldo del día queda en el servidor.
+- **`scripts/probar-restauracion.sh`** (el día 1 de cada mes, y a mano cuando se quiera; `--lista` muestra los que hay
+  en Spaces): baja el más reciente (o el que se diga), lo carga en un MySQL temporal **sin puertos ni conexión con
+  nada** y muestra una tabla respaldo vs producción (versión de migraciones, tablas, restaurantes, usuarios, ventas
+  pagadas, fotos y administradores de la consola). Falla si trae una migración fallida o ningún administrador.
+- **`scripts/restaurar-produccion.sh`** (solo para una emergencia): comprueba primero que el respaldo se abre y está
+  completo, pide escribir `RESTAURAR`, guarda una copia de cómo estaba la base (`respaldos/antes-de-restaurar-…`, que
+  no se borra sola), para el backend, reemplaza la base y lo vuelve a arrancar.
+- **`scripts/programar-respaldos.sh`**: instala las 2 tareas en el `crontab` del usuario (08:00 y 09:00 UTC = 3:00 y
+  4:00 de Lima; si el servidor no está en UTC, avisa), sin duplicarlas ni tocar otras; `--quitar` las saca.
+- Lo común (`scripts/respaldo-comun.sh`) lee el mismo `.env` de Docker Compose. Variables nuevas en `.env.example`:
+  `YUZU_RESPALDO_FRASE` (mínimo 20 caracteres; **guardarla también fuera del servidor**: sin ella los respaldos no se
+  abren), `YUZU_SPACES_BUCKET`, `YUZU_SPACES_REGION` (`nyc3`), `YUZU_SPACES_KEY`, `YUZU_SPACES_SECRET` y
+  `YUZU_HEALTHCHECKS_URL` (opcional). `YUZU_SPACES_ENDPOINT` (no está en el ejemplo) sirve para apuntar a otro servicio
+  compatible con S3; se usó para las pruebas. `respaldos/` está en `.gitignore`.
+
+**Verificado de verdad** (con el `docker-compose.yml` real, la imagen del backend con V30 y una base con un restaurante
+"Peña Ñuñoa · Cevichería "El Ají"" y una foto de 60 KB; Spaces simulado con `rclone serve s3` y Healthchecks.io con un
+servidor que anota los avisos, porque la imagen de MinIO ya no está en Docker Hub y desde aquí no se llega a los
+reales): el respaldo salió en 2.5 s y quedó igual en el servidor y en "Spaces"; sin la frase no se lee nada; con la
+frase escrita tal cual en el `.env` (con `$`, `#` y espacios) se abre y trae la "ñ" y la foto; la limpieza borró solo
+el local de 10 días y el remoto de 47 (dejó el de 29 y un archivo que no era respaldo); la prueba de restauración salió
+en 10 s con todo igual a producción y sin dejar nada; frase equivocada, Spaces caído, MySQL apagado y una variable
+faltante terminan con su mensaje en español (y los 3 primeros avisan "falla" a Healthchecks.io con el motivo); la
+restauración en producción: con otra respuesta no tocó nada, con `RESTAURAR` volvió al respaldo en 11 s (el restaurante
+agregado después desapareció; la "ñ" y la huella de la foto quedaron iguales; el backend arrancó y el SUPERADMIN entró),
+la copia "antes de restaurar" traía lo borrado, y con un respaldo dañado no tocó nada; las tareas de cron se
+instalaron sin duplicarse ni borrar otra, y el respaldo corrió igual con el entorno mínimo de cron y con un usuario
+normal (no root) del grupo docker. `shellcheck` sin avisos. **No probado:** contra el Spaces y el Healthchecks.io de
+verdad, ni en el Droplet.
+
+Archivos — raíz del repo: nuevos `scripts/respaldo-comun.sh`, `scripts/respaldo.sh`, `scripts/probar-restauracion.sh`,
+`scripts/restaurar-produccion.sh`, `scripts/programar-respaldos.sh` y `docs/respaldos.md`; modificados `.env.example`
+(las variables de los respaldos) y `.gitignore` (`respaldos/`). `backend/`, `app-cliente/` y `app-plataforma/`: sin
+cambios.
 
 **Cambiar la contraseña del SUPERADMIN (18 dic 2026)**
 
@@ -1296,7 +1352,10 @@ Railway completa.
    `YUZU_SUPERADMIN_CLAVE` del `.env`** y
    crea tu primer restaurante; su subdominio (por ejemplo `https://frankie.yuzusato.com`) recibe el candado la primera
    vez que entras. (En producción no existe el "Restaurante Demo": ese solo está en tu PC.)
-9. **Pendiente ya anotado desde el módulo de Culqi:** en el CulqiPanel de producción, crear los 3 webhooks
+9. **Respaldos**: seguir `docs/respaldos.md` (crear el Space y su llave, el chequeo de Healthchecks.io, las variables
+   del `.env`, probar a mano y `scripts/programar-respaldos.sh`). Activar también los **backups diarios del Droplet**
+   en el panel de DigitalOcean.
+10. **Pendiente ya anotado desde el módulo de Culqi:** en el CulqiPanel de producción, crear los 3 webhooks
    apuntando a `https://api.yuzusato.com/api/pagos/culqi/webhook`.
 
 Archivos modificados o creados — `backend/`: `application.properties` (puerto), `config/SecurityConfig.java`
@@ -1641,8 +1700,8 @@ Pedido aparte del dueño: ~~menú "Ventas" con los puntos de venta juntos y un r
 por el dueño en su PC (18 dic 2026).**
 
 **Ideas chicas que salieron de la prueba de Docker (18 dic 2026), por si el dueño las quiere:** ~~que el SUPERADMIN
-pueda cambiar su propia contraseña desde "Mi cuenta"~~ **Hecho (18 dic 2026)**, y el script del `mysqldump` diario a
-DigitalOcean Spaces con su prueba de restauración (parte del plan del despliegue).
+pueda cambiar su propia contraseña desde "Mi cuenta"~~ **Hecho (18 dic 2026)**, y ~~el script del `mysqldump` diario a
+DigitalOcean Spaces con su prueba de restauración~~ **Hecho (18 dic 2026)**.
 
 ## Sincronización entre módulos (backend + frontends)
 

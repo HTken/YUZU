@@ -8,6 +8,8 @@ application-local.properties
 .env.*
 # Esta sí se sube: solo trae los nombres de las variables, sin ningún valor real.
 !.env.example
+# Respaldos de la base en el servidor (cifrados, pero con datos de clientes): nunca a GitHub.
+respaldos/
 *.pem
 *.key
 # Puede traer claves en "env". Si la tuya no las trae y quieres subirla, quita esta línea.
