@@ -161,6 +161,16 @@ actualiza el "Resumen rápido" de "Estado actual".
 - Sé honesto con lo que no se pudo compilar o probar. Si no ejecutaste algo, dilo.
 - Antes de dar un módulo por terminado: `mvn clean compile` (y pruebas), `ng build` o `ng serve` sin errores.
 - El ticket de venta es **interno**: no es un comprobante electrónico de SUNAT.
+- Al terminar un cambio, responde siempre en este orden y en lenguaje simple (el dueño no es experto en servidores):
+  1. Qué pasaba o qué se hizo, por cada captura o pedido: la causa y el arreglo en pocas líneas.
+  2. Cómo probarlo, paso a paso. "Paso 0: actualizar", con los comandos exactos: `git pull`; si cambió el backend,
+     detenerlo, `cd backend`, `mvn clean compile` y arrancarlo de nuevo; Ctrl + F5 en las páginas abiertas;
+     `npm install` solo si cambió un `package.json`. Luego los pasos de prueba numerados, cada uno con lo que debe verse
+     en pantalla.
+  3. Qué hacer si sale distinto: pedir una captura y la línea del log, aclarando que no contiene claves.
+  4. Archivos nuevos o modificados, agrupados por `backend/`, `app-cliente/` y `app-plataforma/`.
+  5. Qué no se pudo probar, y confirmar que `CLAUDE.md` quedó actualizado (el detalle va a `docs/` y aquí solo el
+     resumen rápido).
 
 ## Pendientes propuestos (el dueño decide el orden)
 
