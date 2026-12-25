@@ -85,18 +85,20 @@ public class ImpresionesService {
     /** Una comanda por cada área, con los platos que se acaban de enviar y que se preparan en alguna. */
     @Transactional
     public void comandas(Pedido pedido, List<PedidoItem> enviados, LocalDateTime ahora) {
+        boolean automatica = imprimeSola(pedido.getRestauranteId());
         porArea(enviados).forEach((areaId, platos) -> {
             int numero = contador.siguiente(pedido.getRestauranteId(), hoy(ahora));
             guardar(pedido, ReglasImpresion.COMANDA, areaId, numero, ahora, contenido(pedido, areaId, numero, platos, ahora),
-                    ahora);
+                    ahora, automatica);
         });
     }
 
     /** El papel que avisa que no preparen un plato ya enviado. */
     @Transactional
     public void anulaciones(Pedido pedido, List<PedidoItem> anulados, LocalDateTime ahora) {
+        boolean automatica = imprimeSola(pedido.getRestauranteId());
         porArea(anulados).forEach((areaId, platos) -> guardar(pedido, ReglasImpresion.ANULACION, areaId, null, null,
-                contenido(pedido, areaId, null, platos, ahora), ahora));
+                contenido(pedido, areaId, null, platos, ahora), ahora, automatica));
     }
 
     /** La precuenta de la cuenta como está ahora. vez = cuántas se han sacado desde que la cuenta no cambia. */
@@ -256,9 +258,19 @@ public class ImpresionesService {
                 esPrecuenta ? json.readValue(i.getContenido(), PrecuentaContenido.class) : null);
     }
 
+    /** Si la comanda (y el aviso de anulación) sale sola o solo queda guardada para imprimirla a mano. */
+    private boolean imprimeSola(Long restauranteId) {
+        return formatos.formato(restauranteId, ReglasImpresion.COMANDA).automatica();
+    }
+
     private void guardar(Pedido pedido, String tipo, Long areaId, Integer numero, LocalDateTime enviadoEn,
-                         ComandaContenido contenido, LocalDateTime ahora) {
-        impresiones.save(nueva(pedido, tipo, areaId, numero, enviadoEn, json.writeValueAsString(contenido), ahora));
+                         ComandaContenido contenido, LocalDateTime ahora, boolean automatica) {
+        Impresion fila = nueva(pedido, tipo, areaId, numero, enviadoEn, json.writeValueAsString(contenido), ahora);
+        if (!automatica) {
+            // Ningún equipo la saca sola (tampoco si luego se vuelve a encender); queda para reimprimirla.
+            fila.setTomadaEn(ahora);
+        }
+        impresiones.save(fila);
     }
 
     private Impresion nueva(Pedido pedido, String tipo, Long areaId, Integer numero, LocalDateTime enviadoEn,

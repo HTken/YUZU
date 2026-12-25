@@ -49,22 +49,22 @@ public class FormatosService {
         Formato base = formatos.findByRestauranteIdAndDocumento(restauranteId, documento)
                 .map(f -> new Formato(documento, f.getAnchoMm(), f.getLetra(), f.getCopias(),
                         f.getTitulo() == null ? tituloPorDefecto(documento) : f.getTitulo(), f.getMensaje(),
-                        separar(f.getOcultos())))
+                        separar(f.getOcultos()), f.isAutomatica()))
                 .orElseGet(() -> porDefecto(documento));
         if (datos == null) {
             return base;
         }
         return new Formato(documento, datos.anchoTicketMm(), base.letra(), base.copias(), base.titulo(),
-                datos.mensajeTicket(), base.ocultos());
+                datos.mensajeTicket(), base.ocultos(), base.automatica());
     }
 
     static Formato porDefecto(String documento) {
         return switch (documento) {
             case ReglasImpresion.COMANDA -> new Formato(documento, 80, "GRANDE", 1, tituloPorDefecto(documento), null,
-                    List.of("NOMBRE_LOCAL"));
+                    List.of("NOMBRE_LOCAL"), true);
             case ReglasImpresion.PRECUENTA -> new Formato(documento, 80, "NORMAL", 1, tituloPorDefecto(documento),
-                    "Gracias por su preferencia", List.of());
-            default -> new Formato(documento, 80, "NORMAL", 1, null, null, List.of());
+                    "Gracias por su preferencia", List.of(), true);
+            default -> new Formato(documento, 80, "NORMAL", 1, null, null, List.of(), true);
         };
     }
 
@@ -101,6 +101,9 @@ public class FormatosService {
         fila.setTitulo(titulo);
         fila.setMensaje(mensaje);
         fila.setOcultos(String.join(",", ocultos));
+        if (request.automatica() != null) {
+            fila.setAutomatica(request.automatica());
+        }
         formatos.save(fila);
 
         if (ReglasImpresion.TICKET.equals(documento)) {

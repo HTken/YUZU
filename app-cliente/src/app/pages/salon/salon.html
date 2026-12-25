@@ -39,6 +39,7 @@
               class="mesa"
               [class.ocupada]="m.pedido !== null"
               [class.precuenta]="!!m.pedido?.precuentaEn"
+              [class.sin-comanda]="!!m.pedido && !m.pedido.conComanda"
               [class.unida]="m.unidaA !== null"
               [class.reservada]="m.reserva !== null && m.pedido === null"
               [routerLink]="['/mesas', m.irA]"
@@ -54,7 +55,7 @@
                 <span class="mesa-estado">Unida</span>
                 <span class="mesa-detalle">A la cuenta de la {{ m.unidaA }}</span>
               } @else if (m.pedido; as p) {
-                <span class="mesa-estado">{{ p.precuentaEn ? 'Por cobrar' : 'En atención' }}</span>
+                <span class="mesa-estado">{{ p.precuentaEn ? 'Por cobrar' : p.conComanda ? 'En atención' : 'Tomando pedido' }}</span>
                 <span class="mesa-total">{{ soles(p.total) }}</span>
                 <span class="mesa-detalle">{{ p.mozo }} · {{ tiempo(p) }}</span>
                 @if (m.conMesas) {

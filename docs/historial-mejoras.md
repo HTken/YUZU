@@ -4,6 +4,37 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Cuenta ordenada y comanda automática sí/no (25 dic 2026)**
+
+Pedido del dueño después de probar la precuenta en su PC, con un diseño de referencia: que la pantalla de la mesa no
+amontone botones y que se pueda elegir si la comanda se imprime sola.
+
+- **Pantalla de la mesa:** "Anular cuenta" pequeño arriba a la derecha; "% Descuento cuenta" junto al total; con la
+  comanda enviada, "Precuenta" y "Comandas" en una fila, "Servir listo (N)" solo si hay platos listos, y **un solo botón
+  principal abajo**: "Enviar a cocina" mientras haya algo sin enviar ("Enviar nuevos a cocina" si ya se había enviado) y
+  "Cobrar" cuando no queda nada pendiente. "Precuenta" se apaga mientras haya productos nuevos. "Cobrar por separado"
+  queda como enlace. El diseño traía además un botón gris "Sin nuevos": no se puso, porque su texto pedía que el botón
+  principal cambie.
+- **Mapa:** una cuenta sin nada enviado se ve **"Tomando pedido"** (crema con línea ciruela punteada); pasa a ciruela
+  sólida recién al enviar la comanda.
+- **Configuración > Comandas, precuenta y ticket > Comanda:** interruptor **"Imprimir comanda automáticamente al enviar
+  a cocina"** (encendido por defecto). Apagado, ni las comandas ni los avisos de anulación salen solos (tampoco al
+  volver a encenderlo); se pueden reimprimir a mano. La ventana "Impresora de este equipo" avisa si está apagado. La
+  precuenta no depende de esto.
+- Backend: `V33__comanda_automatica.sql` (`formatos_impresion.automatica`), `Formato.automatica` y
+  `PedidoResumenDto.conComanda`.
+
+**Verificado de verdad:** `mvn clean test` (332 pruebas en verde; `PrecuentaComandaTest` ahora revisa también
+`conComanda` y la impresión automática apagada y vuelta a encender), `ng build` de los 2 frontends sin errores, y en un
+navegador (Playwright, 1536 × 698 y celular de 390 px) cada estado de la cuenta, el mapa y el interruptor. **No
+probado:** en la PC del dueño ni en una impresora térmica.
+
+Archivos — `backend/`: nueva migración `V33`; `impresion/` (formato e impresiones), `pedido/PedidoResumenDto`,
+`pedido/PedidosService` y la prueba. `app-cliente/`: nuevos `pages/salon/pedido-acciones.css`, `salon-sin-comanda.css`,
+`pages/configuracion/impresion/impresion-interruptor.css`; modificados `pages/salon/pedido.html` y `pedido.ts`,
+`salon.html` y `salon.ts`, la página de formatos, la ventana de impresora, `core/impresion.api.ts`,
+`core/pedidos.api.ts` y `core/ticket.ts`. `app-plataforma/`: sin cambios.
+
 **Precuenta, comandas por área y formatos de impresión (25 dic 2026)**
 
 Pedido del dueño (con un ejemplo de otro sistema): la mesa con 3 fases (libre, comanda enviada y precuenta entregada),

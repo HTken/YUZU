@@ -8,5 +8,7 @@ public record FormatoRequest(
         Integer copias,
         String titulo,
         String mensaje,
-        List<String> ocultos) {
+        List<String> ocultos,
+        /** Solo la comanda. Si no se envía, se conserva. */
+        Boolean automatica) {
 }

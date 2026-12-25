@@ -44,6 +44,22 @@
       <form class="tarjeta" (submit)="$event.preventDefault(); guardar()">
         <p class="ayuda">{{ info().ayuda }}</p>
 
+        @if (elegido() === 'COMANDA') {
+          <label class="interruptor">
+            <input type="checkbox" role="switch" [checked]="f.automatica" (change)="cambiar({ automatica: $any($event.target).checked })" />
+            <span class="palanca" aria-hidden="true"></span>
+            <span class="texto">Imprimir comanda automáticamente al enviar a cocina</span>
+          </label>
+          <p class="ayuda">
+            @if (f.automatica) {
+              Sale en las computadoras que tengan activada «Impresora de este equipo» (botón del menú, abajo).
+            } @else {
+              El pedido solo aparece en la pantalla de Cocina, sin gastar papel. Se puede imprimir a mano desde
+              «Comandas».
+            }
+          </p>
+        }
+
         <fieldset class="en-linea">
           <legend>Ancho del papel</legend>
           <label><input type="radio" name="ancho" [checked]="f.anchoMm === 80" (change)="cambiar({ anchoMm: 80 })" /> 80 mm</label>
@@ -93,6 +109,9 @@
           }
         </fieldset>
 
+        @if (sinGuardar()) {
+          <p class="ayuda">Hay cambios sin guardar.</p>
+        }
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }

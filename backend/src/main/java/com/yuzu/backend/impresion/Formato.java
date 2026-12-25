@@ -2,7 +2,7 @@ package com.yuzu.backend.impresion;
 
 import java.util.List;
 
-/** Cómo sale un documento. ocultos: los datos que no se imprimen. */
+/** Cómo sale un documento. ocultos: los datos que no se imprimen. automatica: la comanda sale sola al enviar. */
 public record Formato(
         String documento,
         int anchoMm,
@@ -10,5 +10,6 @@ public record Formato(
         int copias,
         String titulo,
         String mensaje,
-        List<String> ocultos) {
+        List<String> ocultos,
+        boolean automatica) {
 }

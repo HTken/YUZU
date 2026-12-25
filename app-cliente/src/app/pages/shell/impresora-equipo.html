@@ -5,6 +5,13 @@
     celulares saldrá aquí solo, mientras esta pestaña esté abierta.
   </p>
 
+  @if (comandaApagada()) {
+    <p class="error" role="status">
+      La impresión automática de comandas está apagada en Configuración &gt; Comandas, precuenta y ticket: aquí no
+      saldrán solas.
+    </p>
+  }
+
   <fieldset>
     <legend>¿Qué debe salir en este equipo?</legend>
     @for (a of areas(); track a.id) {

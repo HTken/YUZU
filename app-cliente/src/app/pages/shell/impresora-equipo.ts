@@ -14,6 +14,7 @@ const FORMATO_SI_NO_CARGA: Formato = {
   titulo: 'COMANDA',
   mensaje: null,
   ocultos: ['NOMBRE_LOCAL'],
+  automatica: true,
 };
 
 /** La ventana "Impresora de este equipo": qué sale solo en la computadora que tiene la impresora conectada. */
@@ -31,6 +32,8 @@ export class ImpresoraEquipo {
   protected readonly areas = signal<Area[]>([]);
   protected readonly marcadas = signal<ReadonlySet<number>>(new Set());
   protected readonly precuentas = signal(false);
+  /** La impresión automática de comandas está apagada en Configuración: aquí no saldrán solas. */
+  protected readonly comandaApagada = signal(false);
   protected readonly error = signal('');
   protected readonly copiado = signal(false);
 
@@ -48,6 +51,11 @@ export class ImpresoraEquipo {
     this.api.areas().subscribe({
       next: (areas) => this.areas.set(areas.filter((a) => a.activo)),
       error: () => this.error.set('No se pudieron cargar las áreas. Revisa tu conexión e inténtalo de nuevo.'),
+    });
+    this.comandaApagada.set(false);
+    this.api.formatos().subscribe({
+      next: (f) => this.comandaApagada.set(f.formatos.some((x) => x.documento === 'COMANDA' && x.automatica === false)),
+      error: () => this.comandaApagada.set(false),
     });
     this.dialogo().nativeElement.showModal();
   }

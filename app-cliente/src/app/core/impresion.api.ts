@@ -17,6 +17,8 @@ export interface Formato {
   titulo: string | null;
   mensaje: string | null;
   ocultos: string[];
+  /** Comanda: si sale sola al enviar a cocina (en los equipos con la impresora activada). */
+  automatica: boolean;
 }
 
 export interface Formatos {

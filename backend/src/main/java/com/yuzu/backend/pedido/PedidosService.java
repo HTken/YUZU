@@ -120,7 +120,9 @@ public class PedidosService {
                             CalculosPedido.totales(p, lista).total(), unidades(lista), pendientes(lista),
                             cuantos(lista, ENVIADO), cuantos(lista, LISTO),
                             unidasPorPedido.getOrDefault(p.getId(), List.of()),
-                            iso(p.getPrecuentaEn()));
+                            iso(p.getPrecuentaEn()),
+                            lista.stream().anyMatch(i -> ENVIADO.equals(i.getEstado()) || LISTO.equals(i.getEstado())
+                                    || SERVIDO.equals(i.getEstado())));
                 })
                 .toList();
     }

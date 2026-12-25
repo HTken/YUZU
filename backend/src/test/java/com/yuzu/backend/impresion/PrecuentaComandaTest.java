@@ -126,6 +126,7 @@ class PrecuentaComandaTest {
         item(mozo, pedido, ceviche, 2);
         item(mozo, pedido, pisco, 1);
         item(mozo, pedido, kola, 1);
+        assertThat(leer(mozo, "/api/pedidos/abiertos").get(0).get("conComanda").asBoolean()).isFalse();
 
         // Sin comanda enviada no hay precuenta.
         JsonNode sinComanda = enviar(mozo, post("/api/pedidos/" + pedido + "/precuenta"), null, 409);
@@ -133,6 +134,8 @@ class PrecuentaComandaTest {
 
         String desde = Instant.now().minus(1, ChronoUnit.MINUTES).toString();
         enviar(mozo, post("/api/pedidos/" + pedido + "/enviar"), null, 200);
+
+        assertThat(leer(mozo, "/api/pedidos/abiertos").get(0).get("conComanda").asBoolean()).isTrue();
 
         // Dos comandas (Cocina y Bar); la gaseosa se sirve directo y no sale.
         JsonNode comandas = leer(mozo, "/api/impresiones?pedidoId=" + pedido);
@@ -231,6 +234,25 @@ class PrecuentaComandaTest {
                 "items", List.of(Map.of("itemId", itemKola, "cantidad", 1)),
                 "pagos", List.of(Map.of("metodo", "EFECTIVO", "monto", 4))), 200);
         assertThat(leer(mozo, "/api/pedidos/" + pedido).get("precuenta").isNull()).isTrue();
+
+        // Con la impresión automática apagada, la comanda queda guardada pero ningún equipo la saca sola; se puede
+        // reimprimir a mano. Volver a encenderla no saca las que se enviaron mientras estaba apagada.
+        Map<String, Object> comanda = new LinkedHashMap<>(Map.of("anchoMm", 80, "letra", "GRANDE", "copias", 1,
+                "titulo", "COMANDA", "ocultos", List.of()));
+        comanda.put("automatica", false);
+        JsonNode formatos = enviar(admin, put("/api/formatos/COMANDA"), comanda, 200);
+        assertThat(formatos.get("formatos").get(0).get("automatica").asBoolean()).isFalse();
+        String marca = Instant.now().toString();
+        item(mozo, pedido, ceviche, 1);
+        enviar(mozo, post("/api/pedidos/" + pedido + "/enviar"), null, 200);
+        assertThat(pendientes(cocina, "0", false, marca).size()).isZero();
+        JsonNode lista = leer(mozo, "/api/impresiones?pedidoId=" + pedido);
+        comanda.put("automatica", true);
+        enviar(admin, put("/api/formatos/COMANDA"), comanda, 200);
+        assertThat(pendientes(cocina, "0", false, marca).size()).isZero();
+        long sinImprimir = lista.get(lista.size() - 1).get("id").asLong();
+        enviar(mozo, post("/api/impresiones/" + sinImprimir + "/reimprimir"), null, 201);
+        assertThat(pendientes(cocina, "0", false, marca).size()).isEqualTo(1);
 
         // Copiar la carta a otra sucursal crea allí las áreas con el mismo nombre.
         Long destino = restaurante("Copia " + s, "c-" + s);

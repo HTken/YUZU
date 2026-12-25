@@ -97,6 +97,7 @@ interface Confirmacion {
     './pedido-clientes.css',
     './pedido-reservas.css',
     './pedido-impresion.css',
+    './pedido-acciones.css',
   ],
 })
 export class PedidoMesa implements OnInit {

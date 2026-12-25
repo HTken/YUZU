@@ -159,6 +159,8 @@ export interface PedidoResumen {
   mesasUnidas: number[];
   /** Cuándo se entregó la precuenta ("Por cobrar"), o null. */
   precuentaEn: string | null;
+  /** Si ya se envió algo a cocina (si no, todavía se está tomando el pedido). */
+  conComanda: boolean;
 }
 
 export interface ItemRequest {
@@ -190,7 +192,7 @@ export function normalizarPedido(p: Pedido): Pedido {
 }
 
 export function normalizarResumen(p: PedidoResumen): PedidoResumen {
-  return { ...p, mesasUnidas: p.mesasUnidas ?? [], precuentaEn: p.precuentaEn ?? null };
+  return { ...p, mesasUnidas: p.mesasUnidas ?? [], precuentaEn: p.precuentaEn ?? null, conComanda: p.conComanda ?? true };
 }
 
 /** Pedidos de salón. El restaurante lo decide el servidor según tu sesión, nunca se envía desde aquí. */

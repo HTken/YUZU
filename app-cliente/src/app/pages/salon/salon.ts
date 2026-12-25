@@ -37,7 +37,7 @@ interface GrupoSalon {
   selector: 'app-salon-mesas',
   imports: [RouterLink],
   templateUrl: './salon.html',
-  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css'],
+  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css', './salon-sin-comanda.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
@@ -143,7 +143,9 @@ export class SalonMesas implements OnInit {
       : m.pedido
         ? m.pedido.precuentaEn
           ? 'por cobrar'
-          : 'en atención'
+          : m.pedido.conComanda
+            ? 'en atención'
+            : 'tomando pedido'
         : 'libre';
     const reserva = m.reserva ? `, reservada a las ${horaReserva(m.reserva.fechaHora)}` : '';
     const llama = m.llamadas.map((l) => (l.tipo === 'CUENTA' ? ', pide la cuenta' : ', llama al mozo')).join('');

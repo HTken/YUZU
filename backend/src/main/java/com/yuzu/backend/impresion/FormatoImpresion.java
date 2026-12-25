@@ -41,6 +41,10 @@ public class FormatoImpresion {
     @Column(length = 120)
     private String mensaje;
 
+    /** Comanda: si sale sola al enviar a cocina. */
+    @Column(nullable = false)
+    private boolean automatica = true;
+
     /** Los datos que no se imprimen, separados por coma. */
     @Column(nullable = false, length = 200)
     private String ocultos = "";

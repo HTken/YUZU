@@ -1,0 +1,9 @@
+/* Mesa con pedido armándose, todavía sin comanda enviada: crema con línea ciruela (va aparte de salon-fases.css). */
+.mesa.ocupada.sin-comanda {
+  border-style: dashed;
+  background: #f7f7f5;
+}
+
+.mesa.ocupada.sin-comanda:hover {
+  background: #f5f3ff;
+}

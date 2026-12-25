@@ -50,7 +50,7 @@ const CAMPOS: Record<Documento, { id: string; nombre: string }[]> = {
   selector: 'app-formatos-impresion',
   imports: [RouterLink],
   templateUrl: './impresion.html',
-  styleUrl: './impresion.css',
+  styleUrls: ['./impresion.css', './impresion-interruptor.css'],
 })
 export class FormatosImpresion implements OnInit {
   private readonly api = inject(ImpresionApi);
@@ -84,7 +84,15 @@ export class FormatosImpresion implements OnInit {
     }
     const f = this.guardado();
     return f
-      ? { anchoMm: f.anchoMm, letra: f.letra, copias: f.copias, titulo: f.titulo, mensaje: f.mensaje, ocultos: f.ocultos }
+      ? {
+          anchoMm: f.anchoMm,
+          letra: f.letra,
+          copias: f.copias,
+          titulo: f.titulo,
+          mensaje: f.mensaje,
+          ocultos: f.ocultos,
+          automatica: f.automatica,
+        }
       : null;
   });
 

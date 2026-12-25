@@ -272,6 +272,7 @@ function formatoTicket(ticket: TicketVenta): Formato {
       titulo: null,
       mensaje: ticket.negocio.mensajeTicket,
       ocultos: [],
+      automatica: true,
     }
   );
 }
