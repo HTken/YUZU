@@ -84,6 +84,10 @@ public class Pedido {
     @Column(name = "cobrado_por", length = 150)
     private String cobradoPor;
 
+    /** Quién anuló la cuenta sin haberla cobrado (V34; null en las anteriores). */
+    @Column(name = "anulado_por", length = 150)
+    private String anuladoPor;
+
     // Datos de la anulación de una venta ya cobrada (solo si pasó de PAGADO a ANULADO). La cuenta conserva su
     // ticket, su turno y su total; con ticket y estado ANULADO se sabe que se cobró y luego se anuló.
 

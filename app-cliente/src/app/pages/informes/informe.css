@@ -1,0 +1,370 @@
+/* Un informe: cifras, tablas (en el celular cada fila es una tarjeta) y notas. */
+:host {
+  display: block;
+  container: informe / inline-size;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--hoja);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.volver svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.descripcion {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.exportar,
+.aviso button,
+.mas,
+.opciones button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.exportar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.exportar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.opciones button[aria-pressed='true'] {
+  border-color: var(--hoja);
+  background: #ecfdf5;
+  color: var(--hoja);
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+.marco:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.aviso {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--error);
+  border-radius: 0 10px 10px 0;
+  background: #fff;
+}
+
+.aviso p {
+  margin: 0 0 10px;
+}
+
+.contenido-informe {
+  margin-top: 16px;
+}
+
+.contenido-informe.atenuado {
+  opacity: 0.55;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cifra {
+  padding: 12px 14px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.cifra.destacada {
+  border-left: 4px solid var(--yuzu);
+}
+
+.cifra p {
+  margin: 0 0 2px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.cifra strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cifra.alerta strong {
+  color: #b45309;
+}
+
+.bloque {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.titulo-bloque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.buscar-tabla {
+  height: 38px;
+  min-width: 220px;
+  padding: 0 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.marco {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e3e8e2;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #edf0ec;
+  vertical-align: top;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover td {
+  background: #f7f9f6;
+}
+
+td:first-child {
+  font-weight: 600;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+td small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+td.alerta {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.apagada td {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.col-barra {
+  width: 26%;
+  min-width: 120px;
+}
+
+.pista {
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: #f1f4ef;
+}
+
+.barra {
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--hoja);
+}
+
+.mas {
+  margin-top: 10px;
+}
+
+.vacio {
+  margin: 8px 0;
+  color: var(--texto-suave);
+}
+
+.nota {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: 760px;
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.nota a {
+  color: var(--hoja);
+  font-weight: 700;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* En el celular cada fila es una tarjeta: el nombre de la columna a la izquierda y su valor a la derecha. */
+@container informe (max-width: 640px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border: 1px solid #e3e8e2;
+    border-radius: 10px;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 2px 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  td::before {
+    content: attr(data-titulo);
+    flex: none;
+    color: var(--texto-suave);
+    font-size: 0.82rem;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  tbody tr:hover td {
+    background: none;
+  }
+
+  /* La primera columna es el título de la tarjeta. */
+  td:first-child {
+    display: block;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  td:first-child::before {
+    content: none;
+  }
+
+  td.col-barra {
+    display: block;
+    width: auto;
+  }
+
+  td.col-barra::before {
+    content: none;
+  }
+
+  .buscar-tabla {
+    width: 100%;
+  }
+}

@@ -1,0 +1,120 @@
+@if (reporte; as r) {
+  <a class="volver" routerLink="/informes">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+    Todos los informes
+  </a>
+  <header class="cabecera">
+    <div>
+      <h1>{{ r.titulo }}</h1>
+      <p class="descripcion">{{ r.detalle }}</p>
+    </div>
+    <button type="button" class="exportar" [disabled]="!hoja()" (click)="exportar()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+      Exportar CSV
+    </button>
+  </header>
+
+  <app-filtro-periodo />
+
+  @if (r.opciones) {
+    <div class="opciones" role="group" aria-label="Ordenar">
+      @for (o of r.opciones; track o.valor) {
+        <button type="button" [attr.aria-pressed]="opcion() === o.valor" (click)="opcion.set(o.valor)">{{ o.etiqueta }}</button>
+      }
+    </div>
+  }
+
+  @if (error()) {
+    <div class="aviso" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+
+  <div class="contenido-informe" [class.atenuado]="cargando()" [attr.aria-busy]="cargando()">
+    @if (hoja(); as h) {
+      <div class="cifras">
+        @for (d of h.datos; track d.etiqueta) {
+          <div class="cifra" [class.destacada]="d.destacado" [class.alerta]="d.alerta">
+            <p>{{ d.etiqueta }}</p>
+            <strong>{{ d.valor }}</strong>
+          </div>
+        }
+      </div>
+
+      @for (t of tablas(); track $index; let i = $index) {
+        <section class="bloque" [attr.aria-labelledby]="'tabla-' + i">
+          <div class="titulo-bloque">
+            <h2 [id]="'tabla-' + i">{{ t.titulo }}</h2>
+            @if (t.conBuscador) {
+              <input
+                type="search"
+                class="buscar-tabla"
+                placeholder="Buscar en la tabla…"
+                autocomplete="off"
+                [attr.aria-label]="'Buscar en ' + t.titulo"
+                (input)="buscar(i, $any($event.target).value)"
+              />
+            }
+          </div>
+
+          @if (t.filas.length === 0) {
+            <p class="vacio">{{ t.total === 0 ? t.vacio : 'Nada coincide con lo que buscas.' }}</p>
+          } @else {
+            <div class="marco">
+              <table>
+                <thead>
+                  <tr>
+                    @for (c of t.columnas; track $index) {
+                      <th scope="col" [class.num]="c.num">{{ c.titulo }}</th>
+                    }
+                    @if (t.barras) {
+                      <th scope="col" class="col-barra"><span class="oculto">Gráfico</span></th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (f of t.filas; track $index) {
+                    <tr [class.apagada]="f.apagada">
+                      @for (celda of f.celdas; track $index; let j = $index) {
+                        <td [class.num]="t.columnas[j].num" [class.alerta]="celda.alerta" [attr.data-titulo]="t.columnas[j].titulo">
+                          <span class="valor-celda">
+                            {{ celda.texto }}
+                            @if (celda.detalle) {
+                              <small>{{ celda.detalle }}</small>
+                            }
+                          </span>
+                        </td>
+                      }
+                      @if (t.barras) {
+                        <td class="col-barra" aria-hidden="true">
+                          <div class="pista"><div class="barra" [style.width.%]="f.barra ?? 0"></div></div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (t.ocultas > 0) {
+              <button type="button" class="mas" (click)="verMas(i)">Ver más ({{ t.ocultas }})</button>
+            }
+          }
+        </section>
+      }
+
+      @for (nota of h.notas; track nota) {
+        <p class="nota">{{ nota }}</p>
+      }
+      @if (h.enlaces) {
+        <p class="nota">
+          @for (e of h.enlaces; track e.ruta) {
+            <a [routerLink]="e.ruta">{{ e.texto }}</a>
+          }
+        </p>
+      }
+    } @else if (cargando()) {
+      <p class="vacio">Cargando el informe…</p>
+    }
+  </div>
+}

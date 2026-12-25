@@ -177,6 +177,7 @@ public class PedidosService {
 
         pedido.setEstado(ANULADO);
         pedido.setCerradoEn(ahora);
+        pedido.setAnuladoPor(nombreDeQuienAtiende(restauranteId));
         mesasUnidas.liberarDeLaCuenta(restauranteId, pedido.getId());
 
         // Lo que ya estaba en cocina se anula también, y cocina recibe el aviso para no prepararlo.

@@ -4,6 +4,37 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Informes por categorías, con 12 informes (25 dic 2026)**
+
+Pedido del dueño, con una maqueta HTML: que Informes no sea una sola página larga, sino un panel ordenado.
+
+- **Panel** (`/informes`): buscador, "Exportar CSV" (resumen de ventas), píldoras de sucursal y periodo, 6 cifras
+  (total, cuentas, ticket promedio, descuentos, propinas, anuladas), índice por categoría y 12 tarjetas.
+- **Cada informe** tiene su página (`/informes/{id}`) con el mismo filtro de periodo, cifras, tablas, buscador en la
+  tabla y su CSV (sale de lo mismo que se ve). En el celular cada fila es una tarjeta.
+- **Ventas:** ventas por día, formas de pago, propinas (por mozo, forma de pago y una por una), descuentos y cortesías
+  (motivo y quién lo dio), cuentas anuladas (quién y motivo).
+- **Productos:** productos vendidos, margen y rentabilidad (estimado con la receta actual y el precio de la última
+  entrada de cada insumo; dice "Sin receta" o "Sin precio de compra"), por canal (salón, para llevar, delivery).
+- **Insumos:** consumidos (el de antes) y kardex (hasta 2000 movimientos por sucursal).
+- **Caja y equipo:** cierres de caja (sobrantes y faltantes) y ventas por mozo (quien abrió la cuenta).
+- "Todas las sucursales" funciona en los 12 (solo el dueño). Todo sigue siendo solo del administrador.
+
+**Decidido al construir (cambiable):** la maqueta decía "Salón, para llevar y reservas": una reserva no es un canal de
+venta, así que van salón, para llevar y delivery. Se conserva el periodo "Mes pasado". Al anular una cuenta **sin
+cobrar** no se pide motivo (no cambió la pantalla del mozo); desde ahora se guarda quién la anuló.
+
+**Archivos:** backend `V34__anulado_por.sql`, `informes/{InformesDetalleService,CalculosDetalle,DetalleDtos,
+FilasDetalle}.java` (nuevos), `InformesController`, `InformesRepositorio`, `InformesService`, `Pedido`,
+`PedidosService`; pruebas `CalculosDetalleTest`, `InformesDetalleTest` (nuevas) y `SucursalesTest`. app-cliente
+`pages/informes/*` (se quitaron los 3 CSS de la pantalla anterior), `core/informes.api.ts`, `app.routes.ts`.
+
+**Verificado de verdad:** `mvn clean test` (337 pruebas en verde; las nuevas revisan cada informe contra MySQL real,
+que otro restaurante no vea nada, que el cajero reciba 403 y "todas las sucursales"), `ng build` de los 2 frontends sin
+errores (quedan advertencias de tamaño de CSS) y, en un navegador (Playwright, computadora y celular de 390 px), los 12
+informes con ventas de todo tipo, el buscador, el CSV de cada uno y que un mozo no puede entrar. **No probado:** en la
+PC del dueño, "todas las sucursales" en el navegador, ni con muchos meses de datos.
+
 **Yuzito animado en los puntos de venta y Configuración por grupos (25 dic 2026)**
 
 Pedido del dueño, con dos referencias: una maqueta HTML con el personaje por estado de la mesa y la lluvia de billetes,

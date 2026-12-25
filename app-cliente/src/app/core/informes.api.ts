@@ -87,6 +87,147 @@ export interface InformeInsumos {
   sucursales: string[];
 }
 
+// ------------------------------------------------------------------ informes de detalle
+// "sucursal" solo viene en el informe de todas las sucursales.
+
+export interface CanalVenta {
+  canal: 'MESA' | 'PARA_LLEVAR' | 'DELIVERY';
+  cuentas: number;
+  total: number;
+  ticketPromedio: number;
+  parte: number;
+}
+
+export interface VentaMozo {
+  sucursal: string | null;
+  mozo: string;
+  cuentas: number;
+  mesas: number;
+  total: number;
+  ticketPromedio: number;
+  propinas: number;
+}
+
+export interface InformeCuentas {
+  desde: string;
+  hasta: string;
+  canales: CanalVenta[];
+  mozos: VentaMozo[];
+  propinas: {
+    total: number;
+    porMozo: { sucursal: string | null; mozo: string; cuentas: number; total: number }[];
+    porMetodo: MetodoPagoInforme[];
+    detalle: {
+      sucursal: string | null;
+      cuando: string;
+      ticket: number;
+      lugar: string;
+      mozo: string;
+      metodo: string;
+      monto: number;
+    }[];
+  };
+}
+
+export interface InformeDescuentos {
+  desde: string;
+  hasta: string;
+  total: number;
+  cortesias: number;
+  cuentas: {
+    sucursal: string | null;
+    cuando: string;
+    ticket: number;
+    lugar: string;
+    mozo: string;
+    descuento: number;
+    cobrado: number;
+    motivo: string;
+    por: string;
+    cortesia: boolean;
+  }[];
+}
+
+export interface InformeAnuladas {
+  desde: string;
+  hasta: string;
+  sinCobrar: number;
+  cobradas: number;
+  montoCobradas: number;
+  cuentas: {
+    sucursal: string | null;
+    cuando: string;
+    cobrada: boolean;
+    ticket: number | null;
+    lugar: string;
+    mozo: string;
+    monto: number;
+    anuladaPor: string | null;
+    motivo: string | null;
+  }[];
+}
+
+export interface InformeMargen {
+  desde: string;
+  hasta: string;
+  /** Venta, costo y ganancia solo de los productos que se pudieron calcular. */
+  venta: number;
+  costo: number;
+  ganancia: number;
+  margen: number;
+  sinCalcular: number;
+  productos: {
+    nombre: string;
+    categoria: string;
+    unidades: number;
+    venta: number;
+    costo: number | null;
+    ganancia: number | null;
+    margen: number | null;
+    estado: 'OK' | 'SIN_RECETA' | 'SIN_COSTO';
+  }[];
+}
+
+export interface InformeKardex {
+  desde: string;
+  hasta: string;
+  recortado: boolean;
+  movimientos: {
+    sucursal: string | null;
+    cuando: string;
+    insumo: string;
+    unidad: string;
+    tipo: string;
+    cantidad: number;
+    stock: number;
+    costo: number | null;
+    nota: string | null;
+    por: string;
+  }[];
+}
+
+export interface InformeCierres {
+  desde: string;
+  hasta: string;
+  sobrante: number;
+  faltante: number;
+  turnos: {
+    sucursal: string | null;
+    abiertaEn: string;
+    abiertaPor: string;
+    cerradaEn: string;
+    cerradaPor: string;
+    montoInicial: number;
+    ventas: number;
+    numVentas: number;
+    propinas: number;
+    esperado: number;
+    contado: number;
+    diferencia: number;
+    nota: string | null;
+  }[];
+}
+
 export type CriterioProductos = 'CANTIDAD' | 'IMPORTE';
 
 /** Los productos ordenados de mayor a menor por lo que se pide; a igualdad, por lo otro y luego por nombre. */
@@ -186,20 +327,6 @@ export function csvVentas(informe: InformeVentas): string {
   return csv;
 }
 
-export function csvInsumos(informe: InformeInsumos): string {
-  let csv = filaCsv(['Informe de insumos', `${informe.desde} a ${informe.hasta}`]);
-  csv += filaCsv(['Compras de insumos', informe.compras.toFixed(2)]);
-  csv += filaCsv(['Insumos con faltante', informe.insumosConFaltante]);
-
-  csv += filaCsv([]);
-  csv += filaCsv(['Insumo', 'Unidad', 'Consumo por ventas', 'Mermas', 'Entradas', 'Compras', 'Faltante']);
-  for (const i of informe.insumos) {
-    csv += filaCsv([i.nombre, i.unidad, i.consumo, i.merma, i.entradas, i.compras.toFixed(2), i.faltante]);
-  }
-
-  return csv;
-}
-
 /** Descarga un archivo de texto en el navegador. El BOM al inicio es para que Excel detecte bien los
  *  acentos y la "ñ" al abrirlo (sin él, los muestra mal mientras no se le indique UTF-8 a mano). */
 export function descargarCsv(nombreArchivo: string, contenido: string): void {
@@ -219,12 +346,40 @@ export class InformesApi {
 
   /** todas: el informe de todas las sucursales juntas (solo el dueño). */
   ventas(desde: string, hasta: string, todas = false): Observable<InformeVentas> {
-    const params: Record<string, string> = todas ? { desde, hasta, sucursales: 'todas' } : { desde, hasta };
-    return this.http.get<InformeVentas>(`${this.url}/ventas`, { params });
+    return this.pedir('ventas', desde, hasta, todas);
   }
 
   insumos(desde: string, hasta: string, todas = false): Observable<InformeInsumos> {
+    return this.pedir('insumos', desde, hasta, todas);
+  }
+
+  /** Ventas por canal, ventas por mozo y propinas. */
+  cuentas(desde: string, hasta: string, todas = false): Observable<InformeCuentas> {
+    return this.pedir('cuentas', desde, hasta, todas);
+  }
+
+  descuentos(desde: string, hasta: string, todas = false): Observable<InformeDescuentos> {
+    return this.pedir('descuentos', desde, hasta, todas);
+  }
+
+  anuladas(desde: string, hasta: string, todas = false): Observable<InformeAnuladas> {
+    return this.pedir('anuladas', desde, hasta, todas);
+  }
+
+  margen(desde: string, hasta: string, todas = false): Observable<InformeMargen> {
+    return this.pedir('margen', desde, hasta, todas);
+  }
+
+  kardex(desde: string, hasta: string, todas = false): Observable<InformeKardex> {
+    return this.pedir('kardex', desde, hasta, todas);
+  }
+
+  cierres(desde: string, hasta: string, todas = false): Observable<InformeCierres> {
+    return this.pedir('cierres', desde, hasta, todas);
+  }
+
+  private pedir<T>(informe: string, desde: string, hasta: string, todas: boolean): Observable<T> {
     const params: Record<string, string> = todas ? { desde, hasta, sucursales: 'todas' } : { desde, hasta };
-    return this.http.get<InformeInsumos>(`${this.url}/insumos`, { params });
+    return this.http.get<T>(`${this.url}/${informe}`, { params });
   }
 }

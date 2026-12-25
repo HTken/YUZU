@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class InformesController {
 
     private final InformesService informes;
+    private final InformesDetalleService detalle;
 
-    public InformesController(InformesService informes) {
+    public InformesController(InformesService informes, InformesDetalleService detalle) {
         this.informes = informes;
+        this.detalle = detalle;
     }
 
     @GetMapping("/ventas")
@@ -33,5 +35,48 @@ public class InformesController {
             @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
             @RequestParam(required = false) String sucursales) {
         return informes.insumos(desde, hasta, "todas".equals(sucursales));
+    }
+
+    /** Ventas por canal, ventas por mozo y propinas. */
+    @GetMapping("/cuentas")
+    public DetalleDtos.Cuentas cuentas(
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return detalle.cuentas(desde, hasta, "todas".equals(sucursales));
+    }
+
+    @GetMapping("/descuentos")
+    public DetalleDtos.Descuentos descuentos(
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return detalle.descuentos(desde, hasta, "todas".equals(sucursales));
+    }
+
+    @GetMapping("/anuladas")
+    public DetalleDtos.Anuladas anuladas(
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return detalle.anuladas(desde, hasta, "todas".equals(sucursales));
+    }
+
+    @GetMapping("/margen")
+    public DetalleDtos.Margen margen(
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return detalle.margen(desde, hasta, "todas".equals(sucursales));
+    }
+
+    @GetMapping("/kardex")
+    public DetalleDtos.Kardex kardex(
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return detalle.kardex(desde, hasta, "todas".equals(sucursales));
+    }
+
+    @GetMapping("/cierres")
+    public DetalleDtos.Cierres cierres(
+            @RequestParam(required = false) String desde, @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String sucursales) {
+        return detalle.cierres(desde, hasta, "todas".equals(sucursales));
     }
 }

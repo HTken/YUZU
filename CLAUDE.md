@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V33` (la última es `V33__comanda_automatica.sql`; la próxima será `V34__...`).
+Migraciones Flyway: `V2` a `V34` (la última es `V34__anulado_por.sql`; la próxima será `V35__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,11 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 25 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V33` (la próxima, `V34`). `mvn clean test`: 332 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V34` (la próxima, `V35`). `mvn clean test`: 337 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **25 dic 2026: Informes por categorías**, con 12 informes (cada uno con su página y su CSV): se agregaron
+    propinas, descuentos, anuladas, margen, canales, kardex, cierres de caja y ventas por mozo. Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **25 dic 2026: el personaje Yuzito animado** en Mesas, Para llevar y Delivery (con filtros en el mapa, botón
     "Cobrar" y lluvia de billetes al cobrar) y **Configuración en tres grupos** con buscador. Solo `app-cliente`. Ver
     `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
@@ -140,7 +143,7 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V34__...`). Nunca se edita una migración ya aplicada.
+  (`V35__...`). Nunca se edita una migración ya aplicada.
 - Sesiones: el token (de la consola y de los restaurantes) lleva la versión de la contraseña (`cv`), y
   `SesionConsolaInterceptor` / `SesionUsuarioInterceptor` la revisan en cada petición contra la base. Para cambiar una
   contraseña de un restaurante, usar `CodigosCorreoService.cambiarClave` (sube la versión y avisa por correo). En las

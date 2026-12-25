@@ -1,0 +1,52 @@
+<div class="fila">
+  <div class="pildoras">
+    @if (auth.variasSucursales()) {
+      <div class="grupo" role="group" aria-label="De qué sucursales">
+        <button type="button" [attr.aria-pressed]="!periodo.todas()" (click)="periodo.todas.set(false)">Esta sucursal</button>
+        <button type="button" [attr.aria-pressed]="periodo.todas()" (click)="periodo.todas.set(true)">
+          Todas las sucursales
+        </button>
+      </div>
+      <span class="separador" aria-hidden="true"></span>
+    }
+    <div class="grupo" role="group" aria-label="Elegir periodo">
+      @for (p of presets; track p.valor) {
+        <button type="button" [attr.aria-pressed]="periodo.preset() === p.valor" (click)="periodo.elegir(p.valor)">
+          {{ p.etiqueta }}
+        </button>
+      }
+    </div>
+  </div>
+  <p class="rotulo" aria-live="polite">{{ rotulo() }}</p>
+</div>
+
+@if (periodo.preset() === 'PERSONALIZADO') {
+  <form class="personalizado" (submit)="$event.preventDefault(); periodo.aplicarPersonalizado()" novalidate>
+    <label>
+      Desde
+      <input
+        type="date"
+        [min]="fechaMinima"
+        [max]="fechaMaxima"
+        [value]="periodo.desde()"
+        (input)="periodo.desde.set($any($event.target).value)"
+      />
+    </label>
+    <label>
+      Hasta
+      <input
+        type="date"
+        [min]="fechaMinima"
+        [max]="fechaMaxima"
+        [value]="periodo.hasta()"
+        (input)="periodo.hasta.set($any($event.target).value)"
+      />
+    </label>
+    <button type="submit" class="ver" [disabled]="periodo.error() !== ''">Ver informe</button>
+    @if (periodo.error()) {
+      <p class="error" role="alert">{{ periodo.error() }}</p>
+    } @else {
+      <p class="ayuda">Puedes ver hasta {{ maximoDias }} días (un año) a la vez.</p>
+    }
+  </form>
+}

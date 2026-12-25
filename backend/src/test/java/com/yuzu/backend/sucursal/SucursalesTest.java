@@ -253,6 +253,17 @@ class SucursalesTest {
                         .with(en("p-" + s, cookiePrincipal)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sucursales.length()").value(2));
+
+        // Los informes de detalle también se juntan, con el nombre de la sucursal en cada fila.
+        for (String informe : List.of("cuentas", "descuentos", "anuladas", "margen", "kardex", "cierres")) {
+            mockMvc.perform(get("/api/informes/" + informe).param("desde", hoy).param("hasta", hoy)
+                            .param("sucursales", "todas").with(en("p-" + s, cookiePrincipal)))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/informes/cuentas").param("desde", hoy).param("hasta", hoy).param("sucursales", "todas")
+                        .with(en("p-" + s, cookiePrincipal)))
+                .andExpect(jsonPath("$.canales[1].total").value(30.0))
+                .andExpect(jsonPath("$.mozos[0].sucursal").value("Sucursal Sur " + s));
     }
 
     @Test

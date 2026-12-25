@@ -36,7 +36,7 @@ import com.yuzu.backend.inventario.InsumoRepository;
 public class InformesService {
 
     /** El orden en que se muestran los métodos de pago. */
-    private static final List<String> METODOS = List.of(
+    static final List<String> METODOS = List.of(
             PagoPedido.EFECTIVO, PagoPedido.YAPE, PagoPedido.PLIN, PagoPedido.TARJETA);
 
     private final InformesRepositorio consultas;
@@ -145,7 +145,7 @@ public class InformesService {
      * De qué sucursales es el informe: la de la sesión o, con "todas", todas las del grupo. Eso último solo lo ve el
      * dueño (un administrador que entra a todas las sucursales); para otro es un error.
      */
-    private List<Restaurante> alcance(boolean todas) {
+    List<Restaurante> alcance(boolean todas) {
         Long restauranteId = SesionActual.restauranteId();
         if (!todas) {
             return List.of(restaurantes.findById(restauranteId)
@@ -161,7 +161,7 @@ public class InformesService {
         return accesibles;
     }
 
-    private static PeriodoInforme periodo(String desde, String hasta) {
+    static PeriodoInforme periodo(String desde, String hasta) {
         try {
             return PeriodoInforme.de(desde, hasta);
         } catch (IllegalArgumentException e) {
