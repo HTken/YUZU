@@ -32,6 +32,9 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
   `V33` (la próxima, `V34`). `mvn clean test`: 332 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **25 dic 2026: el personaje Yuzito animado** en Mesas, Para llevar y Delivery (con filtros en el mapa, botón
+    "Cobrar" y lluvia de billetes al cobrar) y **Configuración en tres grupos** con buscador. Solo `app-cliente`. Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **25 dic 2026: precuenta, comandas por área y formatos de impresión.** Mesas en 3 fases (libre, en atención en
     ciruela, por cobrar en jade), precuenta tras enviar la comanda, comandas que salen solas en la PC con impresora
     ("Impresora de este equipo"), reimpresión, áreas (Cocina, Bar…) y Configuración de comanda, precuenta y ticket con

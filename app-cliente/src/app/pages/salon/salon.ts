@@ -1,9 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 
+import { AuthService } from '../../core/auth.service';
 import { EnVivo } from '../../core/en-vivo.service';
+import { CobroHecho, cobroPendiente, lluviaDeBilletes } from '../../core/lluvia-billetes';
+import { AnimoYuzito, Yuzito } from '../../core/yuzito';
 import { textoTiempo, soles } from '../../core/formato';
 import { Mesa, MesasApi, Salon } from '../../core/mesas.api';
 import { LlamadaMesa, LlamadasApi } from '../../core/llamadas.api';
@@ -27,6 +30,9 @@ interface MesaEnSalon {
   llamadas: LlamadaMesa[];
 }
 
+/** Qué mesas se ven: todas o las de un estado. */
+type FiltroMesas = 'todas' | 'libre' | 'atencion' | 'cobrar' | 'reservada';
+
 interface GrupoSalon {
   salon: Salon;
   mesas: MesaEnSalon[];
@@ -35,9 +41,9 @@ interface GrupoSalon {
 /** Mapa de mesas: cuáles están libres, cuáles ocupadas y cuánto lleva cada cuenta. */
 @Component({
   selector: 'app-salon-mesas',
-  imports: [RouterLink],
+  imports: [RouterLink, Yuzito],
   templateUrl: './salon.html',
-  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css', './salon-sin-comanda.css'],
+  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css', './salon-sin-comanda.css', './salon-tarjetas.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
@@ -46,6 +52,10 @@ export class SalonMesas implements OnInit {
   private readonly llamadasApi = inject(LlamadasApi);
   private readonly destruccion = inject(DestroyRef);
   private readonly enVivo = inject(EnVivo);
+  private readonly auth = inject(AuthService);
+  private readonly pagina = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** El cobro recién hecho (se vuelve del cobro): se celebra una vez sobre su mesa. */
+  private cobroPorCelebrar: CobroHecho | null = null;
 
   protected readonly soles = soles;
   protected readonly horaReserva = horaReserva;
@@ -117,12 +127,71 @@ export class SalonMesas implements OnInit {
     this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null && m.reserva === null).length, 0),
   );
 
+  protected readonly total = computed(() => this.grupos().reduce((suma, g) => suma + g.mesas.length, 0));
+
+  protected readonly filtro = signal<FiltroMesas>('todas');
+  protected readonly visibles = computed(() => {
+    const filtro = this.filtro();
+    if (filtro === 'todas') {
+      return this.grupos();
+    }
+    return this.grupos()
+      .map((g) => ({ ...g, mesas: g.mesas.filter((m) => this.estadoDe(m) === filtro) }))
+      .filter((g) => g.mesas.length > 0);
+  });
+
+  protected filtrar(filtro: FiltroMesas): void {
+    this.filtro.set(filtro);
+  }
+
+  private estadoDe(m: MesaEnSalon): Exclude<FiltroMesas, 'todas'> {
+    if (m.pedido) {
+      return m.pedido.precuentaEn ? 'cobrar' : 'atencion';
+    }
+    return m.reserva ? 'reservada' : 'libre';
+  }
+
+  protected textoEstado(m: MesaEnSalon): string {
+    if (m.unidaA) {
+      return 'Unida';
+    }
+    if (m.pedido) {
+      return m.pedido.precuentaEn ? 'Por cobrar' : m.pedido.conComanda ? 'En atención' : 'Tomando pedido';
+    }
+    return m.reserva ? 'Reservada' : 'Libre';
+  }
+
+  protected animo(m: MesaEnSalon): AnimoYuzito {
+    const estado = this.estadoDe(m);
+    return estado === 'cobrar' ? 'cobrar' : estado === 'atencion' ? 'jugando' : 'aburrido';
+  }
+
+  /** El botón "Cobrar" de la tarjeta: en las que están por cobrar, para quien cobra. */
+  protected conAtajo(m: MesaEnSalon): boolean {
+    const rol = this.auth.sesion()?.rol;
+    return !m.unidaA && !!m.pedido?.precuentaEn && m.pedido.pendientes === 0 && (rol === 'ADMIN' || rol === 'CAJERO');
+  }
+
+  private celebrar(): void {
+    const cobro = this.cobroPorCelebrar;
+    if (!cobro) {
+      return;
+    }
+    this.cobroPorCelebrar = null;
+    // Después de dibujar el mapa, para que los billetes salgan de la tarjeta de esa mesa.
+    setTimeout(() => {
+      const tarjeta = this.pagina.nativeElement.querySelector(`[data-mesa="${cobro.mesaId}"]`);
+      lluviaDeBilletes(tarjeta, cobro.titulo, cobro.detalle);
+    }, 150);
+  }
+
   /** Libres, pero reservadas para dentro de poco. */
   protected readonly reservadas = computed(() =>
     this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null && m.reserva !== null).length, 0),
   );
 
   ngOnInit(): void {
+    this.cobroPorCelebrar = cobroPendiente();
     this.cargar();
 
     // En vivo: cuando otro mozo abre una mesa, cocina deja algo listo o se cobra, el mapa se actualiza al instante.
@@ -177,6 +246,7 @@ export class SalonMesas implements OnInit {
         this.ahora.set(Date.now());
         this.cargando.set(false);
         this.errorLista.set('');
+        this.celebrar();
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);

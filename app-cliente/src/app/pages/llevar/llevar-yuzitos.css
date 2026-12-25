@@ -1,0 +1,31 @@
+/* El Yuzito en el tablero de para llevar y delivery (va aparte de llevar.css). */
+.pl-arriba {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pl-arriba .pl-cabeza {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.columna-vacia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.columna-vacia app-yuzito {
+  width: 64px;
+}
+
+.columna.entregados .pedido-llevar app-yuzito {
+  width: 44px;
+}

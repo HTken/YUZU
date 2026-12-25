@@ -4,7 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 
 import { EnVivo } from '../../core/en-vivo.service';
 import { centavos, hora, soles, textoTiempo } from '../../core/formato';
+import { CobroHecho, cobroPendiente, lluviaDeBilletes } from '../../core/lluvia-billetes';
 import { EtapaEntrega, Pedido, PedidoLlevar, PedidosApi, TipoPedido } from '../../core/pedidos.api';
+import { AnimoYuzito, Yuzito } from '../../core/yuzito';
 import { DatosEntrega } from './datos-entrega';
 
 interface Columna {
@@ -22,15 +24,18 @@ const CLAVE_REPARTIDORES = 'yuzu.repartidores';
  */
 @Component({
   selector: 'app-llevar',
-  imports: [RouterLink, DatosEntrega],
+  imports: [RouterLink, DatosEntrega, Yuzito],
   templateUrl: './llevar.html',
-  styleUrls: ['../caja/caja.css', './llevar.css'],
+  styleUrls: ['../caja/caja.css', './llevar.css', './llevar-yuzitos.css'],
 })
 export class Llevar implements OnInit {
   private readonly api = inject(PedidosApi);
   private readonly router = inject(Router);
   private readonly destruccion = inject(DestroyRef);
   private readonly enVivo = inject(EnVivo);
+  private readonly pagina = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** El cobro recién hecho (se vuelve del cobro): se celebra una vez sobre su pedido. */
+  private cobroPorCelebrar: CobroHecho | null = null;
   private readonly ventanaEntrega = viewChild.required(DatosEntrega);
   private readonly dialogoRepartidor = viewChild.required<ElementRef<HTMLDialogElement>>('dlgRepartidor');
 
@@ -67,7 +72,34 @@ export class Llevar implements OnInit {
   /** Los últimos repartidores usados en este equipo, para no escribirlos cada vez. */
   protected readonly repartidores = signal<string[]>(this.leerRepartidores());
 
+  /** El Yuzito de cada columna: preparando, con su ticket, en moto o contento. */
+  protected animo(etapa: EtapaEntrega): AnimoYuzito {
+    switch (etapa) {
+      case 'EN_PREPARACION':
+        return 'jugando';
+      case 'LISTO':
+        return 'cobrar';
+      case 'EN_CAMINO':
+        return 'camino';
+      default:
+        return 'contento';
+    }
+  }
+
+  private celebrar(): void {
+    const cobro = this.cobroPorCelebrar;
+    if (!cobro) {
+      return;
+    }
+    this.cobroPorCelebrar = null;
+    setTimeout(() => {
+      const tarjeta = this.pagina.nativeElement.querySelector(`[data-pedido="${cobro.pedidoId}"]`);
+      lluviaDeBilletes(tarjeta, cobro.titulo, cobro.detalle);
+    }, 150);
+  }
+
   ngOnInit(): void {
+    this.cobroPorCelebrar = cobroPendiente();
     this.cargar();
     // En vivo: pedidos nuevos, platos listos en cocina, cobros y etapas de otros equipos se ven al instante.
     this.enVivo.alCambiar(['PEDIDOS'], this.destruccion, () => this.cargar(true), () => this.ocupado() === null);
@@ -88,6 +120,7 @@ export class Llevar implements OnInit {
         this.ahora.set(Date.now());
         this.cargando.set(false);
         this.error.set('');
+        this.celebrar();
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);

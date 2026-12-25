@@ -1,0 +1,205 @@
+/* Las tarjetas de mesa con el Yuzito (diseño del dueño; va aparte de los otros estilos del mapa). */
+.resumen-estados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 0 18px;
+}
+
+.resumen-estados button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+.resumen-estados button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.resumen-estados button:focus-visible {
+  outline: 3px solid var(--yuzu);
+}
+
+.resumen-estados .punto {
+  margin-left: 0;
+}
+
+.mesa-caja {
+  position: relative;
+  display: flex;
+}
+
+.tarjeta-mesa {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.tarjeta-mesa:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+}
+
+.mesa-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mesa-titulo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mesa-estado {
+  gap: 6px;
+}
+
+.mesa-estado::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+
+.pildora {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eaeae5;
+  color: #4a4a45;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.mesa.ocupada .pildora {
+  background: #ede9fe;
+  color: #581c87;
+}
+
+.mesa.ocupada.precuenta .pildora {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.mesa.reservada .pildora {
+  background: #dfe8fb;
+  color: #2a4f9e;
+}
+
+.mesa-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.mesa-pie .mesa-total {
+  margin-top: 0;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.mesa.con-atajo {
+  padding-bottom: 46px;
+}
+
+.cobrar-atajo {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  padding: 5px 0;
+  border-radius: 8px;
+  background: #047857;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cobrar-atajo:hover {
+  background: #065f46;
+}
+
+.cobrar-atajo:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-mesa {
+    transition: none;
+  }
+
+  .tarjeta-mesa:hover {
+    transform: none;
+  }
+}
+
+/* En el celular, dos mesas por fila (como en el diseño): el mozo ve más sin bajar tanto. */
+@media (max-width: 480px) {
+  .mesas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* El nombre y el Yuzito arriba; el estado debajo, con todo el ancho. */
+  .mesa-cabecera {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 6px;
+  }
+
+  .mesa-titulo {
+    display: contents;
+  }
+
+  .mesa-nombre {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tarjeta-mesa app-yuzito {
+    grid-column: 2;
+    grid-row: 1;
+    width: 42px;
+  }
+
+  .mesa-estado {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

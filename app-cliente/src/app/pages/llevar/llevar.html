@@ -27,13 +27,24 @@
           {{ col.titulo }} <span class="cuenta-col">{{ col.pedidos.length }}</span>
         </h2>
         @if (col.pedidos.length === 0) {
-          <p class="vacio">{{ col.vacio }}</p>
+          <div class="columna-vacia">
+            <app-yuzito animo="aburrido" />
+            <p class="vacio">{{ col.vacio }}</p>
+          </div>
         }
         @for (p of col.pedidos; track p.id) {
-          <article class="pedido-llevar" [class.delivery]="p.tipo === 'DELIVERY'" [attr.aria-label]="p.etiqueta">
-            <div class="pl-cabeza">
-              <span class="pl-tipo">{{ p.tipo === 'DELIVERY' ? 'Delivery' : 'Para llevar' }}</span>
-              <strong class="pl-numero">N.° {{ p.entrega.numeroOrden }}</strong>
+          <article
+            class="pedido-llevar"
+            [class.delivery]="p.tipo === 'DELIVERY'"
+            [attr.aria-label]="p.etiqueta"
+            [attr.data-pedido]="p.id"
+          >
+            <div class="pl-arriba">
+              <div class="pl-cabeza">
+                <span class="pl-tipo">{{ p.tipo === 'DELIVERY' ? 'Delivery' : 'Para llevar' }}</span>
+                <strong class="pl-numero">N.° {{ p.entrega.numeroOrden }}</strong>
+              </div>
+              <app-yuzito [animo]="animo(col.etapa)" />
             </div>
             <p class="pl-nombre">
               {{ p.entrega.contactoNombre }}

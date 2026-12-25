@@ -1,0 +1,262 @@
+/* Configuración en tres grupos (diseño del dueño). */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.descripcion {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.buscador {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 380px;
+}
+
+.buscador svg {
+  position: absolute;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--texto-suave);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.buscador input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px 0 44px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+}
+
+.buscador input:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 1px;
+}
+
+.grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.grupo {
+  border: 1px solid #e3e8e2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+.grupo > header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid #eef1ec;
+}
+
+.grupo h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.grupo header p {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li + li {
+  border-top: 1px solid #eef1ec;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  background: #f7f9f6;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: -3px;
+}
+
+.icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+
+.icono svg,
+.flecha {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icono svg {
+  width: 22px;
+  height: 22px;
+}
+
+.carta .icono {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.operacion .icono {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.equipo .icono {
+  border-color: #ddd6fe;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.titulo {
+  font-weight: 700;
+}
+
+.detalle {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.dato {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.carta .dato {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.operacion .dato {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.equipo .dato {
+  background: #f5f3ff;
+  color: #5b21b6;
+}
+
+.grupo .dato.aviso {
+  background: #fef3c7;
+  color: #854d0e;
+}
+
+.flecha {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #8b968e;
+}
+
+.sin-resultados {
+  color: var(--texto-suave);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* En pantallas angostas el dato baja debajo del texto, para que nada se apriete. */
+@media (max-width: 480px) {
+  a {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-right: 40px;
+  }
+
+  /* El texto ocupa lo que deja el icono (44 px + 14 de separación), así el dato pasa a la línea de abajo. */
+  .texto {
+    flex-basis: calc(100% - 58px);
+  }
+
+  .dato {
+    order: 3;
+    margin: 0 0 0 58px;
+  }
+
+  .flecha {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    translate: 0 -50%;
+  }
+
+  .buscador {
+    flex-basis: 100%;
+  }
+
+  .buscador input {
+    text-overflow: ellipsis;
+  }
+
+  .buscador input::placeholder {
+    font-size: 0.88rem;
+  }
+}

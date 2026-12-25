@@ -4,6 +4,39 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Yuzito animado en los puntos de venta y Configuración por grupos (25 dic 2026)**
+
+Pedido del dueño, con dos referencias: una maqueta HTML con el personaje por estado de la mesa y la lluvia de billetes,
+y una captura de Configuración en tres columnas. Pidió las animaciones también en para llevar y delivery. Solo cambió
+`app-cliente` (ni backend ni consola).
+
+- **El personaje** (`core/yuzito.*`): aburrido (libre), jugando (en atención o en preparación), con su ticket (por
+  cobrar o listo) y, además de la maqueta, **en moto** (delivery en camino) y **contento** (entregado). Solo se mueven
+  `transform` y `opacity`, y se apagan si el equipo pide "menos movimiento".
+- **Mapa de mesas** (`salon-tarjetas.css`): nombre, etiqueta del estado, personaje, y abajo el total con mozo y tiempo.
+  Se mantienen llamadas, platos listos, sin enviar, reservas y mesas unidas. El resumen ahora **filtra** ("Todas",
+  libres, en atención, por cobrar, reservadas). Las mesas por cobrar tienen un botón **"Cobrar"** (solo ADMIN y CAJERO,
+  sin nada pendiente de enviar) que abre el cobro (`/mesas/{id}?cobrar=1`). En el celular salen 2 mesas por fila.
+- **Para llevar y delivery:** un personaje en cada tarjeta según la columna, y uno dormido en las columnas vacías.
+- **Lluvia de billetes** (`core/lluvia-billetes.ts`): al cobrar, sobre la mesa o el pedido, con un aviso "¡Cobro en
+  Mesa 2!". La pantalla del pedido pasa el dato en el estado de la navegación; al recargar no se repite. En un cobro por
+  separado salen desde la cuenta. Una cortesía (total 0) no la lanza.
+- **Configuración** (`configuracion.{ts,html,css}`): tres grupos ("Carta y salón", "Operación e impresión", "Equipo y
+  cuenta") en 3, 2 o 1 columnas, con buscador y un dato de cada ajuste (productos activos, salones y mesas, puntos,
+  ancho del ticket y logo, áreas, RUC, usuarios, 2FA y días del plan). Cada rol ve lo mismo que antes; los datos usan
+  los endpoints que ya existían.
+
+**Decidido al construir (cambiable):** la etiqueta dice "Por cobrar" (la maqueta decía "Precuenta"), se conserva "Unida",
+"Reservada" y "Tomando pedido", y en Datos del negocio dice "Con RUC" / "Sin RUC" (la captura decía "RUC activo", pero
+YUZU no consulta a SUNAT si está activo). No se copió el botón de demostración "Probar cobro" ni el menú lateral de la
+maqueta.
+
+**Verificado de verdad:** `mvn clean compile`, `ng build` de `app-cliente` sin errores (las 8 advertencias de tamaño de
+CSS de antes) y, en un navegador (Playwright, computadora y celular de 390 y 360 px): cada estado del mapa, los filtros,
+cobrar desde la tarjeta, los billetes al cobrar una mesa, un para llevar y una parte, que no se repiten al recargar, el
+modo "menos movimiento", el tablero, y Configuración (grupos, búsqueda y lo que ve un mozo). **No probado:** en la PC ni
+en celulares del dueño, ni cuánto pesan las animaciones en un equipo lento.
+
 **Cuenta ordenada y comanda automática sí/no (25 dic 2026)**
 
 Pedido del dueño después de probar la precuenta en su PC, con un diseño de referencia: que la pantalla de la mesa no

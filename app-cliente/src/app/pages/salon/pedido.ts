@@ -32,6 +32,7 @@ import {
   PedidosApi,
   TipoDescuento,
 } from '../../core/pedidos.api';
+import { CobroHecho, lluviaDeBilletes } from '../../core/lluvia-billetes';
 import { imprimirNotaEntrega, imprimirTicket } from '../../core/ticket';
 import { ImpresionesCuenta } from './impresiones-cuenta';
 import { DatosEntrega } from '../llevar/datos-entrega';
@@ -122,6 +123,7 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaImpresiones = viewChild.required(ImpresionesCuenta);
   private readonly clientesApi = inject(ClientesApi);
   private readonly reservasApi = inject(ReservasApi);
+  private cobroDelMapaAbierto = false;
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
   /** En /llevar/:pedidoId la pantalla es de un pedido para llevar o delivery (sin mesa). */
@@ -556,6 +558,7 @@ export class PedidoMesa implements OnInit {
               : 'No encontramos esa mesa. Puede que se haya desactivado.',
           );
         }
+        this.abrirCobroSiLoPidieron();
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);
@@ -849,6 +852,17 @@ export class PedidoMesa implements OnInit {
   // --------------------------------------------------------------------- cobro
 
   /** Botón "Cobrar": primero se confirma que la caja esté abierta y luego se abre la ventana de pago. */
+  /** Si se llegó con el botón "Cobrar" del mapa (?cobrar=1), abre el cobro una sola vez. */
+  private abrirCobroSiLoPidieron(): void {
+    if (this.route.snapshot.queryParamMap.get('cobrar') !== '1' || this.cobroDelMapaAbierto) {
+      return;
+    }
+    this.cobroDelMapaAbierto = true;
+    // Se quita de la dirección: al recargar la página no vuelve a abrirse.
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    setTimeout(() => this.cobrar());
+  }
+
   protected cobrar(): void {
     if (!this.puedeCobrar() || this.ocupado() || this.pendientes() > 0 || this.subtotal() <= 0) {
       return;
@@ -1094,7 +1108,7 @@ export class PedidoMesa implements OnInit {
           pedidoId: cobro.pedidoId,
           ticket: cobro.ticket,
           total: cobro.total,
-          mesa: this.mesa()?.nombre ?? '',
+          mesa: this.titulo(), // La mesa, o "Delivery N.° 4".
           vuelto,
           propina: cobro.propina,
           metodoPropina,
@@ -1151,12 +1165,25 @@ export class PedidoMesa implements OnInit {
       return;
     }
     this.ticket.set(null);
+    // Al cobrar de verdad (no una cortesía), lluvia de billetes: aquí si queda algo en la mesa; si no, en el mapa.
+    const cobro: CobroHecho | null =
+      t.total > 0
+        ? {
+            mesaId: this.sinMesa ? null : this.mesaId,
+            pedidoId: t.pedidoId,
+            titulo: this.sinMesa ? `¡Cobrado! ${t.mesa}` : `¡Cobro en ${t.mesa}!`,
+            detalle: `${soles(t.total)} recibido`,
+          }
+        : null;
     if (t.parte) {
       // Se cobró una parte: el resto sigue en la mesa.
       this.actualizar();
       this.aviso.set(`Se cobró la parte (ticket ${ticketNumero(t.ticket)}). El resto sigue en la cuenta.`);
+      if (cobro) {
+        lluviaDeBilletes(document.querySelector('section.cuenta'), cobro.titulo, cobro.detalle);
+      }
     } else {
-      void this.router.navigateByUrl(this.volverA);
+      void this.router.navigateByUrl(this.volverA, { state: { cobro } });
     }
   }
 

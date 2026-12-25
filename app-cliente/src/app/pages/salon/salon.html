@@ -19,45 +19,62 @@
     <a routerLink="/configuracion/mesas" class="enlace-simple">Crear salones y mesas en Configuración</a>
   </div>
 } @else {
-  <p class="resumen" role="status">
-    <span class="punto libre"></span> {{ libres() }} {{ libres() === 1 ? 'libre' : 'libres' }}
-    <span class="punto ocupada"></span> {{ enAtencion() }} en atención
-    <span class="punto precuenta"></span> {{ porCobrar() }} por cobrar
-    @if (reservadas() > 0) {
-      <span class="punto reservada"></span> {{ reservadas() }} {{ reservadas() === 1 ? 'reservada' : 'reservadas' }}
+  <div class="resumen-estados" role="group" aria-label="Ver las mesas por estado">
+    <button type="button" [attr.aria-pressed]="filtro() === 'todas'" (click)="filtrar('todas')">Todas ({{ total() }})</button>
+    <button type="button" [attr.aria-pressed]="filtro() === 'libre'" (click)="filtrar('libre')">
+      <span class="punto libre"></span> {{ libres() }} {{ libres() === 1 ? 'libre' : 'libres' }}
+    </button>
+    <button type="button" [attr.aria-pressed]="filtro() === 'atencion'" (click)="filtrar('atencion')">
+      <span class="punto ocupada"></span> {{ enAtencion() }} en atención
+    </button>
+    <button type="button" [attr.aria-pressed]="filtro() === 'cobrar'" (click)="filtrar('cobrar')">
+      <span class="punto precuenta"></span> {{ porCobrar() }} por cobrar
+    </button>
+    @if (reservadas() > 0 || filtro() === 'reservada') {
+      <button type="button" [attr.aria-pressed]="filtro() === 'reservada'" (click)="filtrar('reservada')">
+        <span class="punto reservada"></span> {{ reservadas() }} {{ reservadas() === 1 ? 'reservada' : 'reservadas' }}
+      </button>
     }
-  </p>
+  </div>
 
-  @for (g of grupos(); track g.salon.id) {
+  @if (visibles().length === 0) {
+    <p class="aviso-estado">No hay mesas en ese estado.</p>
+  }
+
+  @for (g of visibles(); track g.salon.id) {
     <section class="salon" [attr.aria-label]="g.salon.nombre">
       <h2>{{ g.salon.nombre }}</h2>
 
       <ul class="mesas">
         @for (m of g.mesas; track m.mesa.id) {
-          <li>
+          <li class="mesa-caja">
             <a
-              class="mesa"
+              class="mesa tarjeta-mesa"
               [class.ocupada]="m.pedido !== null"
               [class.precuenta]="!!m.pedido?.precuentaEn"
               [class.sin-comanda]="!!m.pedido && !m.pedido.conComanda"
               [class.unida]="m.unidaA !== null"
               [class.reservada]="m.reserva !== null && m.pedido === null"
+              [class.con-atajo]="conAtajo(m)"
               [routerLink]="['/mesas', m.irA]"
               [attr.aria-label]="etiquetaMesa(m)"
+              [attr.data-mesa]="m.mesa.id"
             >
-              <span class="mesa-nombre">{{ m.mesa.nombre }}</span>
+              <span class="mesa-cabecera">
+                <span class="mesa-titulo">
+                  <span class="mesa-nombre">{{ m.mesa.nombre }}</span>
+                  <span class="mesa-estado"><span class="pildora">{{ textoEstado(m) }}</span></span>
+                </span>
+                <app-yuzito [animo]="animo(m)" />
+              </span>
+
               @for (l of m.llamadas; track l.id) {
                 <span class="mesa-llama" [class.cuenta]="l.tipo === 'CUENTA'">
                   {{ l.tipo === 'CUENTA' ? 'Pide la cuenta' : 'Llama al mozo' }}
                 </span>
               }
-              @if (m.unidaA) {
-                <span class="mesa-estado">Unida</span>
-                <span class="mesa-detalle">A la cuenta de la {{ m.unidaA }}</span>
-              } @else if (m.pedido; as p) {
-                <span class="mesa-estado">{{ p.precuentaEn ? 'Por cobrar' : p.conComanda ? 'En atención' : 'Tomando pedido' }}</span>
-                <span class="mesa-total">{{ soles(p.total) }}</span>
-                <span class="mesa-detalle">{{ p.mozo }} · {{ tiempo(p) }}</span>
+
+              @if (!m.unidaA && m.pedido; as p) {
                 @if (m.conMesas) {
                   <span class="mesa-detalle mesa-con">Con {{ m.conMesas }}</span>
                 }
@@ -70,15 +87,26 @@
                 @if (m.reserva; as r) {
                   <span class="mesa-aviso reserva">Reserva {{ horaReserva(r.fechaHora) }}</span>
                 }
-              } @else if (m.reserva; as r) {
-                <span class="mesa-estado">Reservada</span>
-                <span class="mesa-reserva">{{ horaReserva(r.fechaHora) }} · {{ textoCorto(r) }}</span>
-                <span class="mesa-detalle">{{ m.mesa.capacidad }} {{ m.mesa.capacidad === 1 ? 'persona' : 'personas' }}</span>
-              } @else {
-                <span class="mesa-estado">Libre</span>
-                <span class="mesa-detalle">{{ m.mesa.capacidad }} {{ m.mesa.capacidad === 1 ? 'persona' : 'personas' }}</span>
               }
+
+              <span class="mesa-pie">
+                @if (m.unidaA) {
+                  <span class="mesa-detalle">A la cuenta de la {{ m.unidaA }}</span>
+                } @else if (m.pedido; as p) {
+                  <span class="mesa-total">{{ soles(p.total) }}</span>
+                  <span class="mesa-detalle">{{ p.mozo }} · {{ tiempo(p) }}</span>
+                } @else if (m.reserva; as r) {
+                  <span class="mesa-reserva">{{ horaReserva(r.fechaHora) }} · {{ textoCorto(r) }}</span>
+                } @else {
+                  <span class="mesa-detalle">{{ m.mesa.capacidad }} {{ m.mesa.capacidad === 1 ? 'persona' : 'personas' }}</span>
+                }
+              </span>
             </a>
+            @if (conAtajo(m)) {
+              <a class="cobrar-atajo" [routerLink]="['/mesas', m.irA]" [queryParams]="{ cobrar: 1 }">
+                Cobrar<span class="oculto"> la {{ m.mesa.nombre }}</span>
+              </a>
+            }
           </li>
         }
       </ul>

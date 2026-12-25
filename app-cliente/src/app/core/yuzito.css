@@ -1,0 +1,140 @@
+/* El Yuzito y sus animaciones (diseño del dueño). Solo se mueven transform y opacity, para que sea suave. */
+:host {
+  display: inline-block;
+  flex: none;
+  width: 52px;
+  line-height: 0;
+  pointer-events: none;
+}
+
+svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Libre: aburrido (cabecea, parpadea lento y le salen "Z"). */
+.cuerpo-aburrido {
+  animation: aburrido 3.4s ease-in-out infinite;
+}
+
+.ojos-aburridos {
+  animation: parpadeo 4s ease-in-out infinite;
+}
+
+.zzz {
+  animation: zzz 2.7s ease-out infinite;
+}
+
+@keyframes aburrido {
+  0%, 100% { transform: translateY(0) rotate(0deg) scaleY(1); }
+  45% { transform: translateY(2.5px) rotate(-4deg) scaleY(0.95); }
+  75% { transform: translateY(1px) rotate(2deg) scaleY(0.98); }
+}
+
+@keyframes parpadeo {
+  0%, 86%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.12); }
+}
+
+@keyframes zzz {
+  0% { transform: translate(0, 2px) scale(0.75); opacity: 0; }
+  35% { opacity: 0.8; }
+  100% { transform: translate(6px, -9px) scale(1.1); opacity: 0; }
+}
+
+/* En atención: brinca y hace malabares. */
+.cuerpo-jugando {
+  animation: brinco 1.25s ease-in-out infinite;
+}
+
+.malabar-a {
+  animation: malabar-izquierda 1.05s ease-in-out infinite;
+}
+
+.malabar-b {
+  animation: malabar-derecha 1.05s ease-in-out infinite;
+}
+
+@keyframes brinco {
+  0%, 100% { transform: translateY(0) rotate(-5deg) scale(1); }
+  25% { transform: translateY(-6px) rotate(5deg) scale(1.05); }
+  50% { transform: translateY(0) rotate(0deg) scale(0.96, 1.04); }
+  75% { transform: translateY(-4px) rotate(-5deg) scale(1.05); }
+}
+
+@keyframes malabar-izquierda {
+  0%, 100% { transform: translate(0, 1px) rotate(-10deg) scale(1); }
+  50% { transform: translate(5px, -8px) rotate(12deg) scale(1.12); }
+}
+
+@keyframes malabar-derecha {
+  0%, 100% { transform: translate(0, -7px) rotate(10deg) scale(1.1); }
+  50% { transform: translate(-5px, 2px) rotate(-12deg) scale(0.95); }
+}
+
+/* Por cobrar: saltito con su ticket y un destello. */
+.cuerpo-cobrar {
+  animation: saltito 1.75s ease-in-out infinite;
+}
+
+.destello {
+  animation: destello 1.5s ease-in-out infinite;
+}
+
+@keyframes saltito {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  50% { transform: translateY(-3.5px) rotate(3deg) scale(1.04); }
+}
+
+@keyframes destello {
+  0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.45; }
+  50% { transform: scale(1.2) rotate(20deg); opacity: 1; }
+}
+
+/* En camino: la moto vibra, las ruedas giran y pasa el viento. */
+.cuerpo-camino {
+  animation: vibra 0.45s ease-in-out infinite;
+}
+
+.rueda {
+  animation: gira 0.7s linear infinite;
+}
+
+.viento {
+  animation: viento 0.8s linear infinite;
+}
+
+@keyframes vibra {
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes gira {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes viento {
+  0% { transform: translateX(6px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateX(-6px); opacity: 0; }
+}
+
+/* Entregado: respira tranquilo. */
+.cuerpo-contento {
+  animation: respira 2.8s ease-in-out infinite;
+}
+
+@keyframes respira {
+  50% { transform: translateY(-2px) scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  g {
+    animation: none !important;
+  }
+}

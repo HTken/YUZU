@@ -1,0 +1,51 @@
+<header class="cabecera">
+  <div>
+    <h1>Configuración</h1>
+    <p class="descripcion">Elige qué quieres ajustar o búscalo por nombre.</p>
+  </div>
+  <label class="buscador">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+    <span class="oculto">Buscar ajuste</span>
+    <input
+      type="search"
+      placeholder="Buscar ajuste (mesas, ticket, usuarios…)"
+      autocomplete="off"
+      [value]="busqueda()"
+      (input)="busqueda.set($any($event.target).value)"
+    />
+  </label>
+</header>
+
+@if (grupos().length === 0) {
+  <p class="sin-resultados" role="status">No hay ajustes que coincidan con «{{ busqueda() }}».</p>
+}
+
+<div class="grupos">
+  @for (g of grupos(); track g.id) {
+    <section class="grupo" [class]="g.id" [attr.aria-labelledby]="'grupo-' + g.id">
+      <header>
+        <h2 [id]="'grupo-' + g.id">{{ g.titulo }}</h2>
+        <p>{{ g.detalle }}</p>
+      </header>
+      <ul>
+        @for (a of g.ajustes; track a.id) {
+          <li>
+            <a [routerLink]="a.ruta">
+              <span class="icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="a.icono" /></svg>
+              </span>
+              <span class="texto">
+                <span class="titulo">{{ a.titulo }}</span>
+                <span class="detalle">{{ a.detalle }}</span>
+              </span>
+              @if (a.dato; as d) {
+                <span class="dato" [class.aviso]="d.aviso">{{ d.texto }}</span>
+              }
+              <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>
