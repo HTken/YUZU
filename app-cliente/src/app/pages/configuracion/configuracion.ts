@@ -39,7 +39,19 @@ import { AuthService } from '../../core/auth.service';
         <li>
           <a routerLink="/configuracion/negocio">
             <span class="titulo">Datos del negocio</span>
-            <span class="detalle">RUC, dirección y mensaje que salen en el ticket, y el ancho del papel.</span>
+            <span class="detalle">Razón social, RUC, dirección y teléfono que salen en los papeles.</span>
+          </a>
+        </li>
+        <li>
+          <a routerLink="/configuracion/impresion">
+            <span class="titulo">Comandas, precuenta y ticket</span>
+            <span class="detalle">Cómo sale cada papel: ancho, letra, copias, datos que se muestran y logo.</span>
+          </a>
+        </li>
+        <li>
+          <a routerLink="/configuracion/areas">
+            <span class="titulo">Áreas de preparación</span>
+            <span class="detalle">Cocina, bar y demás: cada área recibe su propia comanda.</span>
           </a>
         </li>
         <li>

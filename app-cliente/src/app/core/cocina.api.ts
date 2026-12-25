@@ -22,6 +22,11 @@ export interface TicketCocina {
   mozo: string;
   /** Fecha en formato 2026-11-18T07:05:12Z (hora UTC). */
   enviadoEn: string;
+  /** El área donde se prepara (0 = Cocina). */
+  areaId: number;
+  area: string;
+  /** Su comanda, para reimprimirla (null en envíos viejos). */
+  impresionId: number | null;
   items: ItemCocina[];
 }
 
@@ -34,6 +39,7 @@ export interface ListoCocina {
   cantidad: number;
   nota: string | null;
   listoEn: string;
+  areaId: number;
 }
 
 /** Un plato que se anuló mientras cocina lo tenía en pantalla. Se muestra hasta que cocina toca "Entendido". */
@@ -47,12 +53,15 @@ export interface AnuladoCocina {
   /** true si cocina ya lo había marcado como listo. */
   yaEstabaListo: boolean;
   anuladoEn: string;
+  areaId: number;
 }
 
 export interface Cocina {
   pendientes: TicketCocina[];
   listos: ListoCocina[];
   anulados: AnuladoCocina[];
+  /** Las áreas encendidas (la Cocina primero). */
+  areas: { id: number; nombre: string }[];
 }
 
 /** Pantalla de cocina. El restaurante lo decide el servidor según tu sesión, nunca se envía desde aquí. */

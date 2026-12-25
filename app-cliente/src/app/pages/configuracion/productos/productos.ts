@@ -2,11 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, catchError, forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../../../core/auth.service';
 import { urlFoto } from '../../../core/carta.api';
 import { CatalogoApi, Categoria, CopiaCarta, Producto } from '../../../core/catalogo.api';
+import { Area, ImpresionApi } from '../../../core/impresion.api';
 import { PlanService } from '../../../core/plan.service';
 import { CopiarCarta, textoCopia } from './copiar-carta';
 import { FotoProducto } from './foto-producto';
@@ -15,10 +16,11 @@ import { FotoProducto } from './foto-producto';
   selector: 'app-productos',
   imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta],
   templateUrl: './productos.html',
-  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css'],
+  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);
+  private readonly impresionApi = inject(ImpresionApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);
   private readonly dialogoCategoria = viewChild.required<ElementRef<HTMLDialogElement>>('dlgCategoria');
@@ -38,6 +40,8 @@ export class Productos implements OnInit {
   protected readonly textoCopia = textoCopia;
 
   protected readonly categorias = signal<Categoria[]>([]);
+  /** La Cocina (0) y las áreas que se hayan creado. */
+  protected readonly areas = signal<Area[]>([]);
   protected readonly productos = signal<Producto[]>([]);
   protected readonly cargando = signal(true);
   protected readonly errorLista = signal('');
@@ -76,7 +80,8 @@ export class Productos implements OnInit {
     nombre: ['', [Validators.required, Validators.maxLength(80)]],
     orden: [1, [Validators.required, Validators.min(0), Validators.max(9999), Validators.pattern(/^\d+$/)]],
     activo: [true],
-    pasaPorCocina: [true],
+    /** Dónde se prepara: -1 no se prepara, 0 Cocina, u otra área. */
+    lugar: [0],
   });
 
   protected readonly formProducto = this.fb.group({
@@ -102,6 +107,16 @@ export class Productos implements OnInit {
     this.cargar();
   }
 
+  /** Las áreas que se pueden elegir: las encendidas y la que ya tiene la categoría. */
+  protected opcionesArea(): Area[] {
+    const actual = this.editandoCategoria()?.areaId;
+    return this.areas().filter((a) => a.activo || a.id === actual);
+  }
+
+  protected nombreArea(id: number): string {
+    return this.areas().find((a) => a.id === id)?.nombre ?? '';
+  }
+
   protected soles(monto: number): string {
     return `S/ ${monto.toFixed(2)}`;
   }
@@ -117,8 +132,13 @@ export class Productos implements OnInit {
     }
     this.errorLista.set('');
 
-    forkJoin({ categorias: this.api.categorias(), productos: this.api.productos() }).subscribe({
-      next: ({ categorias, productos }) => {
+    forkJoin({
+      categorias: this.api.categorias(),
+      productos: this.api.productos(),
+      areas: this.impresionApi.areas().pipe(catchError(() => of([] as Area[]))),
+    }).subscribe({
+      next: ({ categorias, productos, areas }) => {
+        this.areas.set(areas);
         this.categorias.set(categorias);
         this.productos.set(productos);
         this.cargando.set(false);
@@ -138,7 +158,7 @@ export class Productos implements OnInit {
     const siguiente = Math.max(0, ...this.categorias().map((c) => c.orden)) + 1;
     this.editandoCategoria.set(null);
     this.errorForm.set('');
-    this.formCategoria.reset({ nombre: '', orden: siguiente, activo: true, pasaPorCocina: true });
+    this.formCategoria.reset({ nombre: '', orden: siguiente, activo: true, lugar: 0 });
     this.dialogoCategoria().nativeElement.showModal();
   }
 
@@ -149,7 +169,7 @@ export class Productos implements OnInit {
       nombre: c.nombre,
       orden: c.orden,
       activo: c.activo,
-      pasaPorCocina: c.pasaPorCocina,
+      lugar: c.pasaPorCocina ? (c.areaId ?? 0) : -1,
     });
     this.dialogoCategoria().nativeElement.showModal();
   }
@@ -168,7 +188,8 @@ export class Productos implements OnInit {
       nombre: v.nombre.trim(),
       orden: Math.trunc(Number(v.orden)),
       activo: v.activo,
-      pasaPorCocina: v.pasaPorCocina,
+      pasaPorCocina: v.lugar !== -1,
+      areaId: v.lugar === -1 ? 0 : Number(v.lugar),
     };
     const editando = this.editandoCategoria();
 

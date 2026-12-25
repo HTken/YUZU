@@ -26,8 +26,9 @@ export interface NegocioRequest {
   ruc: string;
   direccion: string;
   telefono: string;
-  mensajeTicket: string;
-  anchoTicketMm: AnchoTicket;
+  /** Se cambian en "Comandas, precuenta y ticket"; si no se mandan, se quedan como están. */
+  mensajeTicket?: string;
+  anchoTicketMm?: AnchoTicket;
 }
 
 /** Datos del negocio. Solo el administrador entra aquí; el restaurante lo decide el servidor según tu sesión. */

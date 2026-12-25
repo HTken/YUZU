@@ -17,6 +17,7 @@ import java.util.Objects;
  *   <li>{@link #CAJA}: la pantalla de caja.</li>
  *   <li>{@link #RESERVAS}: la pantalla de reservas.</li>
  *   <li>{@link #LLAMADAS}: los avisos de "llama al mozo" y "pide la cuenta" (menú y mapa de mesas).</li>
+ *   <li>{@link #IMPRESION}: hay comandas o precuentas nuevas para el equipo que tiene la impresora.</li>
  * </ul>
  */
 public final class ReglasEnVivo {
@@ -26,6 +27,7 @@ public final class ReglasEnVivo {
     public static final String CAJA = "CAJA";
     public static final String RESERVAS = "RESERVAS";
     public static final String LLAMADAS = "LLAMADAS";
+    public static final String IMPRESION = "IMPRESION";
 
     private ReglasEnVivo() {
     }
@@ -48,7 +50,12 @@ public final class ReglasEnVivo {
         }
         if (empiezaCon(ruta, "/api/pedidos")) {
             // Platos nuevos, enviados a cocina, anulados, servidos, mesas movidas o juntadas, etapas de entrega...
-            return List.of(PEDIDOS, COCINA);
+            // Enviar, anular o sacar la precuenta deja algo por imprimir.
+            return List.of(PEDIDOS, COCINA, IMPRESION);
+        }
+        if (empiezaCon(ruta, "/api/impresiones")) {
+            // Una reimpresión entra a la cola. "Tomar" no: solo la saca de la cola.
+            return ruta.endsWith("/reimprimir") ? List.of(IMPRESION) : List.of();
         }
         if (empiezaCon(ruta, "/api/cocina")) {
             // Platos listos: el mapa y la cuenta muestran cuántos hay para servir.

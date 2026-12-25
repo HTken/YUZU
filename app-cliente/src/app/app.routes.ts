@@ -145,6 +145,17 @@ export const routes: Routes = [
               import('./pages/configuracion/negocio/negocio').then((m) => m.DatosNegocio),
           },
           {
+            path: 'impresion',
+            canActivate: [soloRoles('ADMIN')],
+            loadComponent: () =>
+              import('./pages/configuracion/impresion/impresion').then((m) => m.FormatosImpresion),
+          },
+          {
+            path: 'areas',
+            canActivate: [soloRoles('ADMIN')],
+            loadComponent: () => import('./pages/configuracion/areas/areas').then((m) => m.Areas),
+          },
+          {
             path: 'puntos',
             canActivate: [soloRoles('ADMIN')],
             loadComponent: () => import('./pages/configuracion/puntos/puntos').then((m) => m.ConfigPuntos),

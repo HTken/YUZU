@@ -1,0 +1,48 @@
+<dialog #dlg aria-labelledby="titulo-impresora">
+  <h2 id="titulo-impresora">Impresora de este equipo</h2>
+  <p class="ayuda">
+    Actívala solo en la computadora que tiene la impresora de tickets conectada. Lo que manden los mozos desde sus
+    celulares saldrá aquí solo, mientras esta pestaña esté abierta.
+  </p>
+
+  <fieldset>
+    <legend>¿Qué debe salir en este equipo?</legend>
+    @for (a of areas(); track a.id) {
+      <label class="opcion">
+        <input type="checkbox" [checked]="marcadas().has(a.id)" (change)="marcar(a.id, $any($event.target).checked)" />
+        Comandas de {{ a.nombre }}
+      </label>
+    }
+    <label class="opcion">
+      <input type="checkbox" [checked]="precuentas()" (change)="precuentas.set($any($event.target).checked)" />
+      Precuentas (la impresora de caja)
+    </label>
+  </fieldset>
+
+  <details>
+    <summary>Para que imprima sin preguntar (Windows)</summary>
+    <ol>
+      <li>En Windows, deja la impresora de tickets como <strong>impresora predeterminada</strong>.</li>
+      <li>Crea un acceso directo en el escritorio y pega esto como destino:</li>
+    </ol>
+    <code class="comando">{{ comando }}</code>
+    <button type="button" class="secundario chico" (click)="copiarComando()">
+      {{ copiado() ? 'Copiado' : 'Copiar' }}
+    </button>
+    <ol start="3">
+      <li>Cierra Chrome, abre YUZU con ese acceso directo, inicia sesión y activa aquí lo que debe salir.</li>
+    </ol>
+    <p class="ayuda">Sin esto, el navegador muestra la ventana de imprimir en cada comanda.</p>
+  </details>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="botones">
+    <button type="button" class="secundario" (click)="probar()">Imprimir prueba</button>
+    <span class="hueco"></span>
+    <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+    <button type="button" class="primario" (click)="guardar()">Guardar</button>
+  </div>
+</dialog>

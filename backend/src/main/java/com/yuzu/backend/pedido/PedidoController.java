@@ -67,6 +67,11 @@ public class PedidoController {
         return servicio.enviar(id);
     }
 
+    @PostMapping("/{id}/precuenta")
+    public PrecuentaDto precuenta(@PathVariable Long id) {
+        return servicio.precuenta(id);
+    }
+
     @PostMapping("/{id}/anular")
     public PedidoDto anular(@PathVariable Long id) {
         return servicio.anular(id);

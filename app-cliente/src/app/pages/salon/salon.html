@@ -21,7 +21,8 @@
 } @else {
   <p class="resumen" role="status">
     <span class="punto libre"></span> {{ libres() }} {{ libres() === 1 ? 'libre' : 'libres' }}
-    <span class="punto ocupada"></span> {{ ocupadas() }} {{ ocupadas() === 1 ? 'ocupada' : 'ocupadas' }}
+    <span class="punto ocupada"></span> {{ enAtencion() }} en atención
+    <span class="punto precuenta"></span> {{ porCobrar() }} por cobrar
     @if (reservadas() > 0) {
       <span class="punto reservada"></span> {{ reservadas() }} {{ reservadas() === 1 ? 'reservada' : 'reservadas' }}
     }
@@ -37,6 +38,7 @@
             <a
               class="mesa"
               [class.ocupada]="m.pedido !== null"
+              [class.precuenta]="!!m.pedido?.precuentaEn"
               [class.unida]="m.unidaA !== null"
               [class.reservada]="m.reserva !== null && m.pedido === null"
               [routerLink]="['/mesas', m.irA]"
@@ -52,7 +54,7 @@
                 <span class="mesa-estado">Unida</span>
                 <span class="mesa-detalle">A la cuenta de la {{ m.unidaA }}</span>
               } @else if (m.pedido; as p) {
-                <span class="mesa-estado">Ocupada</span>
+                <span class="mesa-estado">{{ p.precuentaEn ? 'Por cobrar' : 'En atención' }}</span>
                 <span class="mesa-total">{{ soles(p.total) }}</span>
                 <span class="mesa-detalle">{{ p.mozo }} · {{ tiempo(p) }}</span>
                 @if (m.conMesas) {

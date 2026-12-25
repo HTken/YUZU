@@ -19,7 +19,7 @@ import {
   propinaPorcentaje,
   textoDescuento,
 } from '../../core/descuentos';
-import { PATRON_MONTO, aNumero, centavos, normalizar, soles, textoTiempo, ticketNumero } from '../../core/formato';
+import { PATRON_MONTO, aNumero, centavos, hora, normalizar, soles, textoTiempo, ticketNumero } from '../../core/formato';
 import { Mesa, MesasApi } from '../../core/mesas.api';
 import { Reserva, ReservasApi } from '../../core/reservas.api';
 import { horaReserva, textoMesas, textoPersonas } from '../../core/reservas';
@@ -33,6 +33,7 @@ import {
   TipoDescuento,
 } from '../../core/pedidos.api';
 import { imprimirNotaEntrega, imprimirTicket } from '../../core/ticket';
+import { ImpresionesCuenta } from './impresiones-cuenta';
 import { DatosEntrega } from '../llevar/datos-entrega';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
 import { ElegirCliente } from './elegir-cliente';
@@ -87,7 +88,7 @@ interface Confirmacion {
 /** Toma de pedido de una mesa: la carta a la izquierda y la cuenta a la derecha. */
 @Component({
   selector: 'app-pedido-mesa',
-  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente, DatosEntrega],
+  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente, DatosEntrega, ImpresionesCuenta],
   templateUrl: './pedido.html',
   styleUrls: [
     './pedido.css',
@@ -95,6 +96,7 @@ interface Confirmacion {
     './pedido-division.css',
     './pedido-clientes.css',
     './pedido-reservas.css',
+    './pedido-impresion.css',
   ],
 })
 export class PedidoMesa implements OnInit {
@@ -116,6 +118,7 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaMesas = viewChild.required(MesasCuenta);
   private readonly ventanaSeparado = viewChild.required(CobroSeparado);
   private readonly ventanaCliente = viewChild.required(ElegirCliente);
+  private readonly ventanaImpresiones = viewChild.required(ImpresionesCuenta);
   private readonly clientesApi = inject(ClientesApi);
   private readonly reservasApi = inject(ReservasApi);
 
@@ -128,6 +131,7 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaEntrega = viewChild.required(DatosEntrega);
 
   protected readonly soles = soles;
+  protected readonly hora = hora;
   protected readonly ticketNumero = ticketNumero;
   protected readonly metodos = METODOS;
   protected readonly etiquetaMetodo = etiquetaMetodo;
@@ -201,6 +205,13 @@ export class PedidoMesa implements OnInit {
     return !this.sinMesa && this.puedeCobrar() && cobrables > 0 && unidades > 1;
   });
   protected readonly pendientes = computed(() => this.pedido()?.pendientes ?? 0);
+  /** Si ya se envió alguna comanda (para reimprimirla). */
+  protected readonly hayComandas = computed(() => this.lineas().some((i) => i.estado !== 'PENDIENTE'));
+  /** La precuenta sale de lo enviado y sin nada pendiente (solo en mesas). */
+  protected readonly puedePrecuenta = computed(
+    () => !this.sinMesa && this.pendientes() === 0 && this.lineas().some((i) => i.estado !== 'PENDIENTE' && i.estado !== 'ANULADO'),
+  );
+
   /** Platos que cocina ya dejó listos y que el mozo tiene que llevar a la mesa. */
   protected readonly listos = computed(() => this.lineas().filter((i) => i.estado === 'LISTO').length);
 
@@ -744,6 +755,30 @@ export class PedidoMesa implements OnInit {
 
   protected enviar(): void {
     this.modificar((id) => this.api.enviar(id), 'Los productos nuevos se enviaron a cocina.');
+  }
+
+  /** Saca (o vuelve a sacar) la precuenta: la mesa queda "Por cobrar". */
+  protected sacarPrecuenta(): void {
+    const actual = this.pedido();
+    if (!actual || this.ocupado()) {
+      return;
+    }
+    this.limpiarMensajes();
+    this.ocupado.set(true);
+    this.api.precuenta(actual.id).subscribe({
+      next: ({ pedido, documento }) => {
+        this.listo(pedido);
+        this.ventanaImpresiones().mostrarPrecuenta(documento);
+      },
+      error: (e: HttpErrorResponse) => this.fallo(e),
+    });
+  }
+
+  protected verComandas(): void {
+    const p = this.pedido();
+    if (p) {
+      this.ventanaImpresiones().verComandas(p.id, p.etiqueta);
+    }
   }
 
   private modificar(peticion: (pedidoId: number) => Observable<Pedido>, mensajeOk = ''): void {

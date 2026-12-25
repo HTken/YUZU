@@ -95,6 +95,15 @@ public class SecurityConfig {
                 // Descuentos (a la cuenta o a un plato): solo el administrador.
                 .requestMatchers("/api/pedidos/*/descuento", "/api/pedidos/*/items/*/descuento").hasRole("ADMIN")
                 .requestMatchers("/api/pedidos/**").hasAnyRole("ADMIN", "CAJERO", "MOZO")
+                // Comandas y precuentas por imprimir: cualquiera del local (el equipo con la impresora y quien reimprime).
+                .requestMatchers("/api/impresiones/**").authenticated()
+                // Cómo salen la comanda, la precuenta y el ticket, y el logo: todos los ven (para imprimir),
+                // solo el administrador los cambia.
+                .requestMatchers(HttpMethod.GET, "/api/formatos/**").authenticated()
+                .requestMatchers("/api/formatos/**").hasRole("ADMIN")
+                // Áreas de preparación: todos las ven, solo el administrador las cambia.
+                .requestMatchers(HttpMethod.GET, "/api/areas/**").authenticated()
+                .requestMatchers("/api/areas/**").hasRole("ADMIN")
                 // Clientes frecuentes: administrador, cajero y mozo los registran y los ven. Ajustar puntos a mano y
                 // cambiar el programa de puntos es solo del administrador (van antes de la regla general).
                 .requestMatchers("/api/clientes/*/ajustes").hasRole("ADMIN")

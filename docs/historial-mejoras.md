@@ -4,6 +4,64 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Precuenta, comandas por área y formatos de impresión (25 dic 2026)**
+
+Pedido del dueño (con un ejemplo de otro sistema): la mesa con 3 fases (libre, comanda enviada y precuenta entregada),
+poder **imprimir la precuenta** (solo después de enviar una comanda), **reimprimir comanda y precuenta**, y
+**configurar la comanda, la precuenta y el comprobante**. Decisiones del dueño: la comanda sale sola **en la PC de
+cocina**; **áreas** separadas (Cocina, Bar…) desde ya; colores propios (libre crema/piedra `#F7F7F5` `#D6D6D0`
+`#4A4A45`, en atención ciruela `#F5F3FF` `#7E22CE`, por cobrar jade `#ECFDF5` `#047857`); y en los formatos poder
+mostrar u ocultar datos, elegir tamaño de letra, número de copias y logo.
+
+- **Mapa de mesas:** "Libre", "En atención" y "Por cobrar", cada una con su color; la mesa unida toma el de su cuenta y
+  la reservada sigue en azul. El resumen de arriba cuenta las tres.
+- **Precuenta** (pantalla de la mesa; mozo, cajero y administrador): aparece cuando ya se envió algo y no queda nada sin
+  enviar. Deja la mesa "Por cobrar" y entra a la cola de la impresora de caja; la segunda sale marcada "COPIA". **Si la
+  cuenta cambia** (agregar, quitar, anular, descuento, juntar, cobrar una parte), la precuenta deja de valer y la mesa
+  vuelve a "En atención".
+- **Comandas:** cada envío crea una comanda por área, con número del día (hora de Lima). Anular un plato ya enviado saca
+  un papel "ANULADO · NO PREPARAR". Se reimprimen desde la mesa ("Comandas (reimprimir)": en la impresora del área o en
+  este equipo) y desde Cocina ("Imprimir comanda").
+- **Impresora de este equipo** (botón del menú, todos los roles): se marca qué sale solo ahí (comandas de cada área,
+  precuentas). Se guarda en el equipo; el servidor entrega cada hoja **a un solo equipo**, solo lo creado desde que se
+  activó (hora del servidor) y en las últimas 3 horas. La ventana explica cómo hacer que Chrome imprima sin preguntar
+  en Windows (`--kiosk-printing`).
+- **Áreas** (Configuración > Áreas de preparación): la Cocina está siempre; hasta 6 más. Cada categoría elige "¿Dónde se
+  prepara?" (un área o "No se prepara"). No se puede apagar un área con categorías. La pantalla Cocina filtra por área y
+  lo recuerda en cada equipo. "Copiar la carta" crea en la sucursal las áreas que falten.
+- **Formatos** (Configuración > Comandas, precuenta y ticket): ancho 58/80, letra normal/grande/muy grande, 1 a 3
+  copias, título, mensaje, qué datos se muestran, logo, vista previa e "Imprimir prueba". El ancho y el mensaje del
+  ticket salieron de "Datos del negocio" (se guardan en el mismo lugar de antes). El aviso "no es comprobante de pago" no
+  se puede quitar.
+- Para llevar y delivery: sus comandas salen igual (con el nombre del cliente); no tienen botón de precuenta (ya tienen
+  la nota de entrega).
+- Backend: `V32__precuenta_comanda_formatos.sql` (`areas_preparacion`, `categorias.area_id`, `pedido_items.area_id`,
+  precuenta en `pedidos`, `impresiones`, `contador_comandas`, `formatos_impresion`, `logos_negocio`). Paquete nuevo
+  `impresion`. Endpoints: `POST /api/pedidos/{id}/precuenta`; `/api/impresiones` (`/pendientes`, `/ahora`, `/{id}`,
+  `/{id}/tomar`, `/{id}/reimprimir`); `/api/areas` (cambiar: ADMIN); `/api/formatos` y `/api/formatos/logo` (cambiar:
+  ADMIN). `PedidoDto.precuenta`, `PedidoResumenDto.precuentaEn`, `CategoriaDto.areaId`, el ticket trae `formato` y
+  `logo`, Cocina trae `areas`. Tema en vivo nuevo `IMPRESION`. `PUT /api/negocio` ya no exige ancho ni mensaje.
+
+**Verificado de verdad:** `mvn clean test` (**332 pruebas en verde**, 7 nuevas: `ReglasImpresionTest` (5) y
+**`PrecuentaComandaTest`** (2) contra un MySQL 8 real con Testcontainers: comandas por área, precuenta solo tras enviar,
+cada hoja la toma un solo equipo, se invalida al cambiar la cuenta, juntar mueve las comandas, copiar la carta crea las
+áreas, formatos y logo por restaurante, y otro restaurante no ve nada), `ng build` de los 2 frontends sin errores.
+**Probado en un navegador** (Playwright) con backend y base temporales (ya borrados) y tres "equipos" a la vez (PC de
+cocina, PC de caja y el celular del mozo), **capturando lo que se mandaba a imprimir**: las comandas de Cocina y Bar
+salieron en la PC de cocina en 0.6 s, la precuenta pedida desde el celular salió en la de caja, la mesa pasó de ciruela a
+jade, la reimpresión y el aviso de anulación salieron solos, el ticket salió con 2 copias, título y logo, y en celular
+(390 px) las pantallas nuevas se ven sin scroll de lado. **No probado:** en una impresora térmica real, la impresión sin
+preguntar de Chrome en Windows, ni en tu PC.
+
+Archivos — `backend/`: nuevos `V32__precuenta_comanda_formatos.sql`, paquete `impresion/`, `pedido/PrecuentaDto.java`,
+`pedido/PrecuentaEstadoDto.java`, pruebas `impresion/`; modificados en `pedido/`, `cocina/`, `caja/`, `catalogo/`,
+`negocio/NegocioService`, `carta/ProcesadorFotos`, `config/SecurityConfig`, `envivo/ReglasEnVivo` y su prueba.
+`app-cliente/`: nuevos `core/impresion.api.ts`, `core/documentos.ts`, `core/estacion-impresion.service.ts`,
+`pages/shell/impresora-equipo.*`, `pages/salon/impresiones-cuenta.*`, `pages/configuracion/impresion/`,
+`pages/configuracion/areas/` y CSS aparte (`salon-fases`, `pedido-impresion`, `cocina-areas`, `productos-areas`,
+`negocio-enlace`); modificados `core/ticket.ts` y las pantallas de mesas, cuenta, cocina, menú, productos y datos del
+negocio. Ningún `.css` existente se tocó. `app-plataforma/`: sin cambios.
+
 **Recuperar la contraseña por correo (18 dic 2026)**
 
 Pedido del dueño: si el administrador de un restaurante olvida su contraseña, hoy no tenía cómo volver a entrar.

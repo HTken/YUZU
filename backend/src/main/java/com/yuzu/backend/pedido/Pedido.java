@@ -189,6 +189,24 @@ public class Pedido {
     @Column(name = "entregado_en")
     private LocalDateTime entregadoEn;
 
+    /** Cuándo se sacó la precuenta (la mesa se ve "Por cobrar"); null si no, o si la cuenta cambió después. */
+    @Column(name = "precuenta_en")
+    private LocalDateTime precuentaEn;
+
+    @Column(name = "precuenta_por", length = 150)
+    private String precuentaPor;
+
+    /** Cuántas precuentas se sacaron desde el último cambio: desde la segunda salen como copia. */
+    @Column(name = "precuenta_veces", nullable = false)
+    private int precuentaVeces = 0;
+
+    /** La cuenta cambió: la precuenta que se entregó ya no vale. */
+    public void quitarPrecuenta() {
+        precuentaEn = null;
+        precuentaPor = null;
+        precuentaVeces = 0;
+    }
+
     /** Es para llevar o delivery (no es de una mesa). */
     public boolean esSinMesa() {
         return !MESA.equals(tipo);

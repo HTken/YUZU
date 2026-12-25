@@ -37,7 +37,7 @@ interface GrupoSalon {
   selector: 'app-salon-mesas',
   imports: [RouterLink],
   templateUrl: './salon.html',
-  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css'],
+  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
@@ -103,8 +103,14 @@ export class SalonMesas implements OnInit {
       .filter((g) => g.mesas.length > 0);
   });
 
-  protected readonly ocupadas = computed(() =>
-    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido !== null).length, 0),
+  /** Con comanda (en atención): todavía sin precuenta. */
+  protected readonly enAtencion = computed(() =>
+    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido !== null && !m.pedido.precuentaEn).length, 0),
+  );
+
+  /** Ya se les llevó la precuenta: falta cobrar. */
+  protected readonly porCobrar = computed(() =>
+    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => !!m.pedido?.precuentaEn).length, 0),
   );
 
   protected readonly libres = computed(() =>
@@ -132,7 +138,13 @@ export class SalonMesas implements OnInit {
   }
 
   protected etiquetaMesa(m: MesaEnSalon): string {
-    const estado = m.unidaA ? `unida a ${m.unidaA}` : m.pedido ? 'ocupada' : 'libre';
+    const estado = m.unidaA
+      ? `unida a ${m.unidaA}`
+      : m.pedido
+        ? m.pedido.precuentaEn
+          ? 'por cobrar'
+          : 'en atención'
+        : 'libre';
     const reserva = m.reserva ? `, reservada a las ${horaReserva(m.reserva.fechaHora)}` : '';
     const llama = m.llamadas.map((l) => (l.tipo === 'CUENTA' ? ', pide la cuenta' : ', llama al mozo')).join('');
     return `${m.mesa.nombre}, ${estado}${reserva}${llama}`;

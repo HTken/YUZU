@@ -35,6 +35,9 @@
       </p>
     }
     @if (pedido(); as p) {
+      @if (p.precuenta; as pre) {
+        <p class="estado-precuenta">Por cobrar · precuenta entregada a las {{ hora(pre.en) }} ({{ pre.por }})</p>
+      }
       @if (esMesaUnida()) {
         <p class="aviso-unida">Esta mesa está unida a la cuenta de la {{ p.mesa }}.</p>
       }
@@ -341,6 +344,17 @@
       <button type="button" class="primario ancho" [disabled]="pendientes() === 0 || ocupado()" (click)="enviar()">
         {{ pendientes() === 0 ? 'Nada nuevo por enviar' : 'Enviar a cocina (' + pendientes() + ')' }}
       </button>
+
+      @if (puedePrecuenta()) {
+        <button type="button" class="secundario ancho precuenta-boton" [disabled]="ocupado()" (click)="sacarPrecuenta()">
+          {{ pedido()?.precuenta ? 'Reimprimir precuenta' : 'Precuenta' }}
+        </button>
+      }
+      @if (hayComandas()) {
+        <button type="button" class="secundario ancho comandas-boton" (click)="verComandas()">
+          Comandas (reimprimir)
+        </button>
+      }
 
       @if (pedido() && esAdmin()) {
         <button type="button" class="peligro-ancho" [disabled]="ocupado()" (click)="pedirAnularPedido()">
@@ -852,3 +866,5 @@
 <app-cobro-separado (elegido)="alElegirParte($event)" />
 <app-elegir-cliente (elegido)="alElegirCliente($event)" />
 <app-datos-entrega (guardado)="alGuardarEntrega($event)" />
+
+<app-impresiones-cuenta />

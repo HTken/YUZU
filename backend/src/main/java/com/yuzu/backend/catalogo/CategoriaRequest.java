@@ -20,5 +20,8 @@ public record CategoriaRequest(
         Boolean activo,
 
         /** Si no se envía, se conserva lo que ya tenía (o "sí" en una categoría nueva). */
-        Boolean pasaPorCocina) {
+        Boolean pasaPorCocina,
+
+        /** El área donde se prepara: 0 = Cocina. Si no se envía, se conserva la que tenía. */
+        Long areaId) {
 }

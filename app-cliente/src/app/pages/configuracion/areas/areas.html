@@ -1,0 +1,60 @@
+<header class="cabecera">
+  <a routerLink="/configuracion" class="volver">Configuración</a>
+  <h1>Áreas de preparación</h1>
+  <p class="descripcion">
+    Cada área recibe su propia comanda. Después, en <a routerLink="/configuracion/productos">Productos</a>, elige a qué
+    área va cada categoría.
+  </p>
+</header>
+
+<div class="tarjeta">
+  @if (cargando()) {
+    <p>Cargando…</p>
+  } @else {
+    <ul class="areas">
+      @for (a of areas(); track a.id) {
+        <li [class.apagada]="!a.activo">
+          @if (editando() === a.id) {
+            <form class="edicion" (submit)="$event.preventDefault(); renombrar(a, nombre.value)">
+              <input #nombre type="text" maxlength="30" [value]="a.nombre" [attr.aria-label]="'Nuevo nombre de ' + a.nombre" />
+              <button type="submit" class="primario" [disabled]="ocupado()">Guardar</button>
+              <button type="button" class="secundario" (click)="editando.set(null)">Cancelar</button>
+            </form>
+          } @else {
+            <span class="datos">
+              <strong>{{ a.nombre }}</strong>
+              <small>
+                {{ a.categorias }} {{ a.categorias === 1 ? 'categoría' : 'categorías' }}
+                @if (!a.activo) {
+                  · apagada
+                }
+              </small>
+            </span>
+            @if (a.id !== 0) {
+              <span class="acciones">
+                <button type="button" class="enlace" (click)="editando.set(a.id)">Renombrar</button>
+                <button type="button" class="enlace" [disabled]="ocupado()" (click)="encender(a, !a.activo)">
+                  {{ a.activo ? 'Apagar' : 'Encender' }}
+                </button>
+              </span>
+            } @else {
+              <span class="fija">Siempre está</span>
+            }
+          }
+        </li>
+      }
+    </ul>
+
+    <form class="nueva" (submit)="$event.preventDefault(); crear(nueva)">
+      <label for="a-nueva">Nueva área</label>
+      <div>
+        <input #nueva id="a-nueva" type="text" maxlength="30" placeholder="Por ejemplo, Bar" />
+        <button type="submit" class="primario" [disabled]="ocupado()">Agregar</button>
+      </div>
+    </form>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</div>

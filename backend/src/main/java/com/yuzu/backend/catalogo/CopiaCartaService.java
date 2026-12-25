@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.impresion.AreaPreparacion;
+import com.yuzu.backend.impresion.AreaPreparacionRepository;
 import com.yuzu.backend.carta.FotosService;
 import com.yuzu.backend.carta.ProductoFoto;
 import com.yuzu.backend.carta.ProductoFotoRepository;
@@ -48,10 +50,12 @@ public class CopiaCartaService {
     private final PlanRepository planes;
     private final UsuarioRepository usuarios;
     private final Sucursales sucursales;
+    private final AreaPreparacionRepository areas;
 
     public CopiaCartaService(CategoriaRepository categorias, ProductoRepository productos, ProductoFotoRepository fotos,
                              InsumoRepository insumos, RecetaRepository recetas, RestauranteRepository restaurantes,
-                             PlanRepository planes, UsuarioRepository usuarios, Sucursales sucursales) {
+                             PlanRepository planes, UsuarioRepository usuarios, Sucursales sucursales,
+                             AreaPreparacionRepository areas) {
         this.categorias = categorias;
         this.productos = productos;
         this.fotos = fotos;
@@ -61,6 +65,7 @@ public class CopiaCartaService {
         this.planes = planes;
         this.usuarios = usuarios;
         this.sucursales = sucursales;
+        this.areas = areas;
     }
 
     /** Desde Configuración > Productos: solo el dueño, que puede entrar a las dos sucursales. */
@@ -75,6 +80,31 @@ public class CopiaCartaService {
                 .filter(r -> sucursales.puedeEntrar(usuario, r))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sucursal no encontrada"));
         return copiar(desde.getId(), aqui, request.insumosYRecetas());
+    }
+
+    /** El área con el mismo nombre en la sucursal de destino (se crea si no la tiene); null es la Cocina. */
+    private Long areaEnDestino(Long areaOrigen, Long desdeId, Long haciaId) {
+        if (areaOrigen == null) {
+            return null;
+        }
+        AreaPreparacion origen = areas.findByIdAndRestauranteId(areaOrigen, desdeId).orElse(null);
+        if (origen == null) {
+            return null;
+        }
+        AreaPreparacion destino = areas.findByRestauranteIdOrderByIdAsc(haciaId).stream()
+                .filter(a -> a.getNombre().equalsIgnoreCase(origen.getNombre()))
+                .findFirst()
+                .orElseGet(() -> {
+                    AreaPreparacion nueva = new AreaPreparacion();
+                    nueva.setRestauranteId(haciaId);
+                    nueva.setNombre(origen.getNombre());
+                    nueva.setCreadoEn(Tiempo.ahora());
+                    return areas.save(nueva);
+                });
+        if (!destino.isActivo()) {
+            destino.setActivo(true);
+        }
+        return destino.getId();
     }
 
     /** Copia de una sucursal a otra (también lo usa la consola al crear una sucursal). */
@@ -102,6 +132,7 @@ public class CopiaCartaService {
                 nueva.setOrden(c.getOrden());
                 nueva.setActivo(c.isActivo());
                 nueva.setPasaPorCocina(c.isPasaPorCocina());
+                nueva.setAreaId(areaEnDestino(c.getAreaId(), desdeId, haciaId));
                 destino = categorias.save(nueva).getId();
                 categoriaDestino.put(clave, destino);
                 categoriasNuevas++;

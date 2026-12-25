@@ -12,5 +12,6 @@ public record AnuladoCocinaDto(
         int cantidad,
         String nota,
         boolean yaEstabaListo,
-        String anuladoEn) {
+        String anuladoEn,
+        long areaId) {
 }

@@ -89,6 +89,8 @@
                   }
                   @if (!c.pasaPorCocina) {
                     <span class="etiqueta-inactiva">sin cocina</span>
+                  } @else if (c.areaId) {
+                    <span class="etiqueta-inactiva">{{ nombreArea(c.areaId) }}</span>
                   }
                 </span>
                 <span class="cuenta">{{ c.productos }}</span>
@@ -199,13 +201,19 @@
       Categoría activa
     </label>
 
-    <label class="marca-check">
-      <input type="checkbox" formControlName="pasaPorCocina" />
-      Pasa por cocina
-    </label>
+    <div class="campo">
+      <label for="c-lugar">¿Dónde se prepara?</label>
+      <select id="c-lugar" formControlName="lugar">
+        @for (a of opcionesArea(); track a.id) {
+          <option [ngValue]="a.id">{{ a.nombre }}</option>
+        }
+        <option [ngValue]="-1">No se prepara (se sirve directo)</option>
+      </select>
+    </div>
     <p class="ayuda aparte">
-      Desmárcala en categorías como las bebidas: sus productos no aparecen en la pantalla de cocina y
-      quedan listos para servir apenas el mozo envía la cuenta.
+      Cada área recibe su propia comanda. «No se prepara» sirve para bebidas embotelladas: quedan listas para servir
+      apenas el mozo envía. Las áreas se crean en
+      <a routerLink="/configuracion/areas">Configuración &gt; Áreas de preparación</a>.
     </p>
 
     @if (errorForm()) {

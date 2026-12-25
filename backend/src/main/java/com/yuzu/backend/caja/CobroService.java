@@ -169,6 +169,8 @@ public class CobroService {
         }
         items.saveAll(partidos);
         items.saveAll(parte);
+        // Lo que queda en la mesa cambió: su precuenta ya no vale.
+        cuenta.quitarPrecuenta();
 
         descontarInsumos(restauranteId, venta, parte);
         return cobro;

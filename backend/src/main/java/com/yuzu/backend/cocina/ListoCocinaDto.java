@@ -8,5 +8,6 @@ public record ListoCocinaDto(
         String nombre,
         int cantidad,
         String nota,
-        String listoEn) {
+        String listoEn,
+        long areaId) {
 }

@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { AnuladoCocina, Cocina as EstadoCocina, CocinaApi, ListoCocina, TicketCocina } from '../../core/cocina.api';
+import { Cocina as EstadoCocina, CocinaApi, TicketCocina } from '../../core/cocina.api';
+import { imprimirDocumentoDe } from '../../core/documentos';
+import { ImpresionApi } from '../../core/impresion.api';
 import { EnVivo } from '../../core/en-vivo.service';
 import { hora } from '../../core/formato';
 import { Sonido } from '../../core/sonido';
@@ -17,19 +19,29 @@ const MINUTOS_URGENTE = 20;
 @Component({
   selector: 'app-cocina',
   templateUrl: './cocina.html',
-  styleUrls: ['./cocina.css', './cocina-en-vivo.css'],
+  styleUrls: ['./cocina.css', './cocina-en-vivo.css', './cocina-areas.css'],
 })
 export class Cocina implements OnInit {
   private readonly api = inject(CocinaApi);
   private readonly destruccion = inject(DestroyRef);
   private readonly enVivo = inject(EnVivo);
   private readonly sonidos = inject(Sonido);
+  private readonly impresionApi = inject(ImpresionApi);
 
   protected readonly hora = hora;
 
-  protected readonly pendientes = signal<TicketCocina[]>([]);
-  protected readonly listos = signal<ListoCocina[]>([]);
-  protected readonly anulados = signal<AnuladoCocina[]>([]);
+  /** Todo lo que mandó el servidor; en pantalla se ve lo del área elegida. */
+  private readonly todo = signal<EstadoCocina>({ pendientes: [], listos: [], anulados: [], areas: [] });
+  protected readonly areas = computed(() => this.todo().areas ?? []);
+  /** null = todas las áreas. Se recuerda en este equipo (por ejemplo, la pantalla del bar). */
+  private readonly elegida = signal<number | null>(leerArea());
+  protected readonly areaElegida = computed(() => {
+    const id = this.elegida();
+    return id !== null && this.areas().some((a) => a.id === id) ? id : null;
+  });
+  protected readonly pendientes = computed(() => this.delArea(this.todo().pendientes));
+  protected readonly listos = computed(() => this.delArea(this.todo().listos));
+  protected readonly anulados = computed(() => this.delArea(this.todo().anulados));
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal('');
   protected readonly ocupado = signal(false);
@@ -92,8 +104,35 @@ export class Cocina implements OnInit {
     });
   }
 
+  private delArea<T extends { areaId: number }>(lista: T[]): T[] {
+    const id = this.areaElegida();
+    return id === null ? lista : lista.filter((x) => x.areaId === id);
+  }
+
+  protected elegirArea(id: number | null): void {
+    this.elegida.set(id);
+    guardarArea(id);
+    // Lo que aparece al cambiar de área no es "nuevo": no suena.
+    this.conocidos = new Set(this.pendientes().map((t) => t.clave));
+    this.anuladosConocidos = new Set(this.anulados().map((a) => a.id));
+    this.nuevos.set(new Set());
+  }
+
+  /** Vuelve a imprimir la comanda de este ticket en este equipo. */
+  protected reimprimir(t: TicketCocina): void {
+    if (t.impresionId === null) {
+      return;
+    }
+    this.error.set('');
+    this.impresionApi.documento(t.impresionId).subscribe({
+      next: (d) => void imprimirDocumentoDe({ ...d, copia: true }),
+      error: (e: HttpErrorResponse) => this.error.set(this.textoError(e, 'No se pudo preparar la comanda.')),
+    });
+  }
+
   private aplicar(estado: EstadoCocina): void {
-    const claves = new Set(estado.pendientes.map((t) => t.clave));
+    this.todo.set(estado);
+    const claves = new Set(this.pendientes().map((t) => t.clave));
     const llegaron = new Set<string>();
     if (this.conocidos !== null) {
       for (const clave of claves) {
@@ -105,14 +144,11 @@ export class Cocina implements OnInit {
     this.conocidos = claves;
 
     // Avisos de plato anulado que no se habían visto antes en esta pantalla.
-    const idsAnulados = new Set(estado.anulados.map((a) => a.id));
+    const idsAnulados = new Set(this.anulados().map((a) => a.id));
     const anuladosNuevos =
       this.anuladosConocidos !== null && [...idsAnulados].some((id) => !this.anuladosConocidos?.has(id));
     this.anuladosConocidos = idsAnulados;
 
-    this.pendientes.set(estado.pendientes);
-    this.listos.set(estado.listos);
-    this.anulados.set(estado.anulados);
     this.nuevos.set(llegaron);
     this.ahora.set(Date.now());
 
@@ -155,12 +191,10 @@ export class Cocina implements OnInit {
 
     peticion.subscribe({
       next: (estado) => {
+        this.todo.set(estado);
         // Lo que ya estaba en pantalla no vuelve a sonar como nuevo.
-        this.conocidos = new Set(estado.pendientes.map((t) => t.clave));
-        this.anuladosConocidos = new Set(estado.anulados.map((a) => a.id));
-        this.pendientes.set(estado.pendientes);
-        this.listos.set(estado.listos);
-        this.anulados.set(estado.anulados);
+        this.conocidos = new Set(this.pendientes().map((t) => t.clave));
+        this.anuladosConocidos = new Set(this.anulados().map((a) => a.id));
         this.nuevos.set(new Set());
         this.ahora.set(Date.now());
         this.ocupado.set(false);
@@ -230,5 +264,24 @@ export class Cocina implements OnInit {
   /** Un pitido para pedidos nuevos; dos pitidos más graves para un plato anulado. */
   private pitar(anulado = false): void {
     this.sonidos.pitar(anulado ? 'anulado' : 'nuevo');
+  }
+}
+
+const CLAVE_AREA = 'yuzu_cocina_area';
+
+function leerArea(): number | null {
+  try {
+    const guardada = localStorage.getItem(CLAVE_AREA);
+    return guardada === null || guardada === '' ? null : Number(guardada);
+  } catch {
+    return null;
+  }
+}
+
+function guardarArea(id: number | null): void {
+  try {
+    localStorage.setItem(CLAVE_AREA, id === null ? '' : String(id));
+  } catch {
+    // Sin almacenamiento: la próxima vez se ven todas.
   }
 }

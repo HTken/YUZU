@@ -23,20 +23,25 @@ import javax.imageio.stream.ImageOutputStream;
  * guarda como JPG. Así también se le quitan los datos ocultos de la foto original (por ejemplo, dónde se tomó).
  * Solo usa lo que trae Java: no hace falta ninguna librería aparte.
  */
-final class ProcesadorFotos {
+public final class ProcesadorFotos {
 
     static final float CALIDAD = 0.82f;
 
-    record Foto(byte[] jpg, int ancho, int alto) {
+    public record Foto(byte[] jpg, int ancho, int alto) {
     }
 
     private ProcesadorFotos() {
     }
 
     static Foto procesar(byte[] datos) {
+        return procesar(datos, ReglasFotos.LADO_MAXIMO);
+    }
+
+    /** Igual, pero con otro tamaño máximo (por ejemplo, el logo del ticket es más chico que la foto de un plato). */
+    public static Foto procesar(byte[] datos, int ladoMaximo) {
         ReglasFotos.exigirPeso(datos == null ? 0 : datos.length);
-        BufferedImage original = leer(datos);
-        int[] medidas = ReglasFotos.medidas(original.getWidth(), original.getHeight(), ReglasFotos.LADO_MAXIMO);
+        BufferedImage original = leer(datos, ladoMaximo);
+        int[] medidas = ReglasFotos.medidas(original.getWidth(), original.getHeight(), ladoMaximo);
         // Las medidas finales se calculan con la imagen ya leída (si se leyó 1 de cada N píxeles, ya viene más chica).
         BufferedImage achicada = new BufferedImage(medidas[0], medidas[1], BufferedImage.TYPE_INT_RGB);
         Graphics2D g = achicada.createGraphics();
@@ -55,7 +60,7 @@ final class ProcesadorFotos {
     }
 
     /** Abre la imagen revisando antes su tamaño en píxeles (sin abrirla entera). */
-    private static BufferedImage leer(byte[] datos) {
+    private static BufferedImage leer(byte[] datos, int ladoMaximo) {
         try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(datos))) {
             if (entrada == null) {
                 throw ReglasFotos.noEsFoto();
@@ -71,7 +76,7 @@ final class ProcesadorFotos {
                 int alto = lector.getHeight(0);
                 ReglasFotos.exigirPixeles(ancho, alto);
                 ImageReadParam parametros = lector.getDefaultReadParam();
-                int cada = ReglasFotos.submuestreo(ancho, alto, ReglasFotos.LADO_MAXIMO);
+                int cada = ReglasFotos.submuestreo(ancho, alto, ladoMaximo);
                 if (cada > 1) {
                     parametros.setSourceSubsampling(cada, cada, 0, 0);
                 }

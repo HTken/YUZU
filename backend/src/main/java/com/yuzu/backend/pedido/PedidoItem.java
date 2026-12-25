@@ -64,6 +64,10 @@ public class PedidoItem {
     @Column(name = "enviado_en")
     private LocalDateTime enviadoEn;
 
+    /** El área con la que se mandó (copia de la categoría al enviar); null es la Cocina. */
+    @Column(name = "area_id")
+    private Long areaId;
+
     /** false si la categoría del producto no pasa por cocina (por ejemplo, las bebidas). */
     @Column(name = "pasa_por_cocina", nullable = false)
     private boolean pasaPorCocina = true;

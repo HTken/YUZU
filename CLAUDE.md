@@ -21,17 +21,21 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V31` (la última es `V31__recuperar_clave.sql`; la próxima será `V32__...`).
+Migraciones Flyway: `V2` a `V32` (la última es `V32__precuenta_comanda_formatos.sql`; la próxima será `V33__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-**Resumen rápido (al 18 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
+**Resumen rápido (al 25 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V31` (la próxima, `V32`). `mvn clean test`: 325 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V32` (la próxima, `V33`). `mvn clean test`: 332 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **25 dic 2026: precuenta, comandas por área y formatos de impresión.** Mesas en 3 fases (libre, en atención en
+    ciruela, por cobrar en jade), precuenta tras enviar la comanda, comandas que salen solas en la PC con impresora
+    ("Impresora de este equipo"), reimpresión, áreas (Cocina, Bar…) y Configuración de comanda, precuenta y ticket con
+    logo. Ver `docs/historial-mejoras.md`. **Falta probarlo en la PC del dueño y en una impresora térmica.**
   - **18 dic 2026: recuperar la contraseña por correo** ("¿Olvidaste tu contraseña?" en el login: llega un código de 6
     números al correo **confirmado** y recién ahí se elige la nueva) y **confirmar el correo** de cada cuenta con un
     código (Configuración > Seguridad). Al cambiar una contraseña se cierran las otras sesiones de esa persona. Ver
@@ -70,7 +74,8 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
     - escanear con un celular de verdad los QR de la carta (necesita YUZU en internet: en la PC apuntan a `localhost`)
       y el QR del 2FA;
     - el sonido y la vibración de los avisos en celulares reales;
-    - el ticket en una impresora térmica real;
+    - la comanda, la precuenta y el ticket en una impresora térmica real, y la impresión sin preguntar de Chrome en
+      Windows (una PC de cocina aparte solo funcionará cuando YUZU esté en internet);
     - las sucursales en internet, con HTTPS y los subdominios reales.
   - Culqi:
     - confirmar que llega el aviso de **cobro exitoso** (`subscription.update.succeeded`), que en la prueba nunca
@@ -131,7 +136,7 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V32__...`). Nunca se edita una migración ya aplicada.
+  (`V33__...`). Nunca se edita una migración ya aplicada.
 - Sesiones: el token (de la consola y de los restaurantes) lleva la versión de la contraseña (`cv`), y
   `SesionConsolaInterceptor` / `SesionUsuarioInterceptor` la revisan en cada petición contra la base. Para cambiar una
   contraseña de un restaurante, usar `CodigosCorreoService.cambiarClave` (sube la versión y avisa por correo). En las

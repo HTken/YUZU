@@ -1,0 +1,21 @@
+/* Precuenta y comandas en la pantalla de la cuenta (va aparte de pedido.css). */
+.estado-precuenta {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border: 1.5px solid #047857;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+}
+
+.precuenta-boton {
+  margin-top: 10px;
+  border-color: #047857;
+  color: #047857;
+}
+
+.comandas-boton {
+  margin-top: 10px;
+}

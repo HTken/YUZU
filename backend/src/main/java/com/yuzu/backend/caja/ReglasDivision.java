@@ -114,6 +114,7 @@ final class ReglasDivision {
         parte.setEstado(original.getEstado());
         parte.setEnviadoEn(original.getEnviadoEn());
         parte.setPasaPorCocina(original.isPasaPorCocina());
+        parte.setAreaId(original.getAreaId());
         parte.setListoEn(original.getListoEn());
         parte.setServidoEn(original.getServidoEn());
         parte.setDescuentoTipo(original.getDescuentoTipo());

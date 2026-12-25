@@ -55,23 +55,45 @@ public class NegocioService {
         String ruc = ReglasNegocio.ruc(request.ruc());
         String direccion = ReglasNegocio.texto(request.direccion(), ReglasNegocio.DIRECCION_MAXIMO, "La dirección");
         String telefono = ReglasNegocio.telefono(request.telefono());
+        // El mensaje y el ancho del ticket ahora se cambian en "Comandas, precuenta y ticket": si no vienen, se quedan.
         String mensaje = ReglasNegocio.texto(request.mensajeTicket(), ReglasNegocio.MENSAJE_MAXIMO, "El mensaje");
-        int ancho = ReglasNegocio.ancho(request.anchoTicketMm());
+        Integer ancho = request.anchoTicketMm() == null ? null : ReglasNegocio.ancho(request.anchoTicketMm());
 
-        DatosNegocio fila = datos.findById(restauranteId).orElseGet(() -> {
-            DatosNegocio nueva = new DatosNegocio();
-            nueva.setRestauranteId(restauranteId);
-            return nueva;
-        });
+        DatosNegocio fila = filaDe(restauranteId);
         fila.setRazonSocial(razonSocial);
         fila.setRuc(ruc);
         fila.setDireccion(direccion);
         fila.setTelefono(telefono);
-        fila.setMensajeTicket(mensaje);
-        fila.setAnchoTicketMm(ancho);
+        if (request.mensajeTicket() != null) {
+            fila.setMensajeTicket(mensaje);
+        }
+        if (ancho != null) {
+            fila.setAnchoTicketMm(ancho);
+        }
         fila.setActualizadoEn(Tiempo.ahora());
         datos.save(fila);
 
         return datos(restauranteId);
+    }
+
+    /** El ancho del papel y el mensaje del ticket (se cambian desde los formatos de impresión). */
+    @Transactional
+    public void guardarPapelDelTicket(Long restauranteId, int ancho, String mensaje) {
+        DatosNegocio fila = filaDe(restauranteId);
+        fila.setAnchoTicketMm(ReglasNegocio.ancho(ancho));
+        fila.setMensajeTicket(ReglasNegocio.texto(mensaje, ReglasNegocio.MENSAJE_MAXIMO, "El mensaje"));
+        fila.setActualizadoEn(Tiempo.ahora());
+        datos.save(fila);
+    }
+
+    /** La fila guardada o una nueva con lo de siempre (agradecimiento por defecto y papel de 80 mm). */
+    private DatosNegocio filaDe(Long restauranteId) {
+        return datos.findById(restauranteId).orElseGet(() -> {
+            DatosNegocio nueva = new DatosNegocio();
+            nueva.setRestauranteId(restauranteId);
+            nueva.setMensajeTicket(ReglasNegocio.MENSAJE_POR_DEFECTO);
+            nueva.setAnchoTicketMm(ReglasNegocio.ANCHO_POR_DEFECTO);
+            return nueva;
+        });
     }
 }

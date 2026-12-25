@@ -37,6 +37,10 @@ public class Categoria {
     @Column(name = "pasa_por_cocina", nullable = false)
     private boolean pasaPorCocina = true;
 
+    /** A qué área va lo que se prepara; null es la Cocina. */
+    @Column(name = "area_id")
+    private Long areaId;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

@@ -1,0 +1,95 @@
+/* Las 3 fases de una mesa, con los colores elegidos por el dueño (va aparte de salon.css):
+   libre = crema y piedra; con comanda (en atención) = ciruela; precuenta (por cobrar) = jade. */
+
+.mesa {
+  border-color: #d6d6d0;
+  background: #f7f7f5;
+  color: #4a4a45;
+}
+
+.mesa:hover {
+  background: #efefeb;
+}
+
+.mesa .mesa-detalle {
+  color: #5c5c56;
+}
+
+.mesa .mesa-estado {
+  color: #4a4a45;
+}
+
+.mesa .mesa-estado::before {
+  background: #a3a39b;
+}
+
+/* Con comanda: en atención. */
+.mesa.ocupada {
+  border-color: #7e22ce;
+  background: #f5f3ff;
+  color: #7e22ce;
+}
+
+.mesa.ocupada:hover {
+  background: #ede9fe;
+}
+
+.mesa.ocupada .mesa-estado,
+.mesa.ocupada .mesa-detalle {
+  color: #7e22ce;
+}
+
+.mesa.ocupada .mesa-estado::before {
+  background: #7e22ce;
+}
+
+/* Precuenta entregada: por cobrar. */
+.mesa.ocupada.precuenta {
+  border-color: #047857;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.mesa.ocupada.precuenta:hover {
+  background: #d1fae5;
+}
+
+.mesa.ocupada.precuenta .mesa-estado,
+.mesa.ocupada.precuenta .mesa-detalle {
+  color: #047857;
+}
+
+.mesa.ocupada.precuenta .mesa-estado::before {
+  background: #047857;
+}
+
+/* La mesa reservada (libre) conserva su estilo azul de línea. */
+.mesa.reservada {
+  color: var(--texto);
+}
+
+.mesa.reservada .mesa-estado {
+  color: #2a4f9e;
+}
+
+.mesa.reservada .mesa-estado::before {
+  background: #3b66c4;
+}
+
+.mesa.reservada:hover {
+  background: #e6edfb;
+}
+
+/* Puntos del resumen de arriba. */
+.punto.libre {
+  background: #a3a39b;
+}
+
+.punto.ocupada {
+  background: #7e22ce;
+}
+
+.punto.precuenta {
+  margin-left: 10px;
+  background: #047857;
+}

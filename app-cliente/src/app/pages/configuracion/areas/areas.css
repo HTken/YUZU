@@ -1,0 +1,126 @@
+/* Configuración > Áreas de preparación. */
+.cabecera {
+  margin-bottom: 20px;
+}
+
+.volver,
+.descripcion a {
+  color: var(--hoja);
+  font-weight: 600;
+}
+
+h1 {
+  margin: 4px 0 6px;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.descripcion {
+  max-width: 640px;
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.tarjeta {
+  max-width: 640px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.areas {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.areas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e3e8e2;
+}
+
+.areas li.apagada strong {
+  color: var(--texto-suave);
+}
+
+.datos {
+  display: grid;
+}
+
+.datos small,
+.fija {
+  color: var(--texto-suave);
+}
+
+.edicion,
+.nueva div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.nueva label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+input {
+  flex: 1;
+  min-width: 160px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.primario,
+.secundario {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario {
+  border: 0;
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+.secundario {
+  border: 1.5px solid var(--borde);
+  background: #fff;
+  color: var(--hoja);
+}
+
+.enlace {
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--hoja);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario:focus-visible,
+.secundario:focus-visible,
+.enlace:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.error {
+  color: var(--error);
+}

@@ -14,7 +14,7 @@ import com.yuzu.backend.cliente.ClienteEnCuentaDto;
  *
  * subtotal = lo pedido sin descuentos (sin contar lo anulado); descuentoItems = la suma de los descuentos de cada
  * plato; descuentoCuenta = el descuento a toda la cuenta (su regla va en descuentoTipo/descuentoValor);
- * total = lo que se cobra.
+ * total = lo que se cobra. precuenta: cuándo y quién la sacó (la mesa está "Por cobrar"), o null.
  */
 public record PedidoDto(
         Long id,
@@ -38,5 +38,6 @@ public record PedidoDto(
         String descuentoMotivo,
         String descuentoPor,
         BigDecimal total,
-        int pendientes) {
+        int pendientes,
+        PrecuentaEstadoDto precuenta) {
 }

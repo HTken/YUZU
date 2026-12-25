@@ -1,0 +1,9 @@
+/* El enlace a "Comandas, precuenta y ticket". */
+.aparte {
+  margin: 0 0 20px;
+}
+
+.aparte a {
+  color: var(--hoja);
+  font-weight: 700;
+}

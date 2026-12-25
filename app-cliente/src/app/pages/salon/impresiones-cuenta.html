@@ -1,0 +1,77 @@
+<dialog #dlgPrecuenta aria-labelledby="titulo-precuenta">
+  @if (precuenta(); as d) {
+    @if (d.precuenta; as p) {
+      <h2 id="titulo-precuenta">Precuenta de {{ p.etiqueta }}</h2>
+      <p class="monto">{{ soles(p.total) }}</p>
+      <p class="ayuda">La mesa quedó como <strong>Por cobrar</strong>.</p>
+      @if (estacion.config().precuentas) {
+        <p class="ayuda">Está saliendo por la impresora de este equipo.</p>
+      } @else {
+        <p class="ayuda">
+          Sale sola en la computadora de caja si tiene activada «Precuentas» en «Impresora de este equipo».
+        </p>
+      }
+      <div class="botones">
+        <button type="button" class="secundario" (click)="imprimirPrecuentaAqui()">
+          {{ estacion.config().precuentas ? 'Imprimir otra copia aquí' : 'Imprimir en este equipo' }}
+        </button>
+        <button type="button" class="primario" (click)="cerrarPrecuenta()">Listo</button>
+      </div>
+    }
+  }
+</dialog>
+
+<dialog #dlgComandas aria-labelledby="titulo-comandas">
+  <h2 id="titulo-comandas">Comandas · {{ titulo() }}</h2>
+
+  @if (cargando()) {
+    <p class="ayuda">Cargando…</p>
+  } @else if (comandas().length === 0 && !error()) {
+    <p class="ayuda">Todavía no hay comandas para reimprimir en esta cuenta.</p>
+  } @else {
+    <ul class="comandas">
+      @for (c of comandas(); track c.id) {
+        <li [class.anulacion]="c.tipo === 'ANULACION'">
+          <p class="encabezado">
+            <strong>
+              @if (c.tipo === 'ANULACION') {
+                Aviso de anulación
+              } @else {
+                Comanda N.° {{ c.numero }}
+              }
+              · {{ c.area }}
+            </strong>
+            <small>{{ hora(c.creadoEn) }} · {{ c.creadoPor }}</small>
+          </p>
+          <ul class="platos">
+            @for (i of c.items; track $index) {
+              <li>
+                {{ i.cantidad }}× {{ i.nombre }}
+                @if (i.nota) {
+                  <em>({{ i.nota }})</em>
+                }
+              </li>
+            }
+          </ul>
+          <div class="acciones">
+            <button type="button" class="secundario" [disabled]="ocupado()" (click)="reimprimir(c)">
+              Reimprimir en {{ c.area }}
+            </button>
+            <button type="button" class="enlace" (click)="imprimirAqui(c)">Imprimir aquí</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (aviso()) {
+    <p class="aviso-ok" role="status">{{ aviso() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="botones">
+    <button type="button" class="primario" (click)="cerrarComandas()">Cerrar</button>
+  </div>
+</dialog>

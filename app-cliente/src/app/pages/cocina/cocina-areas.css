@@ -1,0 +1,48 @@
+/* Áreas de preparación en la pantalla de cocina (va aparte de cocina.css). */
+.filtro-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.filtro-areas button {
+  height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filtro-areas button[aria-pressed='true'] {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+  color: var(--hoja);
+}
+
+.filtro-areas button:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.area-ticket {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.imprimir-ticket {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}

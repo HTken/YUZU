@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.impresion.DocumentoImpresionDto;
+import com.yuzu.backend.impresion.ImpresionesService;
+import com.yuzu.backend.impresion.ReglasImpresion;
 import com.yuzu.backend.catalogo.Categoria;
 import com.yuzu.backend.cliente.ClienteEnCuentaDto;
 import com.yuzu.backend.cliente.ClienteRepository;
@@ -58,6 +62,7 @@ public class PedidosService {
     private final ClienteRepository clientes;
     private final Sucursales sucursales;
     private final ContadorOrdenes contador;
+    private final ImpresionesService impresiones;
 
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
 
@@ -70,7 +75,7 @@ public class PedidosService {
                           UsuarioRepository usuarios,
                           MesaUnidaRepository mesasUnidas,
                           ClienteRepository clientes, Sucursales sucursales,
-                          ContadorOrdenes contador) {
+                          ContadorOrdenes contador, ImpresionesService impresiones) {
         this.pedidos = pedidos;
         this.items = items;
         this.mesas = mesas;
@@ -82,6 +87,7 @@ public class PedidosService {
         this.clientes = clientes;
         this.sucursales = sucursales;
         this.contador = contador;
+        this.impresiones = impresiones;
     }
 
     // ------------------------------------------------------------------ consultas
@@ -113,7 +119,8 @@ public class PedidosService {
                             p.getId(), p.getMesaId(), p.getMozo(), iso(p.getAbiertoEn()),
                             CalculosPedido.totales(p, lista).total(), unidades(lista), pendientes(lista),
                             cuantos(lista, ENVIADO), cuantos(lista, LISTO),
-                            unidasPorPedido.getOrDefault(p.getId(), List.of()));
+                            unidasPorPedido.getOrDefault(p.getId(), List.of()),
+                            iso(p.getPrecuentaEn()));
                 })
                 .toList();
     }
@@ -171,12 +178,17 @@ public class PedidosService {
         mesasUnidas.liberarDeLaCuenta(restauranteId, pedido.getId());
 
         // Lo que ya estaba en cocina se anula también, y cocina recibe el aviso para no prepararlo.
+        List<PedidoItem> avisar = new ArrayList<>();
         for (PedidoItem item : items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId())) {
             if (ENVIADO.equals(item.getEstado()) || LISTO.equals(item.getEstado())) {
                 anularPlato(item, ahora);
                 items.save(item);
+                if (item.isAvisoCocina()) {
+                    avisar.add(item);
+                }
             }
         }
+        impresiones.anulaciones(pedido, avisar, ahora);
         return armar(pedidos.save(pedido));
     }
 
@@ -225,6 +237,7 @@ public class PedidosService {
             item.setNota(nota);
             items.save(item);
         }
+        pedido.quitarPrecuenta();
         return armar(pedido);
     }
 
@@ -238,6 +251,7 @@ public class PedidosService {
         item.setCantidad(request.cantidad());
         item.setNota(limpiar(request.nota()));
         items.save(item);
+        pedido.quitarPrecuenta();
         return armar(pedido);
     }
 
@@ -249,6 +263,7 @@ public class PedidosService {
         exigirPendiente(item);
 
         items.delete(item);
+        pedido.quitarPrecuenta();
         return armar(pedido);
     }
 
@@ -270,13 +285,15 @@ public class PedidosService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay productos nuevos para enviar a cocina");
         }
 
-        Map<Long, Boolean> pasaPorCocina = categoriasQuePasanPorCocina(restauranteId);
+        Map<Long, Preparacion> preparacion = preparacionPorProducto(restauranteId);
 
         LocalDateTime ahora = ahora();
         for (PedidoItem item : pendientes) {
-            boolean cocina = pasaPorCocina.getOrDefault(item.getProductoId(), true);
+            Preparacion donde = preparacion.getOrDefault(item.getProductoId(), new Preparacion(true, null));
+            boolean cocina = donde.pasa();
             item.setEnviadoEn(ahora);
             item.setPasaPorCocina(cocina);
+            item.setAreaId(cocina ? donde.areaId() : null);
             if (cocina) {
                 item.setEstado(ENVIADO);
             } else {
@@ -285,7 +302,33 @@ public class PedidosService {
             }
         }
         items.saveAll(pendientes);
+        // Una comanda por área con lo que se prepara (las bebidas que se sirven directo no van).
+        impresiones.comandas(pedido, pendientes.stream().filter(PedidoItem::isPasaPorCocina).toList(), ahora);
+        pedido.quitarPrecuenta();
         return armar(pedido);
+    }
+
+    /**
+     * Saca la precuenta: la mesa queda "Por cobrar" y el documento entra a la cola de la impresora de caja. Solo
+     * después de enviar la comanda y sin nada pendiente.
+     */
+    @Transactional
+    public PrecuentaDto precuenta(Long pedidoId) {
+        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = abierto(pedidoId);
+        List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
+        ReglasImpresion.exigirPrecuenta(
+                lista.stream().anyMatch(i -> ENVIADO.equals(i.getEstado()) || LISTO.equals(i.getEstado())
+                        || SERVIDO.equals(i.getEstado())),
+                lista.stream().anyMatch(i -> PENDIENTE.equals(i.getEstado())));
+
+        LocalDateTime ahora = ahora();
+        pedido.setPrecuentaEn(ahora);
+        pedido.setPrecuentaPor(nombreDeQuienAtiende(restauranteId));
+        pedido.setPrecuentaVeces(pedido.getPrecuentaVeces() + 1);
+        pedidos.save(pedido);
+        DocumentoImpresionDto documento = impresiones.precuenta(pedido, lista, pedido.getPrecuentaVeces(), ahora);
+        return new PrecuentaDto(armar(pedido), documento);
     }
 
     /** Anula un producto que ya estaba en cocina. Solo el administrador (ver SecurityConfig). */
@@ -299,8 +342,13 @@ public class PedidosService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Solo se anulan los productos que ya se enviaron a cocina. Los demás se pueden quitar directamente.");
         }
-        anularPlato(item, ahora());
+        LocalDateTime ahora = ahora();
+        anularPlato(item, ahora);
         items.save(item);
+        if (item.isAvisoCocina()) {
+            impresiones.anulaciones(pedido, List.of(item), ahora);
+        }
+        pedido.quitarPrecuenta();
         return armar(pedido);
     }
 
@@ -352,6 +400,9 @@ public class PedidosService {
                     "El pedido ya se cobró: el costo de envío ya no se puede cambiar");
         }
         aplicarEntrega(pedido, datos);
+        if (ABIERTO.equals(pedido.getEstado())) {
+            pedido.quitarPrecuenta();
+        }
         pedidos.save(pedido);
         return armar(pedido);
     }
@@ -499,6 +550,7 @@ public class PedidosService {
                 plato.setPedidoId(pedido.getId());
             }
             items.saveAll(platosDeLaOtra);
+            impresiones.moverDeCuenta(restauranteId, otra.getId(), pedido.getId());
 
             // Las mesas que la otra cuenta tenía unidas también pasan a esta.
             List<MesaUnida> unidasDeLaOtra = mesasUnidas.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId,
@@ -516,7 +568,9 @@ public class PedidosService {
 
             otra.setEstado(Pedido.UNIDA);
             otra.setCerradoEn(ahora());
+            otra.quitarPrecuenta();
             pedidos.saveAndFlush(otra);
+            pedido.quitarPrecuenta();
         }
 
         MesaUnida unida = new MesaUnida();
@@ -606,6 +660,7 @@ public class PedidosService {
         pedido.setDescuentoValor(d.valor());
         pedido.setDescuentoMotivo(d.motivo());
         pedido.setDescuentoPor(nombreDeQuienAtiende(restauranteId));
+        pedido.quitarPrecuenta();
         pedidos.save(pedido);
         return armar(pedido);
     }
@@ -617,6 +672,7 @@ public class PedidosService {
         pedido.setDescuentoValor(null);
         pedido.setDescuentoMotivo(null);
         pedido.setDescuentoPor(null);
+        pedido.quitarPrecuenta();
         pedidos.save(pedido);
         return armar(pedido);
     }
@@ -638,6 +694,7 @@ public class PedidosService {
         item.setDescuentoMotivo(d.motivo());
         item.setDescuentoPor(nombreDeQuienAtiende(restauranteId));
         items.save(item);
+        pedido.quitarPrecuenta();
         return armar(pedido);
     }
 
@@ -651,6 +708,7 @@ public class PedidosService {
         item.setDescuentoMotivo(null);
         item.setDescuentoPor(null);
         items.save(item);
+        pedido.quitarPrecuenta();
         return armar(pedido);
     }
 
@@ -738,15 +796,19 @@ public class PedidosService {
         items.save(item);
     }
 
-    /** Para cada producto de la carta, si su categoría pasa por cocina. */
-    private Map<Long, Boolean> categoriasQuePasanPorCocina(Long restauranteId) {
-        Map<Long, Boolean> porCategoria = new HashMap<>();
+    /** Si un producto se prepara y en qué área (null = Cocina). */
+    private record Preparacion(boolean pasa, Long areaId) {
+    }
+
+    /** Para cada producto de la carta, dónde se prepara según su categoría. */
+    private Map<Long, Preparacion> preparacionPorProducto(Long restauranteId) {
+        Map<Long, Preparacion> porCategoria = new HashMap<>();
         for (Categoria c : categorias.findByRestauranteIdOrderByOrdenAscNombreAsc(restauranteId)) {
-            porCategoria.put(c.getId(), c.isPasaPorCocina());
+            porCategoria.put(c.getId(), new Preparacion(c.isPasaPorCocina(), c.getAreaId()));
         }
-        Map<Long, Boolean> porProducto = new HashMap<>();
+        Map<Long, Preparacion> porProducto = new HashMap<>();
         for (Producto p : productos.findByRestauranteIdOrderByNombreAsc(restauranteId)) {
-            porProducto.put(p.getId(), porCategoria.getOrDefault(p.getCategoriaId(), true));
+            porProducto.put(p.getId(), porCategoria.getOrDefault(p.getCategoriaId(), new Preparacion(true, null)));
         }
         return porProducto;
     }
@@ -810,7 +872,9 @@ public class PedidosService {
                 pedido.getDescuentoMotivo(),
                 pedido.getDescuentoPor(),
                 totales.total(),
-                pendientes(lista));
+                pendientes(lista),
+                pedido.getPrecuentaEn() == null ? null
+                        : new PrecuentaEstadoDto(iso(pedido.getPrecuentaEn()), pedido.getPrecuentaPor()));
     }
 
     private static int unidades(List<PedidoItem> lista) {
@@ -825,8 +889,9 @@ public class PedidosService {
         return (int) lista.stream().filter(i -> PENDIENTE.equals(i.getEstado())).count();
     }
 
+    /** En microsegundos, como los guarda MySQL: así la hora de un envío es igual en sus platos y en su comanda. */
     private static LocalDateTime ahora() {
-        return LocalDateTime.now(ZoneOffset.UTC);
+        return LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     }
 
     private static String iso(LocalDateTime fecha) {

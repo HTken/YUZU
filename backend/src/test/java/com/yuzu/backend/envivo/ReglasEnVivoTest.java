@@ -15,14 +15,16 @@ class ReglasEnVivoTest {
 
     @Test
     void unCambioEnUnaCuentaActualizaLasMesasYLaCocina() {
-        assertEquals(List.of("PEDIDOS", "COCINA"), ReglasEnVivo.temas("POST", "/api/pedidos/12/enviar", 200));
-        assertEquals(List.of("PEDIDOS", "COCINA"), ReglasEnVivo.temas("delete", "/api/pedidos/12/items/3", 204));
-        assertEquals(List.of("PEDIDOS", "COCINA"), ReglasEnVivo.temas("POST", "/api/pedidos/llevar", 200));
+        assertEquals(List.of("PEDIDOS", "COCINA", "IMPRESION"), ReglasEnVivo.temas("POST", "/api/pedidos/12/enviar", 200));
+        assertEquals(List.of("PEDIDOS", "COCINA", "IMPRESION"), ReglasEnVivo.temas("delete", "/api/pedidos/12/items/3", 204));
+        assertEquals(List.of("PEDIDOS", "COCINA", "IMPRESION"), ReglasEnVivo.temas("POST", "/api/pedidos/llevar", 200));
     }
 
     @Test
     void cocinaActualizaSuPantallaYLasMesas() {
         assertEquals(List.of("COCINA", "PEDIDOS"), ReglasEnVivo.temas("POST", "/api/cocina/listo", 200));
+        assertEquals(List.of("IMPRESION"), ReglasEnVivo.temas("POST", "/api/impresiones/7/reimprimir", 201));
+        assertEquals(List.of(), ReglasEnVivo.temas("POST", "/api/impresiones/7/tomar", 204));
     }
 
     @Test

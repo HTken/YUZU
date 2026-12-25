@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.impresion.FormatosService;
+import com.yuzu.backend.impresion.ReglasImpresion;
 import com.yuzu.backend.cliente.Cliente;
 import com.yuzu.backend.cliente.ClienteRepository;
 import com.yuzu.backend.restaurante.Sucursales;
@@ -39,13 +41,15 @@ public class TicketService {
     private final NegocioService negocio;
     private final ClienteRepository clientes;
     private final Sucursales sucursales;
+    private final FormatosService formatos;
 
     public TicketService(PedidoRepository pedidos,
                          PedidoItemRepository items,
                          PagoPedidoRepository pagos,
                          MesaRepository mesas,
                          NegocioService negocio,
-                         ClienteRepository clientes, Sucursales sucursales) {
+                         ClienteRepository clientes, Sucursales sucursales,
+                         FormatosService formatos) {
         this.pedidos = pedidos;
         this.items = items;
         this.pagos = pagos;
@@ -53,6 +57,7 @@ public class TicketService {
         this.negocio = negocio;
         this.clientes = clientes;
         this.sucursales = sucursales;
+        this.formatos = formatos;
     }
 
     @Transactional(readOnly = true)
@@ -97,6 +102,7 @@ public class TicketService {
                 Tiempo.iso(pedido.getCerradoEn()), lineas, subtotal, descuentos, pedido.getTotalCobrado(),
                 pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo(), cliente, pedido.getPuntosGanados(),
                 pedido.getPuntosCanjeados(), pedido.getDescuentoPuntos(), pedido.getTipo(), pedido.getCostoEnvio(),
-                pedido.getContactoNombre(), pedido.getContactoTelefono(), pedido.getDireccion(), pedido.getReferencia());
+                pedido.getContactoNombre(), pedido.getContactoTelefono(), pedido.getDireccion(), pedido.getReferencia(),
+                formatos.formato(restauranteId, ReglasImpresion.TICKET), formatos.logo(restauranteId));
     }
 }

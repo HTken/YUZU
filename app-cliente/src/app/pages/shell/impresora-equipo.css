@@ -1,0 +1,133 @@
+/* La ventana "Impresora de este equipo". */
+dialog {
+  width: min(520px, 94vw);
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--texto);
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.ayuda {
+  margin: 0 0 16px;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.opcion:has(input:checked) {
+  border-color: var(--hoja);
+  background: var(--hoja-suave);
+}
+
+.opcion input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--hoja);
+}
+
+details {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--hoja);
+}
+
+details ol {
+  padding-left: 20px;
+}
+
+.comando {
+  display: block;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--hoja-suave);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.error {
+  color: var(--error);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hueco {
+  flex: 1;
+}
+
+.primario,
+.secundario {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario {
+  border: 0;
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+.secundario {
+  border: 1.5px solid var(--borde);
+  background: #fff;
+  color: var(--hoja);
+}
+
+.secundario.chico {
+  height: 36px;
+}
+
+.primario:focus-visible,
+.secundario:focus-visible,
+summary:focus-visible,
+.opcion:has(input:focus-visible) {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}

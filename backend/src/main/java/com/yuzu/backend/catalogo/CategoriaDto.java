@@ -6,11 +6,13 @@ public record CategoriaDto(
         int orden,
         boolean activo,
         boolean pasaPorCocina,
+        long areaId,
         int productos,
         int productosActivos) {
 
     public static CategoriaDto desde(Categoria c, int productos, int productosActivos) {
-        return new CategoriaDto(c.getId(), c.getNombre(), c.getOrden(), c.isActivo(), c.isPasaPorCocina(), productos,
+        return new CategoriaDto(c.getId(), c.getNombre(), c.getOrden(), c.isActivo(), c.isPasaPorCocina(),
+                c.getAreaId() == null ? 0 : c.getAreaId(), productos,
                 productosActivos);
     }
 }

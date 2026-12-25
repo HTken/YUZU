@@ -1,0 +1,117 @@
+<header class="cabecera">
+  <a routerLink="/configuracion" class="volver">Configuración</a>
+  <h1>Comandas, precuenta y ticket</h1>
+  <p class="descripcion">Cómo sale cada papel. A la derecha ves cómo queda antes de guardar.</p>
+</header>
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando…</p>
+} @else if (errorCarga()) {
+  <div class="aviso-estado con-error" role="alert">
+    <p>{{ errorCarga() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <section class="tarjeta logo" aria-labelledby="t-logo">
+    <div>
+      <h2 id="t-logo">Logo del local</h2>
+      <p class="ayuda">Sale arriba en la precuenta y el ticket. Mejor en blanco y negro, con fondo claro.</p>
+    </div>
+    @if (datos()?.logo; as logo) {
+      <img [src]="logo" alt="Logo actual" />
+    }
+    <div class="acciones">
+      <label class="secundario archivo">
+        {{ subiendoLogo() ? 'Guardando…' : datos()?.logo ? 'Cambiar logo' : 'Subir logo' }}
+        <input type="file" accept="image/png,image/jpeg" [disabled]="subiendoLogo()" (change)="elegirLogo($event)" />
+      </label>
+      @if (datos()?.logo) {
+        <button type="button" class="enlace" [disabled]="subiendoLogo()" (click)="quitarLogo()">Quitar</button>
+      }
+    </div>
+  </section>
+
+  <div class="pestanas" role="tablist" aria-label="Documento">
+    @for (d of documentos; track d.id) {
+      <button type="button" role="tab" [attr.aria-selected]="elegido() === d.id" (click)="elegir(d.id)">
+        {{ d.nombre }}
+      </button>
+    }
+  </div>
+
+  <div class="columnas">
+    @if (actual(); as f) {
+      <form class="tarjeta" (submit)="$event.preventDefault(); guardar()">
+        <p class="ayuda">{{ info().ayuda }}</p>
+
+        <fieldset class="en-linea">
+          <legend>Ancho del papel</legend>
+          <label><input type="radio" name="ancho" [checked]="f.anchoMm === 80" (change)="cambiar({ anchoMm: 80 })" /> 80 mm</label>
+          <label><input type="radio" name="ancho" [checked]="f.anchoMm === 58" (change)="cambiar({ anchoMm: 58 })" /> 58 mm</label>
+        </fieldset>
+
+        <div class="dos">
+          <div class="campo">
+            <label for="f-letra">Tamaño de letra</label>
+            <select id="f-letra" [value]="f.letra" (change)="cambiarLetra($any($event.target).value)">
+              <option value="NORMAL" [selected]="f.letra === 'NORMAL'">Normal</option>
+              <option value="GRANDE" [selected]="f.letra === 'GRANDE'">Grande</option>
+              <option value="MUY_GRANDE" [selected]="f.letra === 'MUY_GRANDE'">Muy grande</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="f-copias">Copias</label>
+            <select id="f-copias" (change)="cambiar({ copias: +$any($event.target).value })">
+              @for (n of [1, 2, 3]; track n) {
+                <option [value]="n" [selected]="f.copias === n">{{ n }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="f-titulo">Título</label>
+          <input id="f-titulo" type="text" maxlength="40" [value]="f.titulo ?? ''" (input)="cambiar({ titulo: $any($event.target).value })" />
+          @if (elegido() === 'TICKET') {
+            <small class="ayuda">Opcional, por ejemplo «Nota de venta».</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="f-mensaje">Mensaje al final</label>
+          <input id="f-mensaje" type="text" maxlength="120" [value]="f.mensaje ?? ''" (input)="cambiar({ mensaje: $any($event.target).value })" />
+          <small class="ayuda">Si lo dejas vacío, no se imprime.</small>
+        </div>
+
+        <fieldset class="campos">
+          <legend>Qué se muestra</legend>
+          @for (c of campos(); track c.id) {
+            <label>
+              <input type="checkbox" [checked]="!f.ocultos.includes(c.id)" (change)="mostrar(c.id, $any($event.target).checked)" />
+              {{ c.nombre }}
+            </label>
+          }
+        </fieldset>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (aviso()) {
+          <p class="exito" role="status">{{ aviso() }}</p>
+        }
+
+        <div class="botones">
+          <button type="button" class="secundario" (click)="imprimirPrueba()">Imprimir prueba</button>
+          <button type="submit" class="primario" [disabled]="guardando() || !sinGuardar()">
+            {{ guardando() ? 'Guardando…' : 'Guardar ' + info().nombre.toLowerCase() }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <figure class="previa">
+      <figcaption>Vista previa</figcaption>
+      <iframe #vista title="Vista previa del documento" sandbox="allow-same-origin" [srcdoc]="vistaPrevia()" (load)="ajustarAlto()"></iframe>
+    </figure>
+  </div>
+}

@@ -11,6 +11,8 @@ export interface Categoria {
   activo: boolean;
   /** false para categorías como las bebidas: no aparecen en la pantalla de cocina. */
   pasaPorCocina: boolean;
+  /** El área donde se prepara (0 = Cocina). */
+  areaId: number;
   /** Cuántos productos tiene en total. */
   productos: number;
   productosActivos: number;
@@ -21,6 +23,8 @@ export interface CategoriaRequest {
   orden: number;
   activo: boolean;
   pasaPorCocina: boolean;
+  /** 0 = Cocina. */
+  areaId?: number;
 }
 
 export interface Producto {

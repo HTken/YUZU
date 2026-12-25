@@ -3,22 +3,21 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { AnchoTicket, Negocio, NegocioApi, NegocioRequest } from '../../../core/negocio.api';
-import { imprimirTicket, ticketDePrueba } from '../../../core/ticket';
+import { Negocio, NegocioApi, NegocioRequest } from '../../../core/negocio.api';
 
 /** 11 números, con espacios o guiones sueltos; vacío también vale. El dígito verificador lo revisa el servidor. */
 const PATRON_RUC = /^(\s*|\s*(\d[\s-]*){11})$/;
 const PATRON_TELEFONO = /^[0-9+()\-./ ]*$/;
 
 /**
- * Datos del negocio que salen en los tickets: razón social, RUC, dirección, teléfono, mensaje final y ancho
- * del papel. Solo el administrador entra aquí.
+ * Datos del negocio que salen en los papeles: razón social, RUC, dirección y teléfono. Cómo sale cada documento
+ * (ancho, mensaje, etc.) está en "Comandas, precuenta y ticket". Solo el administrador entra aquí.
  */
 @Component({
   selector: 'app-datos-negocio',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './negocio.html',
-  styleUrl: './negocio.css',
+  styleUrls: ['./negocio.css', './negocio-enlace.css'],
 })
 export class DatosNegocio implements OnInit {
   private readonly api = inject(NegocioApi);
@@ -38,8 +37,6 @@ export class DatosNegocio implements OnInit {
     ruc: ['', [Validators.pattern(PATRON_RUC)]],
     direccion: ['', [Validators.maxLength(200)]],
     telefono: ['', [Validators.maxLength(40), Validators.pattern(PATRON_TELEFONO)]],
-    mensajeTicket: ['', [Validators.maxLength(120)]],
-    ancho: [80 as AnchoTicket],
   });
 
   ngOnInit(): void {
@@ -73,8 +70,6 @@ export class DatosNegocio implements OnInit {
       ruc: negocio.ruc ?? '',
       direccion: negocio.direccion ?? '',
       telefono: negocio.telefono ?? '',
-      mensajeTicket: negocio.mensajeTicket ?? '',
-      ancho: negocio.anchoTicketMm,
     });
   }
 
@@ -86,8 +81,6 @@ export class DatosNegocio implements OnInit {
       ruc: v.ruc.replace(/[\s-]/g, ''),
       direccion: v.direccion.trim(),
       telefono: v.telefono.trim(),
-      mensajeTicket: v.mensajeTicket.trim(),
-      anchoTicketMm: v.ancho,
     };
   }
 
@@ -104,31 +97,12 @@ export class DatosNegocio implements OnInit {
       next: (negocio) => {
         this.guardando.set(false);
         this.ponerEnFormulario(negocio);
-        this.aviso.set('Datos guardados. Los próximos tickets saldrán con estos datos.');
+        this.aviso.set('Datos guardados. Lo próximo que imprimas saldrá con estos datos.');
       },
       error: (e: HttpErrorResponse) => {
         this.guardando.set(false);
         this.errorForm.set(e.error?.mensaje ?? 'No se pudieron guardar los datos. Inténtalo de nuevo.');
       },
     });
-  }
-
-  /** Imprime un ticket de ejemplo con lo que está escrito ahora, aunque todavía no se haya guardado. */
-  protected imprimirPrueba(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const d = this.datos();
-    const negocio: Negocio = {
-      nombre: this.nombre(),
-      razonSocial: d.razonSocial || null,
-      ruc: d.ruc || null,
-      direccion: d.direccion || null,
-      telefono: d.telefono || null,
-      mensajeTicket: d.mensajeTicket || null,
-      anchoTicketMm: d.anchoTicketMm,
-    };
-    imprimirTicket(ticketDePrueba(negocio), { prueba: true });
   }
 }

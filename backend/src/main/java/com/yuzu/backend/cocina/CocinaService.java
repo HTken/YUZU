@@ -14,6 +14,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.yuzu.backend.impresion.AreaDto;
+import com.yuzu.backend.impresion.AreasService;
+import com.yuzu.backend.impresion.ImpresionesService;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.envivo.PlatosListos;
@@ -45,17 +48,23 @@ public class CocinaService {
     private final MesaRepository mesas;
     private final SalonRepository salones;
     private final ApplicationEventPublisher eventos;
+    private final ImpresionesService impresiones;
+    private final AreasService areas;
 
     public CocinaService(PedidoItemRepository items,
                          PedidoRepository pedidos,
                          MesaRepository mesas,
                          SalonRepository salones,
-                         ApplicationEventPublisher eventos) {
+                         ApplicationEventPublisher eventos,
+                         ImpresionesService impresiones,
+                         AreasService areas) {
         this.items = items;
         this.pedidos = pedidos;
         this.mesas = mesas;
         this.salones = salones;
         this.eventos = eventos;
+        this.impresiones = impresiones;
+        this.areas = areas;
     }
 
     @Transactional(readOnly = true)
@@ -164,11 +173,14 @@ public class CocinaService {
             nombresDeSalon.put(salon.getId(), salon.getNombre());
         }
 
-        // Un ticket por cada envío: los platos de la misma cuenta enviados en el mismo momento.
+        // Un ticket por cada envío y área: los platos de la misma cuenta enviados en el mismo momento.
         Map<String, List<PedidoItem>> porTicket = new LinkedHashMap<>();
         for (PedidoItem plato : porPreparar) {
             porTicket.computeIfAbsent(clave(plato), k -> new ArrayList<>()).add(plato);
         }
+
+        Map<String, Long> comandas = impresiones.comandasPorEnvio(restauranteId, idsPedidos);
+        Map<Long, String> nombresDeArea = impresiones.nombresDeArea(restauranteId);
 
         List<TicketCocinaDto> tickets = porTicket.entrySet().stream()
                 .map(e -> {
@@ -184,6 +196,9 @@ public class CocinaService {
                                     : mesa == null ? "" : nombresDeSalon.getOrDefault(mesa.getSalonId(), ""),
                             pedido == null ? "" : pedido.getMozo(),
                             Tiempo.iso(primero.getEnviadoEn()),
+                            area(primero),
+                            nombresDeArea.getOrDefault(area(primero), "Cocina"),
+                            comandas.get(e.getKey()),
                             platos.stream()
                                     .map(p -> new ItemCocinaDto(p.getId(), p.getNombre(), p.getCantidad(), p.getNota()))
                                     .toList());
@@ -195,7 +210,7 @@ public class CocinaService {
                     Pedido pedido = pedidosPorId.get(p.getPedidoId());
                     Mesa mesa = pedido == null ? null : mesasPorId.get(pedido.getMesaId());
                     return new ListoCocinaDto(p.getId(), p.getPedidoId(), nombre(pedido, mesa),
-                            p.getNombre(), p.getCantidad(), p.getNota(), Tiempo.iso(p.getListoEn()));
+                            p.getNombre(), p.getCantidad(), p.getNota(), Tiempo.iso(p.getListoEn()), area(p));
                 })
                 .toList();
 
@@ -205,11 +220,12 @@ public class CocinaService {
                     Mesa mesa = pedido == null ? null : mesasPorId.get(pedido.getMesaId());
                     return new AnuladoCocinaDto(p.getId(), p.getPedidoId(), nombre(pedido, mesa),
                             p.getNombre(), p.getCantidad(), p.getNota(), p.getListoEn() != null,
-                            Tiempo.iso(p.getAnuladoEn()));
+                            Tiempo.iso(p.getAnuladoEn()), area(p));
                 })
                 .toList();
 
-        return new CocinaDto(tickets, listosDto, anuladosDto);
+        return new CocinaDto(tickets, listosDto, anuladosDto,
+                areas.listar(restauranteId).stream().filter(AreaDto::activo).toList());
     }
 
     /** La mesa, o "Para llevar N.° 12" / "Delivery N.° 12". */
@@ -225,6 +241,10 @@ public class CocinaService {
     }
 
     private static String clave(PedidoItem plato) {
-        return plato.getPedidoId() + "-" + Tiempo.iso(plato.getEnviadoEn());
+        return ImpresionesService.claveDeEnvio(plato.getPedidoId(), plato.getEnviadoEn(), plato.getAreaId());
+    }
+
+    private static long area(PedidoItem plato) {
+        return plato.getAreaId() == null ? 0 : plato.getAreaId();
     }
 }

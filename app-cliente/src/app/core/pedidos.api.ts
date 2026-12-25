@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { ClienteEnCuenta } from './clientes.api';
+import { DocumentoImpresion } from './impresion.api';
 import { API_URL } from './config';
 
 export type EstadoItem = 'PENDIENTE' | 'ENVIADO' | 'LISTO' | 'SERVIDO' | 'ANULADO';
@@ -130,6 +131,8 @@ export interface Pedido {
   total: number;
   /** Cuántos productos faltan por enviar a cocina. */
   pendientes: number;
+  /** La precuenta entregada (la mesa está "Por cobrar"), o null. */
+  precuenta: { en: string; por: string } | null;
 }
 
 /** Un descuento a un plato o a toda la cuenta. Solo el administrador puede darlo (el servidor lo exige). */
@@ -154,6 +157,8 @@ export interface PedidoResumen {
   listos: number;
   /** Ids de las otras mesas que ocupa esta cuenta: en el mapa también se ven ocupadas. */
   mesasUnidas: number[];
+  /** Cuándo se entregó la precuenta ("Por cobrar"), o null. */
+  precuentaEn: string | null;
 }
 
 export interface ItemRequest {
@@ -180,11 +185,12 @@ export function normalizarPedido(p: Pedido): Pedido {
     tipo: p.tipo ?? 'MESA',
     etiqueta: p.etiqueta ?? p.mesa,
     entrega: p.entrega ?? null,
+    precuenta: p.precuenta ?? null,
   };
 }
 
 export function normalizarResumen(p: PedidoResumen): PedidoResumen {
-  return { ...p, mesasUnidas: p.mesasUnidas ?? [] };
+  return { ...p, mesasUnidas: p.mesasUnidas ?? [], precuentaEn: p.precuentaEn ?? null };
 }
 
 /** Pedidos de salón. El restaurante lo decide el servidor según tu sesión, nunca se envía desde aquí. */
@@ -192,6 +198,13 @@ export function normalizarResumen(p: PedidoResumen): PedidoResumen {
 export class PedidosApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/api/pedidos`;
+
+  /** Saca la precuenta: la mesa queda "Por cobrar" y el documento entra a la cola de la impresora de caja. */
+  precuenta(id: number): Observable<{ pedido: Pedido; documento: DocumentoImpresion }> {
+    return this.http
+      .post<{ pedido: Pedido; documento: DocumentoImpresion }>(`${this.url}/${id}/precuenta`, {})
+      .pipe(map((r) => ({ ...r, pedido: normalizarPedido(r.pedido) })));
+  }
 
   abiertos(): Observable<PedidoResumen[]> {
     return this.http.get<PedidoResumen[]>(`${this.url}/abiertos`).pipe(map((lista) => lista.map(normalizarResumen)));

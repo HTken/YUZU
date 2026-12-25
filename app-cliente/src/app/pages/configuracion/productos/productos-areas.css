@@ -1,0 +1,5 @@
+/* El enlace a las áreas en la ventana de categoría. */
+.aparte a {
+  color: var(--hoja);
+  font-weight: 700;
+}

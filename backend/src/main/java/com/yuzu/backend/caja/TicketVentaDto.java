@@ -3,6 +3,7 @@ package com.yuzu.backend.caja;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.yuzu.backend.impresion.Formato;
 import com.yuzu.backend.negocio.NegocioDto;
 
 /**
@@ -37,5 +38,7 @@ public record TicketVentaDto(
         String contacto,
         String telefono,
         String direccion,
-        String referencia) {
+        String referencia,
+        Formato formato,
+        String logo) {
 }

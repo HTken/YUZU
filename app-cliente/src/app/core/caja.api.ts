@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_URL } from './config';
+import { Formato } from './impresion.api';
 import { Negocio } from './negocio.api';
 
 export type MetodoPago = 'EFECTIVO' | 'YAPE' | 'PLIN' | 'TARJETA';
@@ -89,6 +90,9 @@ export interface LineaTicket {
  */
 export interface TicketVenta {
   negocio: Negocio;
+  /** Cómo sale el ticket y el logo (Configuración > Comandas, precuenta y ticket). */
+  formato?: Formato;
+  logo?: string | null;
   ticket: number;
   mesa: string;
   mozo: string;

@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.impresion.AreaPreparacion;
+import com.yuzu.backend.impresion.AreaPreparacionRepository;
 import com.yuzu.backend.carta.FotosService;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.suscripcion.SuscripcionService;
@@ -26,18 +28,38 @@ public class CatalogoService {
     private final ProductoRepository productos;
     private final SuscripcionService suscripcion;
     private final FotosService fotos;
+    private final AreaPreparacionRepository areas;
 
     public CatalogoService(CategoriaRepository categorias,
                            ProductoRepository productos,
                            SuscripcionService suscripcion,
-                           FotosService fotos) {
+                           FotosService fotos,
+                           AreaPreparacionRepository areas) {
         this.categorias = categorias;
         this.productos = productos;
         this.suscripcion = suscripcion;
         this.fotos = fotos;
+        this.areas = areas;
     }
 
     // ---------------------------------------------------------------- categorías
+
+    /** El área donde se prepara la categoría: 0 es la Cocina; lo que no se prepara no tiene área. */
+    private void ponerArea(Categoria categoria, Long areaId) {
+        if (!categoria.isPasaPorCocina()) {
+            categoria.setAreaId(null);
+        } else if (areaId != null) {
+            if (areaId == 0) {
+                categoria.setAreaId(null);
+            } else {
+                categoria.setAreaId(areas.findByIdAndRestauranteId(areaId, categoria.getRestauranteId())
+                        .filter(AreaPreparacion::isActivo)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                "Esa área no existe o está apagada"))
+                        .getId());
+            }
+        }
+    }
 
     @Transactional(readOnly = true)
     public List<CategoriaDto> listarCategorias() {
@@ -72,6 +94,7 @@ public class CatalogoService {
         categoria.setOrden(request.orden());
         categoria.setActivo(request.activo());
         categoria.setPasaPorCocina(request.pasaPorCocina() == null || request.pasaPorCocina());
+        ponerArea(categoria, request.areaId());
         return CategoriaDto.desde(categorias.save(categoria), 0, 0);
     }
 
@@ -100,6 +123,7 @@ public class CatalogoService {
         if (request.pasaPorCocina() != null) {
             categoria.setPasaPorCocina(request.pasaPorCocina());
         }
+        ponerArea(categoria, request.areaId());
         categorias.save(categoria);
 
         List<Producto> deLaCategoria = productos.findByRestauranteIdOrderByNombreAsc(restauranteId).stream()

@@ -4,16 +4,18 @@ import { filter } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
 import { EnVivo } from '../../core/en-vivo.service';
+import { EstacionImpresion } from '../../core/estacion-impresion.service';
 import { MiPlan, PlanService, textoVencimiento } from '../../core/plan.service';
 import { Sonido } from '../../core/sonido';
 import { VentasEnCurso, esRutaDeVentas } from '../../core/ventas';
 import { AvisosListos } from './avisos-listos';
 import { AvisosLlamadas } from './avisos-llamadas';
 import { ElegirSucursal } from './elegir-sucursal';
+import { ImpresoraEquipo } from './impresora-equipo';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas, ElegirSucursal],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas, ElegirSucursal, ImpresoraEquipo],
   templateUrl: './shell.html',
   styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css', './shell-sucursal.css', './shell-ventas.css'],
 })
@@ -24,6 +26,9 @@ export class Shell implements OnInit {
   protected readonly enVivo = inject(EnVivo);
   private readonly sonido = inject(Sonido);
   private readonly destruccion = inject(DestroyRef);
+
+  /** La impresora de este equipo: si está activada, las comandas y precuentas salen solas aquí. */
+  protected readonly impresora = inject(EstacionImpresion);
 
   /** El sonido de los avisos (platos listos y mesas que llaman) en este equipo. */
   protected readonly sonidoAvisos = this.sonido.activado('avisos');
@@ -63,6 +68,7 @@ export class Shell implements OnInit {
     // Pantallas en tiempo real: mientras se está dentro del sistema, las pantallas se actualizan solas.
     this.enVivo.conectar();
     this.destruccion.onDestroy(() => this.enVivo.desconectar());
+    this.impresora.iniciar(this.destruccion);
 
     // Los contadores de Mesas, Para llevar y Reservas (solo quien atiende: cocina no los ve).
     if (this.puede('ADMIN', 'CAJERO', 'MOZO')) {

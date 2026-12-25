@@ -23,6 +23,15 @@
   </div>
 </header>
 
+@if (areas().length > 1) {
+  <div class="filtro-areas" role="group" aria-label="Qué área ver">
+    <button type="button" [attr.aria-pressed]="areaElegida() === null" (click)="elegirArea(null)">Todas</button>
+    @for (a of areas(); track a.id) {
+      <button type="button" [attr.aria-pressed]="areaElegida() === a.id" (click)="elegirArea(a.id)">{{ a.nombre }}</button>
+    }
+  </div>
+}
+
 @if (sonidoBloqueado()) {
   <p class="aviso-sonido" role="status">
     Toca cualquier parte de esta pantalla una vez para que suene cuando llegue un pedido (el navegador lo pide al abrirla).
@@ -93,6 +102,9 @@
           >
             <header class="ticket-cabecera">
               <div>
+                @if (areas().length > 1) {
+                  <span class="area-ticket">{{ t.area }}</span>
+                }
                 <h2>{{ t.mesa }}</h2>
                 <p class="ticket-detalle">
                   @if (t.salon) {
@@ -128,6 +140,11 @@
             <button type="button" class="listo-todo" [disabled]="ocupado()" (click)="listo(idsDelTicket(t))">
               {{ t.items.length > 1 ? 'Todo listo' : 'Listo' }}
             </button>
+            @if (t.impresionId !== null) {
+              <button type="button" class="enlace imprimir-ticket" (click)="reimprimir(t)">
+                Imprimir comanda<span class="oculto"> de {{ t.mesa }}</span>
+              </button>
+            }
           </article>
         </li>
       }
