@@ -54,6 +54,18 @@ public class Compra {
     @Column(nullable = false, length = 10)
     private String estado = ReglasCompras.REGISTRADA;
 
+    /** Descuento del comprobante, ya restado del total. */
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal descuento = BigDecimal.ZERO;
+
+    /** INCLUIDO, SUMADO o EXONERADO; null en las compras de antes. */
+    @Column(name = "igv_modo", length = 10)
+    private String igvModo;
+
+    /** false: sus precios no se usan como "último precio" (por ejemplo, una compra de emergencia más cara). */
+    @Column(name = "actualiza_precio", nullable = false)
+    private boolean actualizaPrecio = true;
+
     @Column(length = 200)
     private String nota;
 

@@ -4,7 +4,9 @@ import { Observable } from 'rxjs';
 
 import { API_URL } from './config';
 
-export type TipoComprobante = 'FACTURA' | 'BOLETA' | 'GUIA' | 'NINGUNO';
+export type TipoComprobante = 'FACTURA' | 'BOLETA' | 'NOTA_VENTA' | 'GUIA' | 'NINGUNO';
+/** Los precios ya traen IGV, se le suma el 18 % o está exonerada. */
+export type IgvModo = 'INCLUIDO' | 'SUMADO' | 'EXONERADO';
 export type Condicion = 'CONTADO' | 'CREDITO';
 export type MetodoProveedor = 'EFECTIVO' | 'TRANSFERENCIA' | 'YAPE' | 'PLIN' | 'TARJETA';
 /** Se calcula: POR_PAGAR, VENCIDA (tiene saldo y pasó su vencimiento), PAGADA o ANULADA. */
@@ -29,6 +31,8 @@ export interface Proveedor {
   compras: number;
   /** "2026-12-11", o null. */
   ultimaCompra: string | null;
+  /** Qué vende. */
+  rubro: string | null;
 }
 
 export interface ProveedorRequest {
@@ -41,6 +45,7 @@ export interface ProveedorRequest {
   diasCredito: number | null;
   notas: string | null;
   activo: boolean;
+  rubro: string | null;
 }
 
 /** Una compra en la lista. Fechas "2026-12-11" (día de Lima). */
@@ -63,6 +68,8 @@ export interface CompraResumen {
   /** Negativo si ya venció; null si no debe nada o no tiene vencimiento. */
   diasParaVencer: number | null;
   insumos: number;
+  /** El día del último pago, solo si ya está pagada. */
+  pagadaEn: string | null;
 }
 
 export interface LineaCompra {
@@ -98,6 +105,11 @@ export interface CompraDetalle {
   anuladaPor: string | null;
   anuladaEn: string | null;
   motivoAnulacion: string | null;
+  subtotal: number;
+  descuento: number;
+  /** null en las compras de antes. */
+  igvModo: IgvModo | null;
+  igv: number;
 }
 
 /** La pantalla de compras: deudas de siempre + las compras del periodo (o las por pagar). */
@@ -113,7 +125,8 @@ export interface FiltroCompras {
   desde?: string;
   hasta?: string;
   proveedorId?: number | null;
-  estado?: EstadoPago | '';
+  /** CON_SALDO: todo lo que se debe, vencido o no. */
+  estado?: EstadoPago | 'CON_SALDO' | '';
 }
 
 export interface LineaCompraRequest {
@@ -133,6 +146,10 @@ export interface CompraRequest {
   metodoPago: MetodoProveedor | null;
   deCaja: boolean;
   nota: string | null;
+  descuento: number;
+  igvModo: IgvModo;
+  /** false: sus precios no se usan como "último precio". */
+  actualizaPrecio: boolean;
 }
 
 export interface PagoRequest {

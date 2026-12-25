@@ -31,6 +31,10 @@ public class Proveedor {
     @Column(length = 11)
     private String ruc;
 
+    /** Qué vende, por ejemplo "Verduras y cítricos". */
+    @Column(length = 80)
+    private String rubro;
+
     @Column(length = 100)
     private String contacto;
 

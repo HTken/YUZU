@@ -23,6 +23,19 @@
       }
     </div>
 
+    <div class="campo">
+      <label for="p-rubro">Rubro (opcional)</label>
+      <input
+        id="p-rubro"
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        placeholder="Ej.: Verduras y cítricos"
+        [value]="rubro()"
+        (input)="escribir('rubro', $any($event.target).value)"
+      />
+    </div>
+
     <div class="fila-campos">
       <div class="campo">
         <label for="p-ruc">RUC (opcional)</label>

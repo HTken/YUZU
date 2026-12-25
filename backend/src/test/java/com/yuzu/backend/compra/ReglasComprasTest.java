@@ -157,4 +157,37 @@ class ReglasComprasTest {
         assertTrue(largo.endsWith("…"));
         assertTrue(error(HttpStatus.BAD_REQUEST, () -> ReglasCompras.motivo("ok")).contains("por qué se anula"));
     }
+
+    @Test
+    void descuentoEIgv() {
+        ReglasCompras.Totales incluido = ReglasCompras.totales(s("118"), s("0"), "INCLUIDO");
+        assertEquals(s("118.00"), incluido.total());
+        assertEquals(s("18.00"), incluido.igv());
+
+        ReglasCompras.Totales sumado = ReglasCompras.totales(s("110"), s("10"), "SUMADO");
+        assertEquals(s("18.00"), sumado.igv());
+        assertEquals(s("118.00"), sumado.total());
+
+        ReglasCompras.Totales exonerado = ReglasCompras.totales(s("50"), null, "EXONERADO");
+        assertEquals(s("50.00"), exonerado.total());
+        assertEquals(s("0.00"), exonerado.igv());
+
+        assertNull(ReglasCompras.igvModo(" "));
+        assertTrue(error(HttpStatus.BAD_REQUEST, () -> ReglasCompras.igvModo("OTRO")).contains("IGV"));
+        assertTrue(error(HttpStatus.BAD_REQUEST, () -> ReglasCompras.totales(s("50"), s("50"), null))
+                .contains("descuento"));
+    }
+
+    @Test
+    void elTotalSeReparteSinPerderCentimos() {
+        List<BigDecimal> costos = ReglasCompras.repartir(List.of(s("10"), s("10"), s("10")), s("10.00"));
+        assertEquals(s("10.00"), costos.stream().reduce(BigDecimal.ZERO, BigDecimal::add));
+        assertEquals(List.of(s("3.33"), s("3.34"), s("3.33")), costos);
+    }
+
+    @Test
+    void laNotaDeVentaEsUnComprobante() {
+        assertEquals("Nota de venta 001-5",
+                ReglasCompras.textoComprobante(ReglasCompras.comprobante("nota_venta", "001-5").tipo(), "001-5"));
+    }
 }

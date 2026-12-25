@@ -1,8 +1,10 @@
-import { CompraResumen, EstadoPago, MetodoProveedor, TipoComprobante } from './compras.api';
+import { CompraResumen, IgvModo, MetodoProveedor, TipoComprobante } from './compras.api';
+import { centavos } from './formato';
 
 export const COMPROBANTES: { valor: TipoComprobante; etiqueta: string }[] = [
   { valor: 'FACTURA', etiqueta: 'Factura' },
   { valor: 'BOLETA', etiqueta: 'Boleta' },
+  { valor: 'NOTA_VENTA', etiqueta: 'Nota de venta' },
   { valor: 'GUIA', etiqueta: 'Guía de remisión' },
   { valor: 'NINGUNO', etiqueta: 'Sin comprobante' },
 ];
@@ -13,14 +15,6 @@ export const METODOS_PROVEEDOR: { valor: MetodoProveedor; etiqueta: string }[] =
   { valor: 'YAPE', etiqueta: 'Yape' },
   { valor: 'PLIN', etiqueta: 'Plin' },
   { valor: 'TARJETA', etiqueta: 'Tarjeta' },
-];
-
-export const ESTADOS_PAGO: { valor: EstadoPago | ''; etiqueta: string }[] = [
-  { valor: '', etiqueta: 'Todas las del periodo' },
-  { valor: 'POR_PAGAR', etiqueta: 'Por pagar (todas)' },
-  { valor: 'VENCIDA', etiqueta: 'Vencidas (todas)' },
-  { valor: 'PAGADA', etiqueta: 'Pagadas' },
-  { valor: 'ANULADA', etiqueta: 'Anuladas' },
 ];
 
 export function etiquetaMetodoProveedor(metodo: string): string {
@@ -62,4 +56,18 @@ export function fechaCompra(fecha: string | null): string {
 export function precioUnitario(valor: number): string {
   const decimales = valor > 0 && valor < 0.1 ? 4 : 2;
   return `S/ ${valor.toFixed(decimales)}`;
+}
+
+/**
+ * Las cifras de una compra antes de guardarla (el servidor las vuelve a calcular igual): total = subtotal − descuento,
+ * más 18 % si los precios vienen sin IGV. igv es el que va dentro (incluido) o encima (sumado).
+ */
+export function totalesCompra(subtotal: number, descuento: number, igvModo: IgvModo): { igv: number; total: number } {
+  const base = centavos(subtotal) - centavos(descuento);
+  if (igvModo === 'SUMADO') {
+    const igv = Math.round(base * 0.18);
+    return { igv: igv / 100, total: (base + igv) / 100 };
+  }
+  const igv = igvModo === 'INCLUIDO' ? base - Math.round(base / 1.18) : 0;
+  return { igv: igv / 100, total: base / 100 };
 }

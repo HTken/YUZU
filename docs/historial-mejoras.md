@@ -4,6 +4,39 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Compras más sencilla: tabla de deudas y "Registrar compra" en dos columnas (25 dic 2026)**
+
+Pedido del dueño, con dos maquetas HTML.
+
+- **Lista** (`/compras`): pestañas "Compras y deudas" y "Proveedores", 4 cifras (Por pagar, Vencido, Vence en 7 días,
+  Comprado) y una tabla con buscador, estado y periodo. Columnas: fecha, proveedor, comprobante, vencimiento (o el día
+  que se pagó), total, estado y **"Registrar pago"** (abre directo el formulario de pago). Guía para empezar cuando no
+  hay nada. En el celular cada compra es una tarjeta.
+- **Proveedores:** tarjetas con RUC y **rubro** (campo nuevo), "Debe S/ X" o "Al día", Ver compras, Registrar compra y
+  Cambiar.
+- **Registrar compra** (`/compras/nueva`, antes era una ventana): a la izquierda contado/crédito, documento (se agregó
+  **Nota de venta**), serie y número, fecha, vencimiento o con qué se pagó, proveedor y nota; a la derecha se agregan los
+  insumos uno por uno (cantidad y precio por unidad, o el importe), **descuento**, **IGV** (incluido, sumar 18 % o
+  exonerada), "Actualizar precio de compra" y "Registrar como egreso en caja abierta".
+- **Al stock entra lo que de verdad costó:** el total (con descuento e IGV) repartido entre los insumos según su importe;
+  la compra guarda el importe de cada línea como en el comprobante. Sin "Actualizar precio", esos precios no se usan como
+  "última vez" ni en el informe de margen.
+
+**Decidido al construir (cambiable):** el IGV son tres opciones (la maqueta tenía dos casillas que podían marcarse a la
+vez); se agregó el campo "Importe" para cuando solo se sabe cuánto costó todo; se conservan "Guía de remisión", "Sin
+comprobante", las compras anuladas y el filtro "Todo lo que debo"; el interruptor "Ver estado sin datos" de la maqueta no
+se copió. Las compras de antes quedan sin dato de IGV.
+
+**Archivos:** backend `V35__compra_igv_rubro.sql`, `compra/*` (`ReglasCompras`, `ComprasService`,
+`ProveedoresService`, entidades y DTOs), `informes/InformesRepositorio`; pruebas `ComprasTest` (nueva) y
+`ReglasComprasTest`. app-cliente `pages/compras/` (nuevos `compra-nueva.*`, `compras-panel.css`, `compras-tabla.css`;
+quitados `compra-form.*` y `compras.css`), `core/compras.api.ts`, `core/compras.ts`, `app.routes.ts`.
+
+**Verificado de verdad:** `mvn clean test` (341 pruebas en verde), `ng build` de los 2 frontends sin errores y, en un
+navegador (Playwright, computadora y celular de 390 px): la guía sin datos, la tabla y sus filtros, pagar desde la
+tabla, proveedores, registrar a crédito con descuento e IGV sumado, al contado en efectivo desde la caja (quedó el egreso)
+y que un mozo no puede entrar. **No probado:** en la PC del dueño.
+
 **Informes por categorías, con 12 informes (25 dic 2026)**
 
 Pedido del dueño, con una maqueta HTML: que Informes no sea una sola página larga, sino un panel ordenado.

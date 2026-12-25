@@ -8,5 +8,5 @@ import java.math.BigDecimal;
  */
 public record ProveedorDto(Long id, String nombre, String ruc, String contacto, String telefono, String correo,
                            String direccion, Integer diasCredito, String notas, boolean activo, BigDecimal deuda,
-                           BigDecimal vencido, long compras, String ultimaCompra) {
+                           BigDecimal vencido, long compras, String ultimaCompra, String rubro) {
 }

@@ -1,0 +1,491 @@
+/* Registrar compra en dos columnas (diseño del dueño). */
+:host {
+  display: block;
+  container: compra / inline-size;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--hoja);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.volver svg {
+  width: 16px;
+  height: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ayuda,
+.vacio,
+.pista {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(280px, 4fr) minmax(0, 8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.izquierda {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+}
+
+.titulo-tarjeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nuevo {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: var(--hoja);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.campo label,
+.etiqueta {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.campo small {
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+input[type='text'],
+input[type='date'],
+select {
+  width: 100%;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  min-width: 0;
+}
+
+input[readonly] {
+  border-color: #e4e4e7;
+  background: #fafafa;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.der {
+  text-align: right;
+}
+
+.opcion {
+  min-height: 42px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+.opcion[aria-checked='true'] {
+  border: 2px solid var(--hoja);
+  background: #ecfdf5;
+  color: var(--hoja);
+  font-weight: 700;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton.principal {
+  border-color: var(--hoja);
+  background: var(--hoja);
+  color: #fff;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.entrada {
+  display: grid;
+  grid-template-columns: minmax(150px, 3fr) 60px repeat(3, minmax(80px, 1.3fr)) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.marcas,
+.igv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  color: var(--texto);
+  font-size: 0.92rem;
+}
+
+.igv {
+  flex-direction: column;
+}
+
+.marcas label,
+.igv label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.marcas label.apagada {
+  color: var(--texto-suave);
+  cursor: default;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hoja);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+
+th {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f4f4f5;
+  background: #fafafa;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f4f4f5;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nombre,
+.fuerte {
+  font-weight: 700;
+}
+
+.sin-lineas td {
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.quitar button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.quitar button:hover {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.quitar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.totales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 22px;
+  margin: 0;
+  text-align: right;
+}
+
+.totales dt {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.totales dd {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 1.05rem;
+}
+
+.totales input {
+  width: 100px;
+  height: 36px;
+}
+
+.totales .total dd {
+  color: var(--hoja);
+  font-family: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e4e4e7;
+}
+
+.mal {
+  display: block;
+  margin: 0;
+  color: var(--error);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.mensaje {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+
+.mensaje.error {
+  background: #fdecea;
+  color: var(--error);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container compra (max-width: 900px) {
+  .columnas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* En el celular: los campos de agregar en dos columnas y cada insumo como tarjeta. */
+@container compra (max-width: 640px) {
+  .entrada {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .entrada .insumo,
+  .entrada .agregar {
+    grid-column: 1 / -1;
+  }
+
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  td::before {
+    content: attr(data-titulo);
+    color: var(--texto-suave);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 400;
+  }
+
+  td.quitar {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+  }
+
+  td.quitar::before {
+    content: none;
+  }
+
+  /* El nombre va primero, con el basurero a su lado. */
+  td.nombre {
+    display: block;
+    order: -1;
+    padding-right: 40px;
+  }
+
+  td.mono {
+    font-family: inherit;
+  }
+
+  td.nombre::before {
+    content: none;
+  }
+
+  .sin-lineas td {
+    display: block;
+  }
+
+  .sin-lineas td::before {
+    content: none;
+  }
+
+  .totales {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .totales div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .botones .boton {
+    flex: 1 1 100%;
+  }
+}

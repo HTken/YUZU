@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -21,8 +22,15 @@ final class ReglasCompras {
     static final String FACTURA = "FACTURA";
     static final String BOLETA = "BOLETA";
     static final String GUIA = "GUIA";
+    static final String NOTA_VENTA = "NOTA_VENTA";
     static final String NINGUNO = "NINGUNO";
-    static final List<String> COMPROBANTES = List.of(FACTURA, BOLETA, GUIA, NINGUNO);
+    static final List<String> COMPROBANTES = List.of(FACTURA, BOLETA, NOTA_VENTA, GUIA, NINGUNO);
+
+    /** Cómo se trató el IGV del comprobante. */
+    static final String IGV_INCLUIDO = "INCLUIDO";
+    static final String IGV_SUMADO = "SUMADO";
+    static final String IGV_EXONERADO = "EXONERADO";
+    static final BigDecimal IGV = new BigDecimal("0.18");
 
     static final String CONTADO = "CONTADO";
     static final String CREDITO = "CREDITO";
@@ -90,7 +98,7 @@ final class ReglasCompras {
     static Comprobante comprobante(String tipo, String numero) {
         String t = tipo == null ? "" : tipo.trim().toUpperCase(Locale.ROOT);
         if (!COMPROBANTES.contains(t)) {
-            throw malo("Elige el comprobante: factura, boleta, guía o sin comprobante");
+            throw malo("Elige el comprobante: factura, boleta, guía, nota de venta o sin comprobante");
         }
         if (NINGUNO.equals(t)) {
             return new Comprobante(t, null);
@@ -183,6 +191,68 @@ final class ReglasCompras {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** Las cifras de una compra: total = subtotal − descuento (+ IGV si se suma). igv es el que va dentro o encima. */
+    record Totales(BigDecimal subtotal, BigDecimal descuento, BigDecimal igv, BigDecimal total) {
+    }
+
+    /** null = sin dato (compras de antes, o un cliente que no lo manda): se trata como que no hay que sumar nada. */
+    static String igvModo(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        String m = texto.trim().toUpperCase(Locale.ROOT);
+        if (!IGV_INCLUIDO.equals(m) && !IGV_SUMADO.equals(m) && !IGV_EXONERADO.equals(m)) {
+            throw malo("Elige cómo va el IGV: incluido, sumado o exonerada");
+        }
+        return m;
+    }
+
+    static Totales totales(BigDecimal subtotal, BigDecimal descuento, String igvModo) {
+        BigDecimal rebaja = descuento == null ? BigDecimal.ZERO : monto(descuento, "El descuento", true);
+        if (rebaja.compareTo(subtotal) >= 0) {
+            throw malo("El descuento no puede ser igual o mayor que el subtotal (S/ " + texto(subtotal) + ")");
+        }
+        BigDecimal base = subtotal.subtract(rebaja);
+        BigDecimal total = base;
+        BigDecimal igv = BigDecimal.ZERO;
+        if (IGV_SUMADO.equals(igvModo)) {
+            igv = base.multiply(IGV).setScale(2, RoundingMode.HALF_UP);
+            total = base.add(igv);
+        } else if (IGV_INCLUIDO.equals(igvModo)) {
+            igv = total.subtract(total.divide(BigDecimal.ONE.add(IGV), 2, RoundingMode.HALF_UP));
+        }
+        if (total.compareTo(MONTO_MAXIMO) > 0) {
+            throw malo("El total de la compra es demasiado grande: revisa los importes");
+        }
+        return new Totales(subtotal.setScale(2, RoundingMode.HALF_UP), rebaja.setScale(2, RoundingMode.HALF_UP),
+                igv.setScale(2, RoundingMode.HALF_UP), total.setScale(2, RoundingMode.HALF_UP));
+    }
+
+    /**
+     * Reparte el total entre las líneas según su importe: lo que de verdad costó cada insumo (con el descuento y el IGV
+     * sumado ya aplicados), que es lo que va al inventario. La suma da exactamente el total.
+     */
+    static List<BigDecimal> repartir(List<BigDecimal> importes, BigDecimal total) {
+        BigDecimal suma = importes.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<BigDecimal> costos = new ArrayList<>(importes.size());
+        BigDecimal acumulado = BigDecimal.ZERO;
+        BigDecimal antes = BigDecimal.ZERO;
+        for (BigDecimal importe : importes) {
+            acumulado = acumulado.add(importe);
+            // Se redondea lo acumulado y se resta lo ya repartido: así no se pierde ni sobra un céntimo.
+            BigDecimal hasta = suma.signum() == 0 ? BigDecimal.ZERO
+                    : total.multiply(acumulado).divide(suma, 2, RoundingMode.HALF_UP);
+            costos.add(hasta.subtract(antes));
+            antes = hasta;
+        }
+        return costos;
+    }
+
+    /** El rubro del proveedor, opcional. */
+    static String rubro(String texto) {
+        return exigirLargo(limpiar(texto), 80, "El rubro");
+    }
+
     /** Lo que costó cada unidad (kg, litro, unidad...) para comparar precios entre compras. */
     static BigDecimal costoUnitario(BigDecimal costoTotal, BigDecimal cantidad) {
         if (cantidad == null || cantidad.signum() <= 0) {
@@ -247,6 +317,7 @@ final class ReglasCompras {
         return switch (tipo) {
             case FACTURA -> "Factura";
             case BOLETA -> "Boleta";
+            case NOTA_VENTA -> "Nota de venta";
             case GUIA -> "Guía";
             default -> "Sin comprobante";
         };

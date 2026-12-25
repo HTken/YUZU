@@ -18,6 +18,7 @@ export class ProveedorForm {
   protected readonly editando = signal<Proveedor | null>(null);
   protected readonly nombre = signal('');
   protected readonly ruc = signal('');
+  protected readonly rubro = signal('');
   protected readonly contacto = signal('');
   protected readonly telefono = signal('');
   protected readonly correo = signal('');
@@ -54,7 +55,7 @@ export class ProveedorForm {
   abrirNuevo(nombre = ''): void {
     this.editando.set(null);
     this.llenar({ nombre, ruc: null, contacto: null, telefono: null, correo: null, direccion: null,
-      diasCredito: null, notas: null, activo: true });
+      diasCredito: null, notas: null, activo: true, rubro: null });
     this.abrir();
   }
 
@@ -67,6 +68,7 @@ export class ProveedorForm {
   private llenar(p: ProveedorRequest): void {
     this.nombre.set(p.nombre);
     this.ruc.set(p.ruc ?? '');
+    this.rubro.set(p.rubro ?? '');
     this.contacto.set(p.contacto ?? '');
     this.telefono.set(p.telefono ?? '');
     this.correo.set(p.correo ?? '');
@@ -84,7 +86,7 @@ export class ProveedorForm {
   }
 
   protected escribir(
-    campo: 'nombre' | 'ruc' | 'contacto' | 'telefono' | 'correo' | 'direccion' | 'diasCredito' | 'notas',
+    campo: 'nombre' | 'ruc' | 'rubro' | 'contacto' | 'telefono' | 'correo' | 'direccion' | 'diasCredito' | 'notas',
     texto: string,
   ): void {
     this[campo].set(texto);
@@ -108,6 +110,7 @@ export class ProveedorForm {
     const datos: ProveedorRequest = {
       nombre: this.nombre().trim(),
       ruc: texto(this.ruc()),
+      rubro: texto(this.rubro()),
       contacto: texto(this.contacto()),
       telefono: texto(this.telefono()),
       correo: texto(this.correo()),

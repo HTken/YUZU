@@ -17,7 +17,7 @@ public interface CompraLineaRepository extends JpaRepository<CompraLinea, Long> 
     @Query("""
             select l, c from CompraLinea l, Compra c
             where c.id = l.compraId and c.restauranteId = :restauranteId and l.restauranteId = :restauranteId
-              and c.estado = 'REGISTRADA'
+              and c.estado = 'REGISTRADA' and c.actualizaPrecio = true
             order by c.fecha desc, c.id desc""")
     List<Object[]> lineasConCompra(@Param("restauranteId") Long restauranteId);
 }

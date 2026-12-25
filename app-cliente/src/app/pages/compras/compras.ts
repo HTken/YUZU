@@ -1,39 +1,39 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { CompraDetalle, CompraResumen, ComprasApi, EstadoPago, ListaCompras, Proveedor } from '../../core/compras.api';
-import { ESTADOS_PAGO, fechaCompra, textoEstadoPago } from '../../core/compras';
-import { soles } from '../../core/formato';
-import { InventarioApi } from '../../core/inventario.api';
-import { hoyLima, sumarDias } from '../../core/periodo';
+import { fechaCompra } from '../../core/compras';
+import { normalizar } from '../../core/formato';
+import { dinero } from '../../core/informes.api';
+import { hoyLima, rangoDe, sumarDias } from '../../core/periodo';
 import { CompraDetalleVentana } from './compra-detalle';
-import { CompraForm } from './compra-form';
 import { ProveedorForm } from './proveedor-form';
 
 type Pestana = 'compras' | 'proveedores';
+type Periodo = 'MES' | 'SIETE' | 'MES_PASADO' | 'ANIO' | 'PERSONALIZADO';
+type Estado = EstadoPago | 'CON_SALDO' | '';
 
 /**
- * Compras a proveedores (solo el administrador): lo que se debe (y qué vence), las compras del periodo con sus filtros,
- * registrar una compra (el stock sube), pagarla o anularla; y la lista de proveedores con lo que se le debe a cada uno.
+ * Compras a proveedores (solo el administrador): lo que se debe (y qué vence), la tabla de compras con sus filtros y
+ * el botón de pago, y los proveedores con lo que se le debe a cada uno. Registrar una compra es otra pantalla.
  */
 @Component({
   selector: 'app-compras',
-  imports: [CompraForm, CompraDetalleVentana, ProveedorForm],
+  imports: [RouterLink, CompraDetalleVentana, ProveedorForm],
   templateUrl: './compras.html',
-  styleUrls: ['../caja/caja.css', './compras.css'],
+  styleUrls: ['./compras-panel.css', './compras-tabla.css'],
 })
 export class Compras implements OnInit {
   private readonly api = inject(ComprasApi);
-  private readonly inventario = inject(InventarioApi);
-  private readonly formulario = viewChild.required(CompraForm);
+  private readonly router = inject(Router);
   private readonly ventanaDetalle = viewChild.required(CompraDetalleVentana);
   private readonly ventanaProveedor = viewChild.required(ProveedorForm);
 
-  protected readonly soles = soles;
+  /** Montos con separador de miles, por ejemplo S/ 1,020.00. */
+  protected readonly soles = dinero;
   protected readonly fechaCompra = fechaCompra;
-  protected readonly textoEstadoPago = textoEstadoPago;
-  protected readonly estados = ESTADOS_PAGO;
 
   protected readonly pestana = signal<Pestana>('compras');
   protected readonly lista = signal<ListaCompras | null>(null);
@@ -41,24 +41,54 @@ export class Compras implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal('');
   protected readonly aviso = signal('');
-  protected readonly abriendo = signal(false);
 
   // ---- filtros (por defecto, el mes actual)
-  protected readonly desde = signal(hoyLima().slice(0, 8) + '01');
+  protected readonly periodo = signal<Periodo>('MES');
+  protected readonly desde = signal(rangoDe('MES', hoyLima()).desde);
   protected readonly hasta = signal(hoyLima());
   protected readonly proveedorId = signal<number | null>(null);
-  protected readonly estado = signal<EstadoPago | ''>('');
+  protected readonly estado = signal<Estado>('');
+  protected readonly busqueda = signal('');
+  /** Para ignorar la respuesta de una consulta vieja si mientras tanto se cambió un filtro. */
+  private secuencia = 0;
 
-  /** Con "por pagar" o "vencidas" se ven todas las deudas, sin importar el periodo. */
-  protected readonly sinPeriodo = computed(() => this.estado() === 'POR_PAGAR' || this.estado() === 'VENCIDA');
+  /** Las deudas se buscan en todas las fechas: el periodo no cuenta. */
+  protected readonly sinPeriodo = computed(() => ['CON_SALDO', 'POR_PAGAR', 'VENCIDA'].includes(this.estado()));
 
-  protected readonly conDeuda = computed(() => this.proveedores().filter((p) => p.deuda > 0).length);
+  protected readonly proveedorElegido = computed(() => this.proveedores().find((p) => p.id === this.proveedorId()));
+
+  /** Lo que se ve: la lista del servidor filtrada por proveedor o número de comprobante. */
+  protected readonly compras = computed(() => {
+    const texto = normalizar(this.busqueda());
+    const todas = this.lista()?.compras ?? [];
+    return texto ? todas.filter((c) => normalizar(`${c.proveedor} ${c.comprobante}`).includes(texto)) : todas;
+  });
+
+  /** Sin nada registrado todavía y sin deudas: se muestra la guía para empezar. */
+  protected readonly sinDatos = computed(() => {
+    const l = this.lista();
+    return (
+      !!l &&
+      l.compras.length === 0 &&
+      l.porPagar === 0 &&
+      this.estado() === '' &&
+      this.proveedorId() === null &&
+      this.periodo() === 'MES'
+    );
+  });
 
   ngOnInit(): void {
+    // Al volver de registrar una compra se muestra qué pasó.
+    const aviso = (history.state as { aviso?: unknown } | null)?.aviso;
+    if (typeof aviso === 'string') {
+      this.aviso.set(aviso);
+      history.replaceState({ ...history.state, aviso: null }, '');
+    }
     this.cargar();
   }
 
   protected cargar(): void {
+    const mia = ++this.secuencia;
     this.cargando.set(true);
     this.errorCarga.set('');
     forkJoin({
@@ -71,11 +101,17 @@ export class Compras implements OnInit {
       proveedores: this.api.proveedores(),
     }).subscribe({
       next: ({ lista, proveedores }) => {
+        if (mia !== this.secuencia) {
+          return;
+        }
         this.lista.set(lista);
         this.proveedores.set(proveedores);
         this.cargando.set(false);
       },
       error: (e: HttpErrorResponse) => {
+        if (mia !== this.secuencia) {
+          return;
+        }
         this.cargando.set(false);
         this.errorCarga.set(
           e.error?.mensaje ??
@@ -87,60 +123,82 @@ export class Compras implements OnInit {
     });
   }
 
-  protected cambiarFiltro(campo: 'desde' | 'hasta' | 'proveedor' | 'estado', valor: string): void {
-    if (campo === 'desde' && valor) {
-      this.desde.set(valor);
-    } else if (campo === 'hasta' && valor) {
-      this.hasta.set(valor);
-    } else if (campo === 'proveedor') {
-      this.proveedorId.set(valor ? Number(valor) : null);
-    } else if (campo === 'estado') {
-      this.estado.set(valor as EstadoPago | '');
-    }
+  // ---- filtros
+
+  protected elegirEstado(estado: string): void {
+    this.estado.set(estado as Estado);
     this.cargar();
   }
 
+  protected elegirPeriodo(periodo: string): void {
+    this.periodo.set(periodo as Periodo);
+    const hoy = hoyLima();
+    if (periodo === 'PERSONALIZADO') {
+      return; // Se aplica al cambiar las fechas.
+    }
+    const rango = periodo === 'ANIO' ? { desde: sumarDias(hoy, -365), hasta: hoy } : rangoDe(periodo as 'MES', hoy);
+    this.desde.set(rango.desde);
+    this.hasta.set(rango.hasta);
+    this.cargar();
+  }
+
+  protected cambiarFecha(campo: 'desde' | 'hasta', valor: string): void {
+    if (valor) {
+      this[campo].set(valor);
+      this.cargar();
+    }
+  }
+
   /** Atajos de las tarjetas de arriba. */
-  protected verDeudas(estado: EstadoPago): void {
-    this.estado.set(estado);
+  protected verDeudas(estado: 'CON_SALDO' | 'VENCIDA'): void {
     this.pestana.set('compras');
+    this.elegirEstado(estado);
+  }
+
+  protected quitarProveedor(): void {
+    this.proveedorId.set(null);
     this.cargar();
   }
 
   // ---- compras
 
   protected registrar(proveedorId: number | null = null): void {
-    if (this.abriendo()) {
-      return;
-    }
-    this.aviso.set('');
-    this.abriendo.set(true);
-    forkJoin({ insumos: this.inventario.insumos(), precios: this.api.ultimosPrecios() }).subscribe({
-      next: ({ insumos, precios }) => {
-        this.abriendo.set(false);
-        this.formulario().abrir(this.proveedores(), insumos, precios, proveedorId);
-      },
-      error: () => {
-        this.abriendo.set(false);
-        this.aviso.set('No se pudieron cargar los insumos. Revisa tu conexión e inténtalo de nuevo.');
-      },
-    });
-  }
-
-  protected alRegistrar(c: CompraDetalle): void {
-    const insumos = c.lineas.length === 1 ? 'el stock de 1 insumo subió' : `el stock de ${c.lineas.length} insumos subió`;
-    this.aviso.set(`Compra a ${c.compra.proveedor} por ${soles(c.compra.total)} registrada: ${insumos}.`);
-    // Si se registró desde Proveedores, se pasa a la lista para verla.
-    this.pestana.set('compras');
-    this.cargar();
+    void this.router.navigate(['/compras/nueva'], { queryParams: proveedorId ? { proveedor: proveedorId } : {} });
   }
 
   protected ver(c: CompraResumen): void {
     this.ventanaDetalle().abrir(c.id);
   }
 
-  protected alCambiarCompra(): void {
+  protected pagar(c: CompraResumen): void {
+    this.ventanaDetalle().abrir(c.id, true);
+  }
+
+  protected alCambiarCompra(_: CompraDetalle): void {
     this.cargar();
+  }
+
+  /** Lo que va en la columna "Vencimiento". */
+  protected vencimiento(c: CompraResumen): { texto: string; detalle: string } {
+    if (c.estadoPago === 'ANULADA') {
+      return { texto: '—', detalle: '' };
+    }
+    if (c.estadoPago === 'PAGADA') {
+      return { texto: c.pagadaEn ? `Pagada ${fechaCompra(c.pagadaEn)}` : 'Pagada', detalle: '' };
+    }
+    if (!c.venceEn) {
+      return { texto: 'Sin fecha', detalle: '' };
+    }
+    const dias = c.diasParaVencer ?? 0;
+    const detalle =
+      dias < 0
+        ? dias === -1 ? 'hace 1 día' : `hace ${-dias} días`
+        : dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`;
+    return { texto: fechaCompra(c.venceEn), detalle };
+  }
+
+  protected etiquetaEstado(c: CompraResumen): string {
+    return { VENCIDA: 'Vencida', POR_PAGAR: 'Por pagar', PAGADA: 'Pagada', ANULADA: 'Anulada' }[c.estadoPago];
   }
 
   // ---- proveedores
@@ -162,9 +220,8 @@ export class Compras implements OnInit {
   protected verComprasDe(p: Proveedor): void {
     this.proveedorId.set(p.id);
     this.estado.set('');
-    this.desde.set(sumarDias(hoyLima(), -365));
-    this.hasta.set(hoyLima());
+    this.busqueda.set('');
     this.pestana.set('compras');
-    this.cargar();
+    this.elegirPeriodo('ANIO');
   }
 }

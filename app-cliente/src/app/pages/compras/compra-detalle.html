@@ -48,6 +48,23 @@
     </table>
 
     <dl class="totales-compra">
+      @if (d.descuento > 0 || d.igvModo) {
+        <div><dt>Subtotal</dt><dd>{{ soles(d.subtotal) }}</dd></div>
+        @if (d.descuento > 0) {
+          <div><dt>Descuento</dt><dd>−{{ soles(d.descuento) }}</dd></div>
+        }
+        @switch (d.igvModo) {
+          @case ('INCLUIDO') {
+            <div><dt>IGV (incluido)</dt><dd>{{ soles(d.igv) }}</dd></div>
+          }
+          @case ('SUMADO') {
+            <div><dt>IGV 18 %</dt><dd>{{ soles(d.igv) }}</dd></div>
+          }
+          @case ('EXONERADO') {
+            <div><dt>IGV</dt><dd>Exonerada</dd></div>
+          }
+        }
+      }
       <div><dt>Total</dt><dd>{{ soles(d.compra.total) }}</dd></div>
       <div><dt>Pagado</dt><dd>{{ soles(d.compra.pagado) }}</dd></div>
       @if (d.compra.estado === 'REGISTRADA') {

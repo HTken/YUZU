@@ -66,7 +66,8 @@ export class CompraDetalleVentana {
     return '';
   });
 
-  abrir(id: number): void {
+  /** pagar: true abre directamente el formulario de pago (botón "Registrar pago" de la lista). */
+  abrir(id: number, pagar = false): void {
     this.detalle.set(null);
     this.panel.set('nada');
     this.error.set('');
@@ -77,6 +78,9 @@ export class CompraDetalleVentana {
       next: (d) => {
         this.detalle.set(d);
         this.cargando.set(false);
+        if (pagar && d.compra.estado === 'REGISTRADA' && d.compra.saldo > 0) {
+          this.abrirPago();
+        }
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);

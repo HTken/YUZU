@@ -71,8 +71,8 @@ public class ComprasService {
     /**
      * Las compras de un periodo (por defecto, el mes actual), con filtros, y las deudas de siempre.
      *
-     * @param estado POR_PAGAR, VENCIDA, PAGADA o ANULADA; vacío = todas las del periodo. "Por pagar" y "vencidas" se
-     *               buscan en todas las fechas (una deuda vieja no se pierde por el periodo)
+     * @param estado POR_PAGAR, VENCIDA, PAGADA, ANULADA o CON_SALDO (todo lo que se debe); vacío = todas las del
+     *               periodo. Las deudas se buscan en todas las fechas (una deuda vieja no se pierde por el periodo)
      */
     @Transactional(readOnly = true)
     public ComprasDto listar(LocalDate desde, LocalDate hasta, Long proveedorId, String estado) {
@@ -105,11 +105,12 @@ public class ComprasService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         String filtro = estado == null ? "" : estado.trim().toUpperCase();
-        List<Compra> base = ReglasCompras.POR_PAGAR.equals(filtro) || ReglasCompras.VENCIDA.equals(filtro)
+        boolean todoLoQueDebo = "CON_SALDO".equals(filtro);
+        List<Compra> base = todoLoQueDebo || ReglasCompras.POR_PAGAR.equals(filtro) || ReglasCompras.VENCIDA.equals(filtro)
                 ? conSaldo : delPeriodo;
         List<Compra> elegidas = base.stream()
                 .filter(c -> proveedorId == null || proveedorId.equals(c.getProveedorId()))
-                .filter(c -> filtro.isEmpty() || filtro.equals(estadoPago(c, hoy)))
+                .filter(c -> filtro.isEmpty() || todoLoQueDebo || filtro.equals(estadoPago(c, hoy)))
                 .limit(MAXIMO_EN_LISTA)
                 .toList();
         return new ComprasDto(porPagar, vencido, porVencer, comprado, resumir(elegidas, restauranteId, hoy));
@@ -161,7 +162,9 @@ public class ComprasService {
                 : request.lineas().stream()
                         .map(l -> l == null ? null : new ReglasCompras.Linea(l.insumoId(), l.cantidad(), l.costoTotal()))
                         .toList());
-        BigDecimal total = ReglasCompras.total(limpias);
+        String igvModo = ReglasCompras.igvModo(request.igvModo());
+        ReglasCompras.Totales cifras = ReglasCompras.totales(ReglasCompras.total(limpias), request.descuento(), igvModo);
+        BigDecimal total = cifras.total();
         String metodo = ReglasCompras.CONTADO.equals(condicion) ? ReglasCompras.metodo(request.metodoPago()) : null;
         boolean deCaja = ReglasCompras.CONTADO.equals(condicion) && Boolean.TRUE.equals(request.deCaja());
         if (deCaja && !ReglasCompras.EFECTIVO.equals(metodo)) {
@@ -184,6 +187,9 @@ public class ComprasService {
         compra.setCondicion(condicion);
         compra.setVenceEn(venceEn);
         compra.setTotal(total);
+        compra.setDescuento(cifras.descuento());
+        compra.setIgvModo(igvModo);
+        compra.setActualizaPrecio(!Boolean.FALSE.equals(request.actualizaPrecio()));
         compra.setNota(limpiar(request.nota(), 200));
         compra.setRegistradaPor(quien);
         compra.setRegistradaEn(Tiempo.ahora());
@@ -192,9 +198,14 @@ public class ComprasService {
         // El stock sube; los insumos se bloquean siempre en el mismo orden (de menor a mayor id).
         String textoComprobante = ReglasCompras.textoComprobante(comprobante.tipo(), comprobante.numero());
         String notaStock = recortar("Compra a " + proveedor.getNombre() + " · " + textoComprobante, 150);
-        for (ReglasCompras.Linea l : limpias.stream().sorted(Comparator.comparing(ReglasCompras.Linea::insumoId))
-                .toList()) {
-            inventario.entradaDeCompra(restauranteId, l.insumoId(), l.cantidad(), l.costoTotal(), compra.getId(),
+        List<ReglasCompras.Linea> enOrden = limpias.stream()
+                .sorted(Comparator.comparing(ReglasCompras.Linea::insumoId)).toList();
+        // Al inventario va lo que de verdad costó cada insumo (con descuento e IGV); en la compra, su importe.
+        List<BigDecimal> costos = ReglasCompras.repartir(
+                enOrden.stream().map(ReglasCompras.Linea::costoTotal).toList(), total);
+        for (int i = 0; i < enOrden.size(); i++) {
+            ReglasCompras.Linea l = enOrden.get(i);
+            inventario.entradaDeCompra(restauranteId, l.insumoId(), l.cantidad(), costos.get(i), compra.getId(),
                     notaStock);
             CompraLinea linea = new CompraLinea();
             linea.setRestauranteId(restauranteId);
@@ -340,12 +351,30 @@ public class ComprasService {
         Map<Long, Long> insumosPorCompra = lineas.findByRestauranteIdAndCompraIdIn(restauranteId,
                         lista.stream().map(Compra::getId).toList()).stream()
                 .collect(Collectors.groupingBy(CompraLinea::getCompraId, Collectors.counting()));
+        Map<Long, String> pagadaEn = ultimoPago(restauranteId, lista);
         return lista.stream()
-                .map(c -> resumen(c, nombres.get(c.getProveedorId()), insumosPorCompra.getOrDefault(c.getId(), 0L), hoy))
+                .map(c -> resumen(c, nombres.get(c.getProveedorId()), insumosPorCompra.getOrDefault(c.getId(), 0L), hoy,
+                        pagadaEn.get(c.getId())))
                 .toList();
     }
 
-    private static CompraResumenDto resumen(Compra c, String proveedor, long insumos, LocalDate hoy) {
+    /** El día (de Lima) del último pago vigente de cada compra que ya está pagada. */
+    private Map<Long, String> ultimoPago(Long restauranteId, List<Compra> lista) {
+        List<Long> pagadas = lista.stream()
+                .filter(c -> !ReglasCompras.ANULADA.equals(c.getEstado()) && c.saldo().signum() <= 0)
+                .map(Compra::getId).toList();
+        if (pagadas.isEmpty()) {
+            return Map.of();
+        }
+        return pagos.findByRestauranteIdAndCompraIdInAndAnuladoFalse(restauranteId, pagadas).stream()
+                .collect(Collectors.toMap(PagoProveedor::getCompraId, PagoProveedor::getRegistradoEn,
+                        (a, b) -> a.isAfter(b) ? a : b))
+                .entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey,
+                        e -> e.getValue().atOffset(ZoneOffset.UTC).atZoneSameInstant(LIMA).toLocalDate().toString()));
+    }
+
+    private static CompraResumenDto resumen(Compra c, String proveedor, long insumos, LocalDate hoy, String pagadaEn) {
         return new CompraResumenDto(c.getId(), c.getFecha().toString(), c.getProveedorId(), proveedor,
                 c.getTipoComprobante(), c.getNumeroComprobante(),
                 ReglasCompras.textoComprobante(c.getTipoComprobante(), c.getNumeroComprobante()), c.getCondicion(),
@@ -353,7 +382,7 @@ public class ComprasService {
                 ReglasCompras.ANULADA.equals(c.getEstado()) ? BigDecimal.ZERO : c.saldo(), c.getEstado(),
                 estadoPago(c, hoy), ReglasCompras.ANULADA.equals(c.getEstado()) || c.saldo().signum() <= 0 ? null
                         : ReglasCompras.diasParaVencer(c.getVenceEn(), hoy),
-                (int) insumos);
+                (int) insumos, pagadaEn);
     }
 
     private CompraDto armar(Compra c, Long restauranteId) {
@@ -374,9 +403,12 @@ public class ComprasService {
                         p.getRegistradoPor(), Tiempo.iso(p.getRegistradoEn()), p.isAnulado(), p.getAnuladoPor(),
                         p.getAnuladoEn() == null ? null : Tiempo.iso(p.getAnuladoEn())))
                 .toList();
-        return new CompraDto(resumen(c, proveedor, suyas.size(), hoyLima()), c.getNota(), lineasDto, pagosDto,
-                c.getRegistradaPor(), Tiempo.iso(c.getRegistradaEn()), c.getAnuladaPor(),
-                c.getAnuladaEn() == null ? null : Tiempo.iso(c.getAnuladaEn()), c.getMotivoAnulacion());
+        BigDecimal subtotal = suyas.stream().map(CompraLinea::getCostoTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        ReglasCompras.Totales cifras = ReglasCompras.totales(subtotal, c.getDescuento(), c.getIgvModo());
+        return new CompraDto(resumen(c, proveedor, suyas.size(), hoyLima(), ultimoPago(restauranteId, List.of(c)).get(c.getId())),
+                c.getNota(), lineasDto, pagosDto, c.getRegistradaPor(), Tiempo.iso(c.getRegistradaEn()),
+                c.getAnuladaPor(), c.getAnuladaEn() == null ? null : Tiempo.iso(c.getAnuladaEn()),
+                c.getMotivoAnulacion(), cifras.subtotal(), cifras.descuento(), c.getIgvModo(), cifras.igv());
     }
 
     private String quienSoy(Long restauranteId) {

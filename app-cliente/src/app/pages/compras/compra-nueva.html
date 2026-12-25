@@ -1,0 +1,269 @@
+<header class="cabecera">
+  <div>
+    <a class="volver" routerLink="/compras">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+      Volver a Compras
+    </a>
+    <h1>Registrar compra</h1>
+  </div>
+  <p class="ayuda">Al guardar, el stock de cada insumo sube solo.</p>
+</header>
+
+@if (cargando()) {
+  <p class="vacio">Cargando…</p>
+} @else if (errorCarga()) {
+  <div class="mensaje error" role="alert">
+    <p>{{ errorCarga() }}</p>
+    <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <div class="columnas">
+    <div class="izquierda">
+      <section class="tarjeta" aria-labelledby="t-generales">
+        <h2 id="t-generales">Datos generales</h2>
+
+        <div class="campo">
+          <span class="etiqueta" id="l-tipo">Tipo de compra</span>
+          <div class="dos" role="radiogroup" aria-labelledby="l-tipo">
+            <button type="button" role="radio" class="opcion" [attr.aria-checked]="condicion() === 'CONTADO'" (click)="elegirCondicion('CONTADO')">
+              Al contado
+            </button>
+            <button type="button" role="radio" class="opcion" [attr.aria-checked]="condicion() === 'CREDITO'" (click)="elegirCondicion('CREDITO')">
+              A crédito
+            </button>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="c-documento">Documento</label>
+          <select id="c-documento" (change)="tipoComprobante.set($any($event.target).value)">
+            @for (c of comprobantes; track c.valor) {
+              <option [value]="c.valor" [selected]="c.valor === tipoComprobante()">{{ c.etiqueta }}</option>
+            }
+          </select>
+        </div>
+
+        @if (tipoComprobante() !== 'NINGUNO') {
+          <div class="dos">
+            <div class="campo">
+              <label for="c-serie">Serie</label>
+              <input id="c-serie" class="mono" type="text" maxlength="8" autocomplete="off" [placeholder]="seriePorDefecto()" [value]="serie()" (input)="serie.set($any($event.target).value)" />
+            </div>
+            <div class="campo">
+              <label for="c-numero">Número</label>
+              <input id="c-numero" class="mono" type="text" maxlength="20" autocomplete="off" placeholder="00489" [value]="numero()" [attr.aria-invalid]="!!mostrarError('numero')" (input)="numero.set($any($event.target).value)" />
+              @if (mostrarError('numero')) {
+                <small class="mal">{{ mostrarError('numero') }}</small>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="dos">
+          <div class="campo">
+            <label for="c-fecha">Fecha</label>
+            <input id="c-fecha" type="date" [max]="hoy" [value]="fecha()" [attr.aria-invalid]="!!mostrarError('fecha')" (change)="elegirFecha($any($event.target).value)" />
+            @if (mostrarError('fecha')) {
+              <small class="mal">{{ mostrarError('fecha') }}</small>
+            }
+          </div>
+          @if (condicion() === 'CREDITO') {
+            <div class="campo">
+              <label for="c-vence">Vencimiento</label>
+              <input id="c-vence" type="date" [min]="fecha()" [value]="venceEn()" [attr.aria-invalid]="!!mostrarError('venceEn')" (change)="venceEn.set($any($event.target).value)" />
+              @if (mostrarError('venceEn')) {
+                <small class="mal">{{ mostrarError('venceEn') }}</small>
+              }
+            </div>
+          } @else {
+            <div class="campo">
+              <label for="c-metodo">Se pagó con</label>
+              <select id="c-metodo" (change)="metodo.set($any($event.target).value)">
+                @for (m of metodos; track m.valor) {
+                  <option [value]="m.valor" [selected]="m.valor === metodo()">{{ m.etiqueta }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-proveedor">
+        <div class="titulo-tarjeta">
+          <h2 id="t-proveedor">Proveedor</h2>
+          <button type="button" class="nuevo" (click)="nuevoProveedor()">+ Nuevo</button>
+        </div>
+        <div class="campo">
+          <label for="c-proveedor">Elegir proveedor</label>
+          <select id="c-proveedor" [attr.aria-invalid]="!!mostrarError('proveedor')" (change)="elegirProveedor($any($event.target).value)">
+            <option value="">Elige…</option>
+            @for (p of proveedoresActivos(); track p.id) {
+              <option [value]="p.id" [selected]="p.id === proveedorId()">{{ p.nombre }}{{ p.ruc ? ' · ' + p.ruc : '' }}</option>
+            }
+          </select>
+          @if (mostrarError('proveedor')) {
+            <small class="mal">{{ mostrarError('proveedor') }}</small>
+          }
+          @if (proveedor(); as p) {
+            @if (p.deuda > 0) {
+              <small>Ya le debes {{ soles(p.deuda) }}.</small>
+            }
+          }
+        </div>
+        <div class="campo">
+          <label for="c-nota">Nota (opcional)</label>
+          <input id="c-nota" type="text" maxlength="200" autocomplete="off" placeholder="Ej.: faltó 1 kg, lo traen el jueves" [value]="nota()" (input)="nota.set($any($event.target).value)" />
+        </div>
+      </section>
+    </div>
+
+    <section class="tarjeta derecha" aria-labelledby="t-detalle">
+      <h2 id="t-detalle">Detalle de productos o insumos</h2>
+
+      @if (insumosActivos().length === 0) {
+        <p class="vacio">Todavía no tienes insumos. Créalos en <a routerLink="/inventario">Inventario</a> y vuelve.</p>
+      } @else {
+        <form class="entrada" (submit)="agregar($event)" novalidate>
+          <div class="campo insumo">
+            <label for="e-insumo">Producto o insumo</label>
+            <select #selectorInsumo id="e-insumo" (change)="elegirInsumo($any($event.target).value)">
+              <option value="">Elige…</option>
+              @for (i of insumosActivos(); track i.id) {
+                <option [value]="i.id" [selected]="i.id === insumoId()">{{ i.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo um">
+            <label for="e-um">U.M.</label>
+            <input id="e-um" type="text" readonly tabindex="-1" [value]="insumo() ? abreviatura(insumo()!.unidad) : ''" />
+          </div>
+          <div class="campo">
+            <label for="e-cantidad">Cantidad</label>
+            <input id="e-cantidad" class="mono der" type="text" inputmode="decimal" autocomplete="off" [value]="cantidad()" (input)="escribirCantidad($any($event.target).value)" />
+          </div>
+          <div class="campo">
+            <label for="e-precio">P.U. (S/)</label>
+            <input id="e-precio" class="mono der" type="text" inputmode="decimal" autocomplete="off" [value]="precio()" (input)="escribirPrecio($any($event.target).value)" />
+          </div>
+          <div class="campo">
+            <label for="e-importe">Importe (S/)</label>
+            <input id="e-importe" class="mono der" type="text" inputmode="decimal" autocomplete="off" [value]="importe()" (input)="escribirImporte($any($event.target).value)" />
+          </div>
+          <button type="submit" class="boton principal agregar">+ Agregar</button>
+        </form>
+        @if (errorEntrada()) {
+          <p class="mal" role="alert">{{ errorEntrada() }}</p>
+        }
+        @if (aviso()) {
+          <p class="pista" role="status">{{ aviso() }}</p>
+        }
+        @if (ultimoPrecio(); as up) {
+          <p class="pista">
+            La última vez: {{ precioUnitario(up.costoUnitario) }} por {{ abreviatura(insumo()!.unidad) }}
+            ({{ fechaCompra(up.fecha) }}{{ up.proveedor ? ', ' + up.proveedor : '' }})
+          </p>
+        }
+      }
+
+      <div class="marcas">
+        <label>
+          <input type="checkbox" [checked]="actualizaPrecio()" (change)="actualizaPrecio.set($any($event.target).checked)" />
+          Actualizar precio de compra
+        </label>
+        <label [class.apagada]="!puedeSalirDeCaja() || !cajaAbierta()">
+          <input type="checkbox" [disabled]="!puedeSalirDeCaja() || !cajaAbierta()" [checked]="puedeSalirDeCaja() && deCaja()" (change)="deCaja.set($any($event.target).checked)" />
+          Registrar como egreso en caja abierta
+          @if (!puedeSalirDeCaja()) {
+            <small>(solo al contado y en efectivo)</small>
+          } @else if (!cajaAbierta()) {
+            <small>(no hay caja abierta)</small>
+          }
+        </label>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="num">Cant.</th>
+            <th scope="col">Producto / Insumo</th>
+            <th scope="col">U.M.</th>
+            <th scope="col" class="num">P.U.</th>
+            <th scope="col" class="num">Importe</th>
+            <th scope="col" class="num">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of lineas(); track l.insumoId) {
+            <tr>
+              <td class="num mono" data-titulo="Cantidad">{{ cantidadTexto(l.cantidad) }}</td>
+              <td class="nombre" data-titulo="Insumo">{{ l.nombre }}</td>
+              <td data-titulo="U.M.">{{ abreviatura(l.unidad) }}</td>
+              <td class="num mono" data-titulo="P.U.">{{ precioUnitario(l.importe / l.cantidad) }}</td>
+              <td class="num mono fuerte" data-titulo="Importe">{{ soles(l.importe) }}</td>
+              <td class="num quitar">
+                <button type="button" (click)="quitar(l.insumoId)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
+                  <span class="oculto">Quitar {{ l.nombre }}</span>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr class="sin-lineas">
+              <td colspan="6">Todavía no agregaste insumos.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (mostrarError('lineas')) {
+        <p class="mal" role="alert">{{ mostrarError('lineas') }}</p>
+      }
+
+      <div class="pie">
+        <div class="igv" role="radiogroup" aria-label="IGV">
+          <label><input type="radio" name="igv" [checked]="igvModo() === 'INCLUIDO'" (change)="igvModo.set('INCLUIDO')" /> Incluye 18% IGV</label>
+          <label><input type="radio" name="igv" [checked]="igvModo() === 'SUMADO'" (change)="igvModo.set('SUMADO')" /> Sumar 18% IGV</label>
+          <label><input type="radio" name="igv" [checked]="igvModo() === 'EXONERADO'" (change)="igvModo.set('EXONERADO')" /> Exonerada de IGV</label>
+        </div>
+        <dl class="totales">
+          <div>
+            <dt>SubTotal</dt>
+            <dd>{{ soles(subtotal()) }}</dd>
+          </div>
+          <div>
+            <dt><label for="c-descuento">Descuento (S/)</label></dt>
+            <dd>
+              <input id="c-descuento" class="mono der" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" [value]="descuento()" [attr.aria-invalid]="!!mostrarError('descuento')" (input)="descuento.set($any($event.target).value)" />
+              @if (mostrarError('descuento')) {
+                <small class="mal">{{ mostrarError('descuento') }}</small>
+              }
+            </dd>
+          </div>
+          @if (igvModo() !== 'EXONERADO') {
+            <div>
+              <dt>{{ igvModo() === 'INCLUIDO' ? 'IGV (ya incluido)' : 'IGV 18%' }}</dt>
+              <dd>{{ soles(totales().igv) }}</dd>
+            </div>
+          }
+          <div class="total">
+            <dt>Total</dt>
+            <dd>{{ soles(totales().total) }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      @if (error()) {
+        <p class="mensaje error" role="alert">{{ error() }}</p>
+      } @else if (faltaCorregir()) {
+        <p class="mensaje error" role="alert">Revisa lo marcado en rojo antes de guardar.</p>
+      }
+      <div class="botones">
+        <a class="boton" routerLink="/compras">Cancelar</a>
+        <button type="button" class="boton principal" [disabled]="ocupado()" (click)="guardar()">
+          {{ ocupado() ? 'Guardando…' : 'Aceptar y guardar compra' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+<app-proveedor-form (guardado)="alCrearProveedor($event)" />

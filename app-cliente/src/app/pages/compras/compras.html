@@ -3,169 +3,225 @@
     <h1>Compras</h1>
     <p class="descripcion">Lo que le compras a tus proveedores: al registrarlo, el stock sube solo. Aquí ves lo que debes y qué vence.</p>
   </div>
-  <div class="acciones-cabecera">
+  <div class="acciones">
     @if (pestana() === 'proveedores') {
-      <button type="button" class="secundario" (click)="nuevoProveedor()">Nuevo proveedor</button>
+      <button type="button" class="boton" (click)="nuevoProveedor()">Nuevo proveedor</button>
     }
-    <button type="button" class="primario" [disabled]="abriendo()" (click)="registrar()">Registrar compra</button>
+    <a class="boton principal" routerLink="/compras/nueva">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg>
+      Registrar compra
+    </a>
   </div>
 </header>
 
-<nav class="pestanas" aria-label="Secciones de compras">
-  <button type="button" class="pestana" [class.activa]="pestana() === 'compras'" [attr.aria-current]="pestana() === 'compras' ? 'page' : null" (click)="pestana.set('compras')">
+<div class="pestanas" role="tablist" aria-label="Vistas de compras">
+  <button type="button" role="tab" [attr.aria-selected]="pestana() === 'compras'" (click)="pestana.set('compras')">
     Compras y deudas
   </button>
-  <button type="button" class="pestana" [class.activa]="pestana() === 'proveedores'" [attr.aria-current]="pestana() === 'proveedores' ? 'page' : null" (click)="pestana.set('proveedores')">
+  <button type="button" role="tab" [attr.aria-selected]="pestana() === 'proveedores'" (click)="pestana.set('proveedores')">
     Proveedores ({{ proveedores().length }})
   </button>
-</nav>
+</div>
 
 @if (aviso()) {
   <p class="mensaje ok" role="status">{{ aviso() }}</p>
 }
 
-@if (cargando() && !lista()) {
-  <p class="aviso-estado">Cargando las compras…</p>
-} @else if (errorCarga()) {
-  <div class="aviso-estado con-error" role="alert">
+@if (errorCarga()) {
+  <div class="mensaje error" role="alert">
     <p>{{ errorCarga() }}</p>
-    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+    <button type="button" class="boton" (click)="cargar()">Reintentar</button>
   </div>
-} @else if (lista(); as l) {
-  <div class="resumen">
-    <button type="button" class="tarjeta tarjeta-boton" (click)="verDeudas('POR_PAGAR')">
-      <span class="tarjeta-titulo">Por pagar</span>
-      <strong class="tarjeta-valor">{{ soles(l.porPagar) }}</strong>
-      <small>Todo lo que se debe a proveedores</small>
+} @else if (cargando() && !lista()) {
+  <p class="vacio">Cargando las compras…</p>
+}
+
+@if (lista(); as l) {
+  <section class="resumen" aria-label="Resumen de compras y deudas">
+    <button type="button" class="kpi debe" (click)="verDeudas('CON_SALDO')">
+      <span class="kpi-texto">
+        <span class="kpi-titulo">Por pagar</span>
+        <strong>{{ soles(l.porPagar) }}</strong>
+        <small>Saldo total a proveedores</small>
+      </span>
+      <span class="kpi-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M15 13h2" /></svg></span>
     </button>
-    <button type="button" class="tarjeta tarjeta-boton" [class.alerta]="l.vencido > 0" (click)="verDeudas('VENCIDA')">
-      <span class="tarjeta-titulo">Vencido</span>
-      <strong class="tarjeta-valor">{{ soles(l.vencido) }}</strong>
-      <small>Ya pasó su fecha de pago</small>
+    <button type="button" class="kpi vencido" (click)="verDeudas('VENCIDA')">
+      <span class="kpi-texto">
+        <span class="kpi-titulo">Vencido</span>
+        <strong>{{ soles(l.vencido) }}</strong>
+        <small>Ya pasó su fecha de pago</small>
+      </span>
+      <span class="kpi-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5" /></svg></span>
     </button>
-    <div class="tarjeta">
-      <span class="tarjeta-titulo">Vence en 7 días</span>
-      <strong class="tarjeta-valor">{{ soles(l.porVencer7Dias) }}</strong>
-      <small>Hay que pagarlo esta semana</small>
+    <div class="kpi vence">
+      <span class="kpi-texto">
+        <span class="kpi-titulo">Vence en 7 días</span>
+        <strong>{{ soles(l.porVencer7Dias) }}</strong>
+        <small>Hay que pagarlo esta semana</small>
+      </span>
+      <span class="kpi-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" /></svg></span>
     </div>
-    <div class="tarjeta">
-      <span class="tarjeta-titulo">Comprado</span>
-      <strong class="tarjeta-valor">{{ soles(l.compradoEnPeriodo) }}</strong>
-      <small>Del {{ fechaCompra(desde()) }} al {{ fechaCompra(hasta()) }}</small>
+    <div class="kpi comprado">
+      <span class="kpi-texto">
+        <span class="kpi-titulo">Comprado</span>
+        <strong>{{ soles(l.compradoEnPeriodo) }}</strong>
+        <small>Del {{ fechaCompra(desde()) }} al {{ fechaCompra(hasta()) }}</small>
+      </span>
+      <span class="kpi-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /></svg></span>
     </div>
-  </div>
+  </section>
 
   @if (pestana() === 'compras') {
-    <section class="bloque" aria-labelledby="t-compras">
-      <h2 id="t-compras" class="oculto">Compras</h2>
-      <div class="filtros">
-        <div class="filtro">
-          <label for="f-desde">Desde</label>
-          <input id="f-desde" type="date" [value]="desde()" [disabled]="sinPeriodo()" (change)="cambiarFiltro('desde', $any($event.target).value)" />
+    @if (sinDatos()) {
+      <section class="guia">
+        <span class="guia-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10L20 7H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" /></svg></span>
+        <h2>Aún no registras compras este mes</h2>
+        <p>1. Carga tu boleta o factura (ahí mismo creas el proveedor). · 2. El stock de tus insumos sube solo y controlas las fechas de pago.</p>
+        <div class="acciones">
+          <a class="boton principal" routerLink="/compras/nueva">Registrar primera compra</a>
+          <button type="button" class="boton" (click)="nuevoProveedor()">Agregar proveedor</button>
         </div>
-        <div class="filtro">
-          <label for="f-hasta">Hasta</label>
-          <input id="f-hasta" type="date" [value]="hasta()" [disabled]="sinPeriodo()" (change)="cambiarFiltro('hasta', $any($event.target).value)" />
-        </div>
-        <div class="filtro">
-          <label for="f-proveedor">Proveedor</label>
-          <select id="f-proveedor" (change)="cambiarFiltro('proveedor', $any($event.target).value)">
-            <option value="" [selected]="proveedorId() === null">Todos</option>
-            @for (p of proveedores(); track p.id) {
-              <option [value]="p.id" [selected]="p.id === proveedorId()">{{ p.nombre }}</option>
-            }
+      </section>
+    } @else {
+      <section class="bloque" aria-label="Compras">
+        <div class="filtros">
+          <label class="buscador">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+            <span class="oculto">Buscar proveedor o boleta</span>
+            <input type="search" placeholder="Buscar proveedor o boleta…" autocomplete="off" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+          </label>
+          <select aria-label="Filtrar por estado" (change)="elegirEstado($any($event.target).value)">
+            <option value="" [selected]="estado() === ''">Todos los estados</option>
+            <option value="CON_SALDO" [selected]="estado() === 'CON_SALDO'">Todo lo que debo</option>
+            <option value="VENCIDA" [selected]="estado() === 'VENCIDA'">Solo vencidas</option>
+            <option value="POR_PAGAR" [selected]="estado() === 'POR_PAGAR'">Por pagar (sin vencer)</option>
+            <option value="PAGADA" [selected]="estado() === 'PAGADA'">Pagadas</option>
+            <option value="ANULADA" [selected]="estado() === 'ANULADA'">Anuladas</option>
           </select>
-        </div>
-        <div class="filtro">
-          <label for="f-estado">Mostrar</label>
-          <select id="f-estado" (change)="cambiarFiltro('estado', $any($event.target).value)">
-            @for (e of estados; track e.valor) {
-              <option [value]="e.valor" [selected]="e.valor === estado()">{{ e.etiqueta }}</option>
-            }
+          <select aria-label="Filtrar por periodo" [disabled]="sinPeriodo()" (change)="elegirPeriodo($any($event.target).value)">
+            <option value="MES" [selected]="periodo() === 'MES'">Este mes</option>
+            <option value="SIETE" [selected]="periodo() === 'SIETE'">Últimos 7 días</option>
+            <option value="MES_PASADO" [selected]="periodo() === 'MES_PASADO'">Mes pasado</option>
+            <option value="ANIO" [selected]="periodo() === 'ANIO'">Último año</option>
+            <option value="PERSONALIZADO" [selected]="periodo() === 'PERSONALIZADO'">Elegir fechas</option>
           </select>
+          @if (periodo() === 'PERSONALIZADO' && !sinPeriodo()) {
+            <label class="fecha">Desde <input type="date" [value]="desde()" (change)="cambiarFecha('desde', $any($event.target).value)" /></label>
+            <label class="fecha">Hasta <input type="date" [value]="hasta()" (change)="cambiarFecha('hasta', $any($event.target).value)" /></label>
+          }
+          @if (proveedorElegido(); as p) {
+            <button type="button" class="filtro-activo" (click)="quitarProveedor()">
+              {{ p.nombre }} <span aria-hidden="true">×</span><span class="oculto">Quitar el filtro de proveedor</span>
+            </button>
+          }
+          <p class="cuenta-filas" aria-live="polite">Mostrando <strong>{{ compras().length }}</strong> {{ compras().length === 1 ? 'compra' : 'compras' }}</p>
         </div>
-      </div>
 
-      @if (l.compras.length === 0) {
-        <p class="vacio">
-          @if (proveedores().length === 0) {
-            Todavía no tienes proveedores. Empieza con «Registrar compra»: ahí mismo puedes crear el proveedor.
-          } @else {
-            No hay compras con estos filtros.
-          }
-        </p>
-      } @else {
-        <ul class="lista-compras">
-          @for (c of l.compras; track c.id) {
-            <li>
-              <button type="button" class="compra" [class.anulada]="c.estado === 'ANULADA'" (click)="ver(c)">
-                <span class="compra-fecha">{{ fechaCompra(c.fecha) }}</span>
-                <span class="compra-datos">
-                  <strong>{{ c.proveedor }}</strong>
-                  <small>{{ c.comprobante }} · {{ c.insumos }} {{ c.insumos === 1 ? 'insumo' : 'insumos' }}</small>
-                </span>
-                <span class="compra-montos">
-                  <strong>{{ soles(c.total) }}</strong>
-                  @if (c.estado === 'REGISTRADA' && c.saldo > 0) {
-                    <small>Falta {{ soles(c.saldo) }}</small>
+        @if (compras().length === 0) {
+          <p class="vacio">No hay compras con estos filtros.</p>
+        } @else {
+          <table [class.atenuado]="cargando()">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Proveedor</th>
+                <th scope="col">Comprobante</th>
+                <th scope="col">Vencimiento</th>
+                <th scope="col" class="num">Total</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="num">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of compras(); track c.id) {
+                <tr [class.anulada]="c.estadoPago === 'ANULADA'">
+                  <td data-titulo="Fecha">{{ fechaCompra(c.fecha) }}</td>
+                  <td class="proveedor" data-titulo="Proveedor">
+                    <button type="button" class="enlace" (click)="ver(c)">{{ c.proveedor }}</button>
+                  </td>
+                  <td data-titulo="Comprobante" class="mono">{{ c.comprobante }}</td>
+                  @if (vencimiento(c); as v) {
+                    <td data-titulo="Vencimiento" [class.tarde]="c.estadoPago === 'VENCIDA'">
+                      <span class="celda">{{ v.texto }}
+                        @if (v.detalle) {
+                          <small>{{ v.detalle }}</small>
+                        }
+                      </span>
+                    </td>
                   }
-                </span>
-                <span class="estado-compra" [attr.data-estado]="c.estadoPago">{{ textoEstadoPago(c) }}</span>
-              </button>
-            </li>
-          }
-        </ul>
-      }
-    </section>
+                  <td class="num mono" data-titulo="Total">
+                    <span class="celda">{{ soles(c.total) }}
+                      @if (c.saldo > 0 && c.saldo < c.total) {
+                        <small>Falta {{ soles(c.saldo) }}</small>
+                      }
+                    </span>
+                  </td>
+                  <td data-titulo="Estado"><span class="estado" [attr.data-estado]="c.estadoPago">{{ etiquetaEstado(c) }}</span></td>
+                  <td class="num accion">
+                    @if (c.estadoPago === 'VENCIDA' || c.estadoPago === 'POR_PAGAR') {
+                      <button type="button" class="pagar" [class.urgente]="c.estadoPago === 'VENCIDA'" (click)="pagar(c)">
+                        Registrar pago<span class="oculto"> de {{ c.proveedor }}</span>
+                      </button>
+                    } @else {
+                      <button type="button" class="enlace suave" (click)="ver(c)">Ver detalle<span class="oculto"> de {{ c.proveedor }}</span></button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    }
   } @else {
-    <section class="bloque" aria-labelledby="t-proveedores">
-      <h2 id="t-proveedores" class="oculto">Proveedores</h2>
+    <section class="bloque proveedores" aria-label="Proveedores">
       @if (proveedores().length === 0) {
         <p class="vacio">Todavía no tienes proveedores. Toca «Nuevo proveedor».</p>
       } @else {
-        @if (conDeuda() > 0) {
-          <p class="ayuda-lista">Le debes a {{ conDeuda() }} {{ conDeuda() === 1 ? 'proveedor' : 'proveedores' }}.</p>
-        }
-        <ul class="lista-proveedores">
+        <ul>
           @for (p of proveedores(); track p.id) {
-            <li class="proveedor" [class.inactivo]="!p.activo">
-              <div class="proveedor-datos">
-                <strong>{{ p.nombre }}</strong>
-                @if (!p.activo) {
-                  <span class="etiqueta-inactivo">Desactivado</span>
-                }
-                <small>
-                  @if (p.ruc) {
-                    RUC {{ p.ruc }} ·
-                  }
-                  @if (p.telefono) {
-                    <a [href]="'tel:' + p.telefono">{{ p.telefono }}</a> ·
-                  }
-                  {{ p.compras }} {{ p.compras === 1 ? 'compra' : 'compras' }}
-                  @if (p.ultimaCompra) {
-                    · la última el {{ fechaCompra(p.ultimaCompra) }}
-                  }
-                  @if (p.diasCredito !== null) {
-                    · {{ p.diasCredito }} días de crédito
-                  }
-                </small>
-              </div>
-              <div class="proveedor-deuda">
+            <li [class.inactivo]="!p.activo">
+              <div class="p-cabeza">
+                <div class="p-datos">
+                  <strong>{{ p.nombre }}</strong>
+                  <span>
+                    @if (p.ruc) {
+                      RUC {{ p.ruc }}
+                    }
+                    @if (p.ruc && p.rubro) {
+                      ·
+                    }
+                    {{ p.rubro }}
+                  </span>
+                </div>
                 @if (p.deuda > 0) {
-                  <strong>Debes {{ soles(p.deuda) }}</strong>
-                  @if (p.vencido > 0) {
-                    <small class="vencido">{{ soles(p.vencido) }} vencido</small>
-                  }
+                  <span class="deuda" [class.vencida]="p.vencido > 0">Debe {{ soles(p.deuda) }}</span>
                 } @else {
-                  <small>Sin deudas</small>
+                  <span class="deuda al-dia">Al día</span>
                 }
               </div>
-              <div class="proveedor-acciones">
-                <button type="button" class="secundario chico" (click)="verComprasDe(p)">Ver compras</button>
-                @if (p.activo) {
-                  <button type="button" class="secundario chico" (click)="registrar(p.id)">Registrar compra</button>
+              <p class="p-detalle">
+                {{ p.compras }} {{ p.compras === 1 ? 'compra' : 'compras' }}
+                @if (p.ultimaCompra) {
+                  · la última el {{ fechaCompra(p.ultimaCompra) }}
                 }
-                <button type="button" class="texto" (click)="editarProveedor(p)">Cambiar<span class="oculto"> {{ p.nombre }}</span></button>
+                @if (p.diasCredito !== null) {
+                  · {{ p.diasCredito }} días de crédito
+                }
+                @if (p.telefono) {
+                  · <a [href]="'tel:' + p.telefono">{{ p.telefono }}</a>
+                }
+                @if (!p.activo) {
+                  · Desactivado
+                }
+              </p>
+              <div class="p-acciones">
+                <button type="button" class="enlace" (click)="verComprasDe(p)">Ver compras</button>
+                @if (p.activo) {
+                  <button type="button" class="enlace" (click)="registrar(p.id)">Registrar compra</button>
+                }
+                <button type="button" class="enlace suave" (click)="editarProveedor(p)">Cambiar<span class="oculto"> {{ p.nombre }}</span></button>
               </div>
             </li>
           }
@@ -175,6 +231,5 @@
   }
 }
 
-<app-compra-form (registrada)="alRegistrar($event)" />
-<app-compra-detalle (cambiada)="alCambiarCompra()" />
+<app-compra-detalle (cambiada)="alCambiarCompra($event)" />
 <app-proveedor-form (guardado)="alGuardarProveedor($event)" />

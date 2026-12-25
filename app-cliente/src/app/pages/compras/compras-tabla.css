@@ -1,0 +1,413 @@
+/* Compras: la tabla (en el celular, tarjetas), la guía para empezar y los proveedores. */
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Tabla ---------- */
+
+.bloque {
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f4f4f5;
+}
+
+.buscador {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.buscador svg {
+  position: absolute;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--texto-suave);
+}
+
+input,
+select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.buscador input {
+  width: 270px;
+  padding-left: 34px;
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.filtro-activo {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--hoja);
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: var(--hoja);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cuenta-filas {
+  margin: 0 0 0 auto;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+
+table.atenuado {
+  opacity: 0.55;
+}
+
+th {
+  padding: 10px 16px;
+  border-bottom: 1px solid #f4f4f5;
+  background: #fafafa;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f4f4f5;
+  vertical-align: middle;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover td {
+  background: #fafafa;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.88rem;
+}
+
+td small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+td.tarde,
+td.tarde small {
+  color: #be123c;
+  font-weight: 700;
+}
+
+.proveedor .enlace {
+  text-align: left;
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hoja);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+}
+
+.enlace.suave {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.estado {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado[data-estado='VENCIDA'] { background: #fff1f2; color: #be123c; }
+.estado[data-estado='POR_PAGAR'] { background: #fffbeb; color: #92400e; }
+.estado[data-estado='PAGADA'] { background: #ecfdf5; color: #065f46; }
+.estado[data-estado='ANULADA'] { background: #f4f4f5; color: #52525b; }
+
+.anulada td {
+  color: var(--texto-suave);
+  text-decoration-color: #a1a1aa;
+}
+
+.anulada .mono {
+  text-decoration: line-through;
+}
+
+.pagar {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hoja);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pagar.urgente {
+  background: #e11d48;
+}
+
+.vacio {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--texto-suave);
+}
+
+/* ---------- Guía para empezar ---------- */
+
+.guia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 20px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+}
+
+.guia-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #ecfdf5;
+  color: var(--hoja);
+}
+
+.guia-icono svg {
+  width: 28px;
+  height: 28px;
+}
+
+.guia p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+/* ---------- Proveedores ---------- */
+
+.proveedores {
+  padding: 16px;
+}
+
+.proveedores ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proveedores li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+}
+
+.proveedores li.inactivo {
+  opacity: 0.65;
+}
+
+.p-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.p-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.p-datos span,
+.p-detalle {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.p-detalle {
+  margin: 0;
+}
+
+.p-detalle a {
+  color: var(--hoja);
+}
+
+.p-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.deuda {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.deuda.vencida { background: #fff1f2; color: #be123c; }
+.deuda.al-dia { background: #ecfdf5; color: #065f46; }
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* En el celular cada compra es una tarjeta. */
+@container compras (max-width: 720px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr {
+    margin: 10px;
+    padding: 10px 12px;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 3px 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  td::before {
+    content: attr(data-titulo);
+    flex: none;
+    color: var(--texto-suave);
+    font-family: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+  }
+
+  td.mono {
+    font-family: inherit;
+  }
+
+  td.proveedor,
+  td.accion {
+    display: block;
+    text-align: left;
+  }
+
+  td.proveedor::before,
+  td.accion::before {
+    content: none;
+  }
+
+  td.accion {
+    margin-top: 6px;
+  }
+
+  .accion .pagar {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  tbody tr:hover td {
+    background: none;
+  }
+
+  .buscador,
+  .buscador input,
+  .filtros select {
+    width: 100%;
+  }
+
+  .cuenta-filas {
+    margin-left: 0;
+  }
+}

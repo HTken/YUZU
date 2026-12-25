@@ -61,7 +61,7 @@ public class ProveedoresService {
         Proveedor p = new Proveedor();
         p.setRestauranteId(restauranteId);
         p.setCreadoEn(Tiempo.ahora());
-        aplicar(p, datos, request.activo() == null || request.activo());
+        aplicar(p, datos, request.activo() == null || request.activo(), ReglasCompras.rubro(request.rubro()));
         proveedores.save(p);
         return armar(p, BigDecimal.ZERO, BigDecimal.ZERO, 0, null);
     }
@@ -74,7 +74,7 @@ public class ProveedoresService {
         if (proveedores.existsByRestauranteIdAndNombreIgnoreCaseAndIdNot(restauranteId, datos.nombre(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya tienes otro proveedor llamado " + datos.nombre());
         }
-        aplicar(p, datos, request.activo() == null || request.activo());
+        aplicar(p, datos, request.activo() == null || request.activo(), ReglasCompras.rubro(request.rubro()));
         proveedores.save(p);
         return listar().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow();
     }
@@ -89,9 +89,10 @@ public class ProveedoresService {
                 r.diasCredito(), r.notas());
     }
 
-    private static void aplicar(Proveedor p, ReglasCompras.DatosProveedor d, boolean activo) {
+    private static void aplicar(Proveedor p, ReglasCompras.DatosProveedor d, boolean activo, String rubro) {
         p.setNombre(d.nombre());
         p.setRuc(d.ruc());
+        p.setRubro(rubro);
         p.setContacto(d.contacto());
         p.setTelefono(d.telefono());
         p.setCorreo(d.correo());
@@ -106,6 +107,6 @@ public class ProveedoresService {
                                       LocalDate ultima) {
         return new ProveedorDto(p.getId(), p.getNombre(), p.getRuc(), p.getContacto(), p.getTelefono(), p.getCorreo(),
                 p.getDireccion(), p.getDiasCredito(), p.getNotas(), p.isActivo(), deuda, vencido, compras,
-                ultima == null ? null : ultima.toString());
+                ultima == null ? null : ultima.toString(), p.getRubro());
     }
 }
