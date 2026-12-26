@@ -82,6 +82,8 @@ class PrecuentaComandaTest {
     private UsuarioRepository usuarios;
     @Autowired
     private CopiaCartaService copiaCarta;
+    @Autowired
+    private ImpresionRepository impresiones;
 
     @Test
     void comandasPorAreaPrecuentaYReimpresion() throws Exception {
@@ -147,6 +149,11 @@ class PrecuentaComandaTest {
         assertThat(deCocina.size()).isEqualTo(1);
         assertThat(deCocina.get(0).get("comanda").get("etiqueta").asString()).isEqualTo("Mesa 1");
         assertThat(deCocina.get(0).get("comanda").get("items").get(0).get("nombre").asString()).isEqualTo("Ceviche");
+        // Cada plato lleva su categoría (para agruparlos) y su precio (por si la comanda lo muestra).
+        assertThat(deCocina.get(0).get("comanda").get("items").get(0).get("categoria").asString()).isEqualTo("Platos");
+        assertThat(deCocina.get(0).get("comanda").get("items").get(0).get("categoriaOrden").asInt()).isEqualTo(1);
+        assertThat(deCocina.get(0).get("comanda").get("items").get(0).get("precio").asDouble()).isEqualTo(20.0);
+        assertThat(deCocina.get(0).get("comanda").get("tipo").asString()).isEqualTo("MESA");
         assertThat(deCocina.get(0).get("formato").get("letra").asString()).isEqualTo("GRANDE");
         assertThat(pendientes(cocina, String.valueOf(bar), false, desde).size()).isEqualTo(1);
         assertThat(pendientes(cocina, "0," + bar, false, desde).size()).isEqualTo(2);
@@ -162,6 +169,20 @@ class PrecuentaComandaTest {
         enviar(cocina, post("/api/impresiones/" + comandaCocina + "/tomar"), null, 204);
         enviar(cocina, post("/api/impresiones/" + comandaCocina + "/tomar"), null, 409);
         assertThat(pendientes(cocina, "0", false, desde).size()).isZero();
+
+        // Una comanda guardada antes de V37 (sin categoría, precio ni datos de entrega) se sigue abriendo.
+        Impresion guardada = impresiones.findById(comandaCocina).orElseThrow();
+        String contenido = guardada.getContenido();
+        guardada.setContenido("{\"numero\":1,\"area\":\"Cocina\",\"etiqueta\":\"Mesa 1\",\"salon\":\"Salón\",\"mozo\":\"Mozo\","
+                + "\"contacto\":null,\"hora\":\"2026-12-01T12:00:00Z\",\"items\":[{\"cantidad\":2,\"nombre\":\"Ceviche\",\"nota\":null}]}");
+        impresiones.save(guardada);
+        JsonNode antigua = leer(admin, "/api/impresiones/" + comandaCocina).get("comanda");
+        assertThat(antigua.get("items").get(0).get("nombre").asString()).isEqualTo("Ceviche");
+        assertThat(antigua.get("items").get(0).get("categoria").isNull()).isTrue();
+        assertThat(antigua.get("tipo").isNull()).isTrue();
+        assertThat(leer(mozo, "/api/impresiones?pedidoId=" + pedido).size()).isEqualTo(2);
+        guardada.setContenido(contenido);
+        impresiones.save(guardada);
 
         // Cocina ve un ticket por área, con su comanda para reimprimir.
         JsonNode pantalla = leer(admin, "/api/cocina");
@@ -292,6 +313,26 @@ class PrecuentaComandaTest {
         JsonNode negocio = enviar(admin, put("/api/negocio"), Map.of("direccion", "Av. Siempre Viva 1"), 200);
         assertThat(negocio.get("anchoTicketMm").asInt()).isEqualTo(58);
         assertThat(negocio.get("mensajeTicket").asString()).isEqualTo("Vuelve pronto");
+
+        // Secciones en grande o negrita, IGV y "lo de fábrica".
+        assertThat(guardado.get("estilos").toString()).contains("NOMBRE_GRANDE", "TOTAL_NEGRITA");
+        assertThat(guardado.get("igv").isNull()).isTrue();
+        ticket.put("estilos", List.of("TOTAL_GRANDE", "OTRO_GRANDE"));
+        ticket.put("igv", 10.5);
+        JsonNode conIgv = enviar(admin, put("/api/formatos/TICKET"), ticket, 200);
+        assertThat(conIgv.get("formatos").get(2).get("estilos").toString()).isEqualTo("[\"TOTAL_GRANDE\"]");
+        assertThat(conIgv.get("formatos").get(2).get("igv").asDouble()).isEqualTo(10.5);
+        assertThat(conIgv.get("fabrica").get(0).get("ocultos").toString()).contains("PRECIO_UNITARIO", "TOTAL");
+        // Sin mandar los estilos se conservan; todo apagado se guarda como apagado, no vuelve a lo de fábrica.
+        ticket.remove("estilos");
+        assertThat(enviar(admin, put("/api/formatos/TICKET"), ticket, 200).get("formatos").get(2).get("estilos")
+                .toString()).isEqualTo("[\"TOTAL_GRANDE\"]");
+        ticket.put("estilos", List.of());
+        assertThat(enviar(admin, put("/api/formatos/TICKET"), ticket, 200).get("formatos").get(2).get("estilos")
+                .size()).isZero();
+        ticket.put("igv", 40);
+        enviar(admin, put("/api/formatos/TICKET"), ticket, 400);
+        ticket.put("igv", 0);
 
         ticket.put("copias", 9);
         enviar(admin, put("/api/formatos/TICKET"), ticket, 400);

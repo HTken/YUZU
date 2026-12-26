@@ -13,8 +13,10 @@ const FORMATO_SI_NO_CARGA: Formato = {
   copias: 1,
   titulo: 'COMANDA',
   mensaje: null,
-  ocultos: ['NOMBRE_LOCAL'],
+  ocultos: ['NOMBRE_LOCAL', 'PRECIO_UNITARIO', 'TOTAL'],
   automatica: true,
+  estilos: ['CABECERA_GRANDE', 'CABECERA_NEGRITA', 'PRODUCTOS_GRANDE', 'PRODUCTOS_NEGRITA'],
+  igv: null,
 };
 
 /** La ventana "Impresora de este equipo": qué sale solo en la computadora que tiene la impresora conectada. */

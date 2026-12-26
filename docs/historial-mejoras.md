@@ -4,6 +4,35 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Formatos de comanda, precuenta y ticket con más detalle (26 dic 2026)**
+
+Pedido del dueño, con dos capturas de otro sistema (BrainPOS) como ejemplo: "modifícalos y que sea mejor".
+
+- **Configuración > Comandas, precuenta y ticket:** los datos se eligen en casillas agrupadas (negocio, atención,
+  cliente, platos, diseño), cada sección puede ir **grande** y/o en **negrita**, la vista previa se ve como **Mesa, Para
+  llevar o Delivery** y se queda a la vista al bajar, y "Volver a lo de fábrica".
+- **Comanda:** ahora puede salir con cliente, teléfono, dirección, referencia y observación (la nota del pedido para
+  llevar o delivery), precio unitario y total, agrupada por categoría, con líneas dobles en la cabecera y líneas al
+  final. De fábrica: agrupada y sin precios.
+- **Precuenta y ticket:** nombre comercial y razón social por separado, "Atención: salón · mesa" o tipo de pedido,
+  datos del cliente (DNI, teléfono, dirección, referencia), notas, total en letras, "Forma de pago" y **desglose de
+  IGV opcional** (se escribe la tasa; vacío no se muestra).
+- **Lo ya guardado** sigue igual salvo que la comanda trae las líneas y las categorías nuevas (`V37` deja oculto lo que
+  de fábrica no se imprime). Las comandas antiguas se siguen abriendo.
+
+**No incluido a propósito:** toppings/extras, combos o menús, presentaciones ("Fuente", "Personal") y tiempos (1.er,
+2.º): la carta de YUZU no tiene esos datos (sería un módulo aparte). Tampoco "boleta electrónica" ni QR: el ticket es
+interno hasta que se haga SUNAT. Las mesas no tienen observación general (cada plato tiene su nota).
+
+**Verificado de verdad:** `mvn clean test` (350 pruebas), `ng build` de los 2 frontends y un recorrido en navegador
+(Playwright) donde se imprimieron (capturado, sin papel) una comanda de delivery, una precuenta y un ticket. Total en
+letras probado con varios montos. **No probado:** en una impresora térmica.
+
+**Archivos:** `backend/`: `V37__formatos_detalle.sql`, `impresion/`, `caja/TicketService.java` y `TicketVentaDto.java`
+con sus pruebas. `app-cliente/`: `core/ticket.ts`, `core/documentos.ts`, `core/en-letras.ts`,
+`pages/configuracion/impresion/` (con `opciones.ts` e `impresion-detalle.css`), `impresion.api.ts`, `caja.api.ts`,
+`pages/shell/impresora-equipo.ts`.
+
 **Soporte a clientes desde la consola, dirección de cada restaurante y login sin "Restaurante" (26 dic 2026)**
 
 Pedido del dueño. **Decidió:** entrar con un botón en la consola (no escribiendo una contraseña en la página del

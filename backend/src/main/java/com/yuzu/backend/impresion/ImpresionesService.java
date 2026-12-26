@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.catalogo.Categoria;
+import com.yuzu.backend.catalogo.CategoriaRepository;
+import com.yuzu.backend.catalogo.Producto;
+import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.cliente.Cliente;
 import com.yuzu.backend.cliente.ClienteRepository;
 import com.yuzu.backend.config.SesionActual;
@@ -61,12 +66,15 @@ public class ImpresionesService {
     private final ClienteRepository clientes;
     private final Sucursales sucursales;
     private final UsuarioRepository usuarios;
+    private final ProductoRepository productos;
+    private final CategoriaRepository categorias;
     private final ObjectMapper json;
 
     public ImpresionesService(ImpresionRepository impresiones, ContadorComandas contador,
                               AreaPreparacionRepository areas, FormatosService formatos, NegocioService negocio,
                               MesaRepository mesas, SalonRepository salones, ClienteRepository clientes,
-                              Sucursales sucursales, UsuarioRepository usuarios, ObjectMapper json) {
+                              Sucursales sucursales, UsuarioRepository usuarios, ProductoRepository productos,
+                              CategoriaRepository categorias, ObjectMapper json) {
         this.impresiones = impresiones;
         this.contador = contador;
         this.areas = areas;
@@ -77,6 +85,8 @@ public class ImpresionesService {
         this.clientes = clientes;
         this.sucursales = sucursales;
         this.usuarios = usuarios;
+        this.productos = productos;
+        this.categorias = categorias;
         this.json = json;
     }
 
@@ -111,14 +121,18 @@ public class ImpresionesService {
                 .map(i -> new LineaPrecuenta(i.getCantidad(), i.getNombre(), i.getNota(), i.getPrecioUnitario(),
                         CalculosPedido.importe(i), CalculosPedido.descuentoItem(i)))
                 .toList();
-        String cliente = pedido.getClienteId() == null ? null
+        Cliente cliente = pedido.getClienteId() == null ? null
                 : clientes.findByIdAndRestauranteId(pedido.getClienteId(), sucursales.cuentaClientes(restauranteId))
-                        .map(Cliente::getNombre)
                         .orElse(null);
+        boolean sinMesa = pedido.esSinMesa();
         Lugar lugar = lugar(pedido);
         BigDecimal descuentos = totales.descuentoItems().add(totales.descuentoCuenta());
-        PrecuentaContenido contenido = new PrecuentaContenido(lugar.etiqueta(), lugar.salon(), pedido.getMozo(), cliente,
-                Tiempo.iso(ahora), vez, lineas, totales.subtotal(), descuentos, pedido.getCostoEnvio(), totales.total());
+        PrecuentaContenido contenido = new PrecuentaContenido(lugar.etiqueta(), lugar.salon(), pedido.getMozo(),
+                cliente == null ? null : cliente.getNombre(), Tiempo.iso(ahora), vez, lineas, totales.subtotal(),
+                descuentos, pedido.getCostoEnvio(), totales.total(), pedido.getTipo(),
+                cliente == null ? null : cliente.getDni(), sinMesa ? pedido.getContactoNombre() : null,
+                sinMesa ? pedido.getContactoTelefono() : null, sinMesa ? pedido.getDireccion() : null,
+                sinMesa ? pedido.getReferencia() : null);
 
         Impresion fila = nueva(pedido, ReglasImpresion.PRECUENTA, null, null, null, json.writeValueAsString(contenido),
                 ahora);
@@ -295,9 +309,27 @@ public class ImpresionesService {
                 : areas.findByIdAndRestauranteId(areaId, pedido.getRestauranteId())
                         .map(AreaPreparacion::getNombre)
                         .orElse(ReglasImpresion.COCINA);
+        boolean sinMesa = pedido.esSinMesa();
         return new ComandaContenido(numero, area, lugar.etiqueta(), lugar.salon(), pedido.getMozo(),
-                pedido.esSinMesa() ? pedido.getContactoNombre() : null, Tiempo.iso(ahora),
-                platos.stream().map(p -> new LineaComanda(p.getCantidad(), p.getNombre(), p.getNota())).toList());
+                sinMesa ? pedido.getContactoNombre() : null, Tiempo.iso(ahora),
+                lineasDeComanda(pedido.getRestauranteId(), platos), pedido.getTipo(),
+                sinMesa ? pedido.getContactoTelefono() : null, sinMesa ? pedido.getDireccion() : null,
+                sinMesa ? pedido.getReferencia() : null, sinMesa ? pedido.getNotaEntrega() : null);
+    }
+
+    /** Los platos con la categoría de su producto, para poder agruparlos en el papel. */
+    private List<LineaComanda> lineasDeComanda(Long restauranteId, List<PedidoItem> platos) {
+        Map<Long, Categoria> porId = categorias.findByRestauranteIdOrderByOrdenAscNombreAsc(restauranteId).stream()
+                .collect(Collectors.toMap(Categoria::getId, Function.identity()));
+        Map<Long, Long> categoriaDe = productos
+                .findAllById(platos.stream().map(PedidoItem::getProductoId).distinct().toList()).stream()
+                .filter(p -> p.getRestauranteId().equals(restauranteId))
+                .collect(Collectors.toMap(Producto::getId, Producto::getCategoriaId));
+        return platos.stream().map(p -> {
+            Categoria c = porId.get(categoriaDe.get(p.getProductoId()));
+            return new LineaComanda(p.getCantidad(), p.getNombre(), p.getNota(), c == null ? null : c.getNombre(),
+                    c == null ? null : c.getOrden(), p.getPrecioUnitario());
+        }).toList();
     }
 
     private record Lugar(String etiqueta, String salon) {

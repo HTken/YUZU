@@ -46,6 +46,14 @@ public class FormatoImpresion {
     private boolean automatica = true;
 
     /** Los datos que no se imprimen, separados por coma. */
-    @Column(nullable = false, length = 200)
+    @Column(nullable = false, length = 600)
     private String ocultos = "";
+
+    /** Secciones en grande o negrita, separadas por coma; null = los de fábrica. */
+    @Column(length = 300)
+    private String estilos;
+
+    /** Porcentaje de IGV a desglosar; null = no se muestra. */
+    @Column(precision = 4, scale = 1)
+    private java.math.BigDecimal igv;
 }

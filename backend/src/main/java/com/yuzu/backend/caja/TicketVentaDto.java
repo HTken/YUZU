@@ -40,5 +40,8 @@ public record TicketVentaDto(
         String direccion,
         String referencia,
         Formato formato,
-        String logo) {
+        String logo,
+        /** El salón de la mesa (null si no tiene) y el DNI del cliente frecuente (null si no hay). */
+        String salon,
+        String clienteDni) {
 }

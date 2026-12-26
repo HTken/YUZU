@@ -5,8 +5,9 @@ import { RouterLink } from '@angular/router';
 
 import { comandaDePrueba, construirComandaHtml, construirPrecuentaHtml, precuentaDePrueba } from '../../../core/documentos';
 import { achicarFoto } from '../../../core/fotos';
-import { Documento, Formato, FormatoRequest, Formatos, ImpresionApi, Letra } from '../../../core/impresion.api';
+import { Documento, Formato, FormatoRequest, Formatos, ImpresionApi, Letra, TipoPedido } from '../../../core/impresion.api';
 import { construirTicketHtml, imprimirHtml, ticketDePrueba } from '../../../core/ticket';
+import { GRUPOS, SECCIONES } from './opciones';
 
 const DOCUMENTOS: { id: Documento; nombre: string; ayuda: string }[] = [
   { id: 'COMANDA', nombre: 'Comanda', ayuda: 'El papel que va a cocina (y a las demás áreas).' },
@@ -14,43 +15,18 @@ const DOCUMENTOS: { id: Documento; nombre: string; ayuda: string }[] = [
   { id: 'TICKET', nombre: 'Ticket de venta', ayuda: 'El comprobante interno al cobrar (no es boleta ni factura SUNAT).' },
 ];
 
-/** Los datos que se pueden mostrar u ocultar en cada documento. */
-const CAMPOS: Record<Documento, { id: string; nombre: string }[]> = {
-  COMANDA: [
-    { id: 'NOMBRE_LOCAL', nombre: 'Nombre del local' },
-    { id: 'NUMERO', nombre: 'Número de comanda' },
-    { id: 'SALON', nombre: 'Salón' },
-    { id: 'MOZO', nombre: 'Mozo' },
-    { id: 'HORA', nombre: 'Hora' },
-  ],
-  PRECUENTA: [
-    { id: 'LOGO', nombre: 'Logo' },
-    { id: 'RUC', nombre: 'RUC y razón social' },
-    { id: 'DIRECCION', nombre: 'Dirección' },
-    { id: 'TELEFONO', nombre: 'Teléfono' },
-    { id: 'MOZO', nombre: 'Mozo' },
-    { id: 'HORA', nombre: 'Fecha y hora' },
-    { id: 'CLIENTE', nombre: 'Cliente frecuente' },
-    { id: 'PRECIO_UNITARIO', nombre: 'Precio por unidad' },
-  ],
-  TICKET: [
-    { id: 'LOGO', nombre: 'Logo' },
-    { id: 'RUC', nombre: 'RUC y razón social' },
-    { id: 'DIRECCION', nombre: 'Dirección' },
-    { id: 'TELEFONO', nombre: 'Teléfono' },
-    { id: 'MOZO', nombre: 'Quién atendió' },
-    { id: 'CAJERO', nombre: 'Quién cobró' },
-    { id: 'CLIENTE', nombre: 'Cliente frecuente' },
-    { id: 'PUNTOS', nombre: 'Puntos ganados' },
-  ],
-};
+const TIPOS: { id: TipoPedido; nombre: string }[] = [
+  { id: 'MESA', nombre: 'Mesa' },
+  { id: 'PARA_LLEVAR', nombre: 'Para llevar' },
+  { id: 'DELIVERY', nombre: 'Delivery' },
+];
 
 /** Configuración > Comandas, precuenta y ticket: cómo sale cada documento, con vista previa, y el logo. */
 @Component({
   selector: 'app-formatos-impresion',
   imports: [RouterLink],
   templateUrl: './impresion.html',
-  styleUrls: ['./impresion.css', './impresion-interruptor.css'],
+  styleUrls: ['./impresion.css', './impresion-interruptor.css', './impresion-detalle.css'],
 })
 export class FormatosImpresion implements OnInit {
   private readonly api = inject(ImpresionApi);
@@ -70,7 +46,11 @@ export class FormatosImpresion implements OnInit {
   protected readonly aviso = signal('');
 
   protected readonly info = computed(() => DOCUMENTOS.find((d) => d.id === this.elegido())!);
-  protected readonly campos = computed(() => CAMPOS[this.elegido()]);
+  protected readonly grupos = computed(() => GRUPOS[this.elegido()]);
+  protected readonly secciones = computed(() => SECCIONES[this.elegido()]);
+  protected readonly tipos = TIPOS;
+  /** Con qué tipo de pedido se arma el ejemplo de la vista previa. */
+  protected readonly tipo = signal<TipoPedido>('MESA');
 
   private readonly guardado = computed<Formato | null>(
     () => this.datos()?.formatos.find((f) => f.documento === this.elegido()) ?? null,
@@ -92,6 +72,8 @@ export class FormatosImpresion implements OnInit {
           mensaje: f.mensaje,
           ocultos: f.ocultos,
           automatica: f.automatica,
+          estilos: f.estilos,
+          igv: f.igv,
         }
       : null;
   });
@@ -158,6 +140,37 @@ export class FormatosImpresion implements OnInit {
     this.cambiar({ ocultos: visible ? ocultos : [...ocultos, campo] });
   }
 
+  protected cambiarEstilo(estilo: string, activo: boolean): void {
+    const actual = this.actual();
+    if (!actual) {
+      return;
+    }
+    const otros = actual.estilos.filter((e) => e !== estilo);
+    this.cambiar({ estilos: activo ? [...otros, estilo] : otros });
+  }
+
+  protected cambiarIgv(valor: string): void {
+    const igv = Number(valor.replace(',', '.'));
+    this.cambiar({ igv: valor.trim() === '' || Number.isNaN(igv) || igv === 0 ? null : igv });
+  }
+
+  /** Vuelve a como viene el documento; el ancho del papel (y el mensaje del ticket) se quedan como están. */
+  protected deFabrica(): void {
+    const f = this.datos()?.fabrica.find((x) => x.documento === this.elegido());
+    const actual = this.actual();
+    if (f && actual) {
+      this.cambiar({
+        letra: f.letra,
+        copias: f.copias,
+        titulo: f.titulo,
+        mensaje: this.elegido() === 'TICKET' ? actual.mensaje : f.mensaje,
+        ocultos: [...f.ocultos],
+        estilos: [...f.estilos],
+        igv: f.igv,
+      });
+    }
+  }
+
   protected guardar(): void {
     const formato = this.actual();
     const documento = this.elegido();
@@ -203,13 +216,14 @@ export class FormatosImpresion implements OnInit {
   }
 
   private construir(formato: Formato, datos: Formatos): string {
+    const tipo = this.tipo();
     switch (formato.documento) {
       case 'COMANDA':
-        return construirComandaHtml(comandaDePrueba(), formato, { nombreLocal: datos.negocio.nombre });
+        return construirComandaHtml(comandaDePrueba(tipo), formato, { nombreLocal: datos.negocio.nombre });
       case 'PRECUENTA':
-        return construirPrecuentaHtml(precuentaDePrueba(), formato, datos.negocio, datos.logo, { prueba: true });
+        return construirPrecuentaHtml(precuentaDePrueba(tipo), formato, datos.negocio, datos.logo, { prueba: true });
       default:
-        return construirTicketHtml(ticketDePrueba(datos.negocio, formato, datos.logo), { prueba: true });
+        return construirTicketHtml(ticketDePrueba(datos.negocio, formato, datos.logo, tipo), { prueba: true });
     }
   }
 

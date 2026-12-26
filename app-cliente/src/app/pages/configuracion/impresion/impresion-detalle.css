@@ -1,0 +1,152 @@
+/* Las secciones de Configuración de comanda, precuenta y ticket (se suma a impresion.css). */
+.columnas {
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  max-width: 1080px;
+}
+
+.bloque {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--borde);
+}
+
+.bloque legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 10px;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bloque legend + * {
+  clear: both;
+}
+
+.ancho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  margin-bottom: 8px;
+}
+
+.ancho label {
+  margin: 0;
+}
+
+.casillas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.casilla:has(input:checked) {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--noche-verde-suave, #eef6f0);
+}
+
+.estilos {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.estilos th {
+  padding: 4px 8px 4px 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.estilos td {
+  width: 1%;
+  padding: 4px 0 4px 14px;
+  white-space: nowrap;
+}
+
+.estilos label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+
+.estilos tr + tr > * {
+  border-top: 1px dashed var(--borde);
+}
+
+.fabrica {
+  margin-right: auto;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tipos button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tipos button[aria-pressed='true'] {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+.tipos button:focus-visible,
+.fabrica:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+/* La vista previa se queda a la vista mientras se baja por las opciones. */
+.previa {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+@media (max-width: 880px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .previa {
+    position: static;
+    max-height: none;
+  }
+}

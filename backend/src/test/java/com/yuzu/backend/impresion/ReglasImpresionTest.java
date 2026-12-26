@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,25 @@ class ReglasImpresionTest {
         assertEquals(List.of("LOGO", "PRECIO_UNITARIO"),
                 ReglasImpresion.ocultos("PRECUENTA", List.of("PRECIO_UNITARIO", "LOGO", "PUNTOS")));
         assertEquals(List.of(), ReglasImpresion.ocultos("TICKET", null));
+    }
+
+    @Test
+    void cadaDocumentoTieneSusSeccionesEnGrandeONegrita() {
+        assertEquals(List.of("CABECERA_GRANDE", "NOTAS_NEGRITA"),
+                ReglasImpresion.estilos("COMANDA", List.of("NOTAS_NEGRITA", "TOTAL_GRANDE", "CABECERA_GRANDE", "X")));
+        assertEquals(List.of("TOTAL_GRANDE"),
+                ReglasImpresion.estilos("TICKET", List.of("CABECERA_GRANDE", "TOTAL_GRANDE")));
+    }
+
+    @Test
+    void elIgvEsOpcionalYConUnDecimalComoMucho() {
+        assertNull(ReglasImpresion.igv(null));
+        assertNull(ReglasImpresion.igv(BigDecimal.ZERO));
+        assertEquals(new BigDecimal("18.0"), ReglasImpresion.igv(new BigDecimal("18")));
+        assertEquals(new BigDecimal("10.5"), ReglasImpresion.igv(new BigDecimal("10.50")));
+        assertThrows(ResponseStatusException.class, () -> ReglasImpresion.igv(new BigDecimal("-1")));
+        assertThrows(ResponseStatusException.class, () -> ReglasImpresion.igv(new BigDecimal("26")));
+        assertThrows(ResponseStatusException.class, () -> ReglasImpresion.igv(new BigDecimal("10.55")));
     }
 
     @Test

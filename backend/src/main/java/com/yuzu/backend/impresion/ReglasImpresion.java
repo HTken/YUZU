@@ -1,5 +1,6 @@
 package com.yuzu.backend.impresion;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -20,9 +21,23 @@ public final class ReglasImpresion {
 
     /** Los datos que se pueden mostrar u ocultar en cada documento. */
     static final Map<String, List<String>> CAMPOS = Map.of(
-            COMANDA, List.of("NOMBRE_LOCAL", "NUMERO", "SALON", "MOZO", "HORA"),
-            PRECUENTA, List.of("LOGO", "RUC", "DIRECCION", "TELEFONO", "MOZO", "HORA", "CLIENTE", "PRECIO_UNITARIO"),
-            TICKET, List.of("LOGO", "RUC", "DIRECCION", "TELEFONO", "MOZO", "CAJERO", "CLIENTE", "PUNTOS"));
+            COMANDA, List.of("NOMBRE_LOCAL", "NUMERO", "SALON", "MOZO", "HORA", "CLIENTE", "TELEFONO", "DIRECCION",
+                    "OBSERVACION", "CATEGORIAS", "NOTAS", "PRECIO_UNITARIO", "TOTAL", "LINEAS_CABECERA",
+                    "LINEAS_FINAL"),
+            PRECUENTA, List.of("LOGO", "NOMBRE_COMERCIAL", "RAZON_SOCIAL", "RUC", "DIRECCION", "TELEFONO", "HORA",
+                    "ATENCION", "MOZO", "CLIENTE", "CLIENTE_DNI", "CLIENTE_TELEFONO", "CLIENTE_DIRECCION",
+                    "CLIENTE_REFERENCIA", "NOTAS", "PRECIO_UNITARIO", "EN_LETRAS", "LINEAS"),
+            TICKET, List.of("LOGO", "NOMBRE_COMERCIAL", "RAZON_SOCIAL", "RUC", "DIRECCION", "TELEFONO", "HORA",
+                    "ATENCION", "MOZO", "CAJERO", "CLIENTE", "CLIENTE_DNI", "CLIENTE_TELEFONO", "CLIENTE_DIRECCION",
+                    "CLIENTE_REFERENCIA", "NOTAS", "PRECIO_UNITARIO", "EN_LETRAS", "PUNTOS", "LINEAS"));
+
+    /** Las secciones de cada documento; cada una puede ir grande (_GRANDE) o en negrita (_NEGRITA). */
+    static final Map<String, List<String>> SECCIONES = Map.of(
+            COMANDA, List.of("CABECERA", "DATOS", "PRODUCTOS", "NOTAS"),
+            PRECUENTA, List.of("NOMBRE", "DATOS", "PRODUCTOS", "TOTAL"),
+            TICKET, List.of("NOMBRE", "DATOS", "PRODUCTOS", "TOTAL"));
+
+    static final int IGV_MAXIMO = 25;
 
     static final int MAX_COPIAS = 3;
     static final int TITULO_MAXIMO = 40;
@@ -81,6 +96,26 @@ public final class ReglasImpresion {
             return List.of();
         }
         return CAMPOS.get(documento).stream().filter(pedidos::contains).toList();
+    }
+
+    /** Los estilos, sin repetidos ni nombres que ese documento no tenga, en el orden de siempre. */
+    static List<String> estilos(String documento, List<String> pedidos) {
+        return SECCIONES.get(documento).stream()
+                .flatMap(seccion -> java.util.stream.Stream.of(seccion + "_GRANDE", seccion + "_NEGRITA"))
+                .filter(pedidos::contains)
+                .toList();
+    }
+
+    /** El porcentaje de IGV a desglosar: null o 0 = no se muestra. Con un decimal como mucho (10.5). */
+    static BigDecimal igv(BigDecimal valor) {
+        if (valor == null || valor.signum() == 0) {
+            return null;
+        }
+        if (valor.signum() < 0 || valor.compareTo(BigDecimal.valueOf(IGV_MAXIMO)) > 0
+                || valor.stripTrailingZeros().scale() > 1) {
+            throw malo("El IGV va de 0 a " + IGV_MAXIMO + " %, con un decimal como mucho (por ejemplo 18 o 10.5)");
+        }
+        return valor.setScale(1);
     }
 
     /** El nombre de un área nueva o renombrada. "Cocina" ya existe siempre. */

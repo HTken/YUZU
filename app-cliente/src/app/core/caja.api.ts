@@ -123,6 +123,9 @@ export interface TicketVenta {
   telefono?: string | null;
   direccion?: string | null;
   referencia?: string | null;
+  /** El salón de la mesa y el DNI del cliente frecuente. */
+  salon?: string | null;
+  clienteDni?: string | null;
 }
 
 export interface Movimiento {

@@ -19,6 +19,10 @@ export interface Formato {
   ocultos: string[];
   /** Comanda: si sale sola al enviar a cocina (en los equipos con la impresora activada). */
   automatica: boolean;
+  /** Qué secciones van grandes o en negrita: "CABECERA_GRANDE", "TOTAL_NEGRITA"… */
+  estilos: string[];
+  /** Porcentaje de IGV que se desglosa en la precuenta y el ticket; null = no se muestra. */
+  igv: number | null;
 }
 
 export interface Formatos {
@@ -26,6 +30,8 @@ export interface Formatos {
   /** La imagen como "data:image/jpeg;base64,...", o null. */
   logo: string | null;
   negocio: Negocio;
+  /** Cómo viene cada documento, para "Volver a lo de fábrica". */
+  fabrica: Formato[];
 }
 
 export type FormatoRequest = Omit<Formato, 'documento'>;
@@ -43,7 +49,14 @@ export interface LineaComanda {
   cantidad: number;
   nombre: string;
   nota: string | null;
+  /** Para agrupar en el papel (las comandas antiguas no lo traen). */
+  categoria?: string | null;
+  categoriaOrden?: number | null;
+  /** El precio unitario; solo se imprime si el formato lo pide. */
+  precio?: number | null;
 }
+
+export type TipoPedido = 'MESA' | 'PARA_LLEVAR' | 'DELIVERY';
 
 export interface Comanda {
   numero: number | null;
@@ -56,6 +69,12 @@ export interface Comanda {
   contacto: string | null;
   hora: string;
   items: LineaComanda[];
+  tipo?: TipoPedido | null;
+  telefono?: string | null;
+  direccion?: string | null;
+  referencia?: string | null;
+  /** La observación del pedido para llevar o delivery. */
+  observacion?: string | null;
 }
 
 export interface LineaPrecuenta {
@@ -80,6 +99,12 @@ export interface Precuenta {
   descuentos: number;
   envio: number;
   total: number;
+  tipo?: TipoPedido | null;
+  clienteDni?: string | null;
+  contacto?: string | null;
+  telefono?: string | null;
+  direccion?: string | null;
+  referencia?: string | null;
 }
 
 /** Algo por imprimir: viene con el formato de ahora y los datos del negocio. */

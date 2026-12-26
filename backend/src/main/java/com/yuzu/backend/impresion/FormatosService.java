@@ -1,5 +1,6 @@
 package com.yuzu.backend.impresion;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -39,7 +40,8 @@ public class FormatosService {
         return new FormatosDto(
                 ReglasImpresion.DOCUMENTOS.stream().map(d -> formato(restauranteId, d)).toList(),
                 logo(restauranteId),
-                negocio.datos(restauranteId));
+                negocio.datos(restauranteId),
+                ReglasImpresion.DOCUMENTOS.stream().map(FormatosService::porDefecto).toList());
     }
 
     /** El formato guardado o, si nunca se cambió, el de siempre. */
@@ -49,23 +51,32 @@ public class FormatosService {
         Formato base = formatos.findByRestauranteIdAndDocumento(restauranteId, documento)
                 .map(f -> new Formato(documento, f.getAnchoMm(), f.getLetra(), f.getCopias(),
                         f.getTitulo() == null ? tituloPorDefecto(documento) : f.getTitulo(), f.getMensaje(),
-                        separar(f.getOcultos()), f.isAutomatica()))
+                        separar(f.getOcultos()), f.isAutomatica(),
+                        f.getEstilos() == null ? estilosPorDefecto(documento) : separar(f.getEstilos()), f.getIgv()))
                 .orElseGet(() -> porDefecto(documento));
         if (datos == null) {
             return base;
         }
         return new Formato(documento, datos.anchoTicketMm(), base.letra(), base.copias(), base.titulo(),
-                datos.mensajeTicket(), base.ocultos(), base.automatica());
+                datos.mensajeTicket(), base.ocultos(), base.automatica(), base.estilos(), base.igv());
     }
 
     static Formato porDefecto(String documento) {
+        List<String> estilos = estilosPorDefecto(documento);
         return switch (documento) {
             case ReglasImpresion.COMANDA -> new Formato(documento, 80, "GRANDE", 1, tituloPorDefecto(documento), null,
-                    List.of("NOMBRE_LOCAL"), true);
+                    List.of("NOMBRE_LOCAL", "PRECIO_UNITARIO", "TOTAL"), true, estilos, null);
             case ReglasImpresion.PRECUENTA -> new Formato(documento, 80, "NORMAL", 1, tituloPorDefecto(documento),
-                    "Gracias por su preferencia", List.of(), true);
-            default -> new Formato(documento, 80, "NORMAL", 1, null, null, List.of(), true);
+                    "Gracias por su preferencia", List.of("EN_LETRAS"), true, estilos, null);
+            default -> new Formato(documento, 80, "NORMAL", 1, null, null, List.of(), true, estilos, null);
         };
+    }
+
+    /** De fábrica: en la comanda, la cabecera y los platos grandes; en los demás, el nombre del local y el total. */
+    private static List<String> estilosPorDefecto(String documento) {
+        return ReglasImpresion.COMANDA.equals(documento)
+                ? List.of("CABECERA_GRANDE", "CABECERA_NEGRITA", "PRODUCTOS_GRANDE", "PRODUCTOS_NEGRITA")
+                : List.of("NOMBRE_GRANDE", "NOMBRE_NEGRITA", "TOTAL_GRANDE", "TOTAL_NEGRITA");
     }
 
     private static String tituloPorDefecto(String documento) {
@@ -88,6 +99,9 @@ public class FormatosService {
         String titulo = ReglasImpresion.texto(request.titulo(), ReglasImpresion.TITULO_MAXIMO, "El título");
         String mensaje = ReglasImpresion.texto(request.mensaje(), ReglasImpresion.MENSAJE_MAXIMO, "El mensaje");
         List<String> ocultos = ReglasImpresion.ocultos(documento, request.ocultos());
+        List<String> estilos = request.estilos() == null ? null
+                : ReglasImpresion.estilos(documento, request.estilos());
+        BigDecimal igv = ReglasImpresion.igv(request.igv());
 
         FormatoImpresion fila = formatos.findByRestauranteIdAndDocumento(restauranteId, documento).orElseGet(() -> {
             FormatoImpresion nueva = new FormatoImpresion();
@@ -101,6 +115,10 @@ public class FormatosService {
         fila.setTitulo(titulo);
         fila.setMensaje(mensaje);
         fila.setOcultos(String.join(",", ocultos));
+        if (estilos != null) {
+            fila.setEstilos(String.join(",", estilos));
+        }
+        fila.setIgv(igv);
         if (request.automatica() != null) {
             fila.setAutomatica(request.automatica());
         }

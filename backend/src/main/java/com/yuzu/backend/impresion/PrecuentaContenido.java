@@ -15,5 +15,12 @@ public record PrecuentaContenido(
         BigDecimal subtotal,
         BigDecimal descuentos,
         BigDecimal envio,
-        BigDecimal total) {
+        BigDecimal total,
+        /** MESA, PARA_LLEVAR o DELIVERY. contacto, teléfono, dirección y referencia son los de entrega. */
+        String tipo,
+        String clienteDni,
+        String contacto,
+        String telefono,
+        String direccion,
+        String referencia) {
 }

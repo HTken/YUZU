@@ -19,6 +19,8 @@ import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.mesa.Mesa;
 import com.yuzu.backend.mesa.MesaRepository;
+import com.yuzu.backend.mesa.Salon;
+import com.yuzu.backend.mesa.SalonRepository;
 import com.yuzu.backend.negocio.NegocioService;
 import com.yuzu.backend.pedido.CalculosPedido;
 import com.yuzu.backend.pedido.Pedido;
@@ -42,6 +44,7 @@ public class TicketService {
     private final ClienteRepository clientes;
     private final Sucursales sucursales;
     private final FormatosService formatos;
+    private final SalonRepository salones;
 
     public TicketService(PedidoRepository pedidos,
                          PedidoItemRepository items,
@@ -49,7 +52,8 @@ public class TicketService {
                          MesaRepository mesas,
                          NegocioService negocio,
                          ClienteRepository clientes, Sucursales sucursales,
-                         FormatosService formatos) {
+                         FormatosService formatos,
+                         SalonRepository salones) {
         this.pedidos = pedidos;
         this.items = items;
         this.pagos = pagos;
@@ -58,6 +62,7 @@ public class TicketService {
         this.clientes = clientes;
         this.sucursales = sucursales;
         this.formatos = formatos;
+        this.salones = salones;
     }
 
     @Transactional(readOnly = true)
@@ -89,20 +94,25 @@ public class TicketService {
                 .map(p -> new PagoDto(p.getMetodo(), p.getMonto()))
                 .toList();
 
-        String cliente = pedido.getClienteId() == null ? null
+        Cliente cliente = pedido.getClienteId() == null ? null
                 : clientes.findByIdAndRestauranteId(pedido.getClienteId(), sucursales.cuentaClientes(restauranteId))
-                        .map(Cliente::getNombre)
                         .orElse(null);
 
-        String mesa = ReglasEntrega.etiqueta(pedido, pedido.getMesaId() == null ? null
-                : mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId).map(Mesa::getNombre).orElse(null));
+        Mesa deLaVenta = pedido.getMesaId() == null ? null
+                : mesas.findByIdAndRestauranteId(pedido.getMesaId(), restauranteId).orElse(null);
+        String mesa = ReglasEntrega.etiqueta(pedido, deLaVenta == null ? null : deLaVenta.getNombre());
+        String salon = deLaVenta == null ? null
+                : salones.findByIdAndRestauranteId(deLaVenta.getSalonId(), restauranteId).map(Salon::getNombre)
+                        .orElse(null);
 
         return new TicketVentaDto(
                 negocio.datos(restauranteId), pedido.getNumeroTicket(), mesa, pedido.getMozo(), pedido.getCobradoPor(),
                 Tiempo.iso(pedido.getCerradoEn()), lineas, subtotal, descuentos, pedido.getTotalCobrado(),
-                pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo(), cliente, pedido.getPuntosGanados(),
+                pagosDeLaVenta, pedido.getPropina(), pedido.getPropinaMetodo(),
+                cliente == null ? null : cliente.getNombre(), pedido.getPuntosGanados(),
                 pedido.getPuntosCanjeados(), pedido.getDescuentoPuntos(), pedido.getTipo(), pedido.getCostoEnvio(),
                 pedido.getContactoNombre(), pedido.getContactoTelefono(), pedido.getDireccion(), pedido.getReferencia(),
-                formatos.formato(restauranteId, ReglasImpresion.TICKET), formatos.logo(restauranteId));
+                formatos.formato(restauranteId, ReglasImpresion.TICKET), formatos.logo(restauranteId), salon,
+                cliente == null ? null : cliente.getDni());
     }
 }

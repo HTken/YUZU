@@ -1,5 +1,6 @@
 import { TicketVenta, etiquetaMetodo } from './caja.api';
-import { Formato, Letra } from './impresion.api';
+import { montoEnLetras } from './en-letras';
+import { Formato, Letra, TipoPedido } from './impresion.api';
 import { AnchoTicket, Negocio } from './negocio.api';
 import { centavos, ticketNumero } from './formato';
 import { Pedido } from './pedidos.api';
@@ -96,10 +97,35 @@ th.imp { text-align: right; }
 .total { margin: 2px 0 4px; font-size: 1.4em; font-weight: 700; }
 .pie { margin-top: 10px; text-align: center; overflow-wrap: anywhere; }
 .aviso { margin-top: 6px; font-size: 0.82em; text-align: center; }
-.area { font-size: 1.3em; font-weight: 700; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
-.lugar { font-size: 2em; font-weight: 800; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
-.platos td { padding: 4px 0; font-size: 1.15em; font-weight: 700; border-bottom: 1px dotted #000; }
-.platos .detalle { font-weight: 400; }
+.area { text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
+.lugar { text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.platos td { padding: 4px 0; border-bottom: 1px dotted #000; }
+.platos .grupo td { padding-top: 8px; border-bottom: 1.5px solid #000; font-size: 0.85em; font-weight: 700; text-transform: uppercase; }
+.platos .precio { padding-left: 6px; text-align: right; white-space: nowrap; }
+.doble { margin: 6px 0; border: 0; border-top: 3px double #000; }
+.final { margin-top: 8px; text-align: center; line-height: 1.1; overflow: hidden; white-space: nowrap; }
+.sin-lineas .raya { border-top-color: transparent; }
+.letras { margin: 2px 0 6px; font-size: 0.85em; overflow-wrap: anywhere; }
+.subtitulo { margin-top: 4px; font-size: 0.9em; font-weight: 700; }
+/* Tamaño y negrita por sección (se eligen en Configuración). */
+.sec-datos.g { font-size: 1.2em; }
+.sec-productos.g { font-size: 1.15em; }
+.sec-datos.n, .sec-productos.n { font-weight: 700; }
+.sec-nombre .nombre { font-size: 1.15em; font-weight: 400; }
+.sec-nombre.g .nombre { font-size: 1.45em; }
+.sec-nombre.n .nombre { font-weight: 700; }
+.sec-total .total { font-size: 1.15em; font-weight: 400; }
+.sec-total.g .total { font-size: 1.4em; }
+.sec-total.n .total { font-weight: 700; }
+.sec-cabecera .area { font-size: 1.1em; font-weight: 400; }
+.sec-cabecera .lugar { font-size: 1.5em; font-weight: 400; }
+.sec-cabecera.g .area { font-size: 1.3em; }
+.sec-cabecera.g .lugar { font-size: 2em; }
+.sec-cabecera.n .area { font-weight: 700; }
+.sec-cabecera.n .lugar { font-weight: 800; }
+.sec-notas { font-weight: 400; }
+.sec-notas.g { font-size: 1.05em; }
+.sec-notas.n { font-weight: 700; }
 `;
 }
 
@@ -120,16 +146,85 @@ function imagenLogo(logo: string | null | undefined): string {
     : '';
 }
 
-/** El encabezado del local (logo, nombre, RUC, dirección y teléfono), sin lo que se haya ocultado. */
+/** Las clases de una sección según su tamaño y negrita: "sec sec-datos g n". */
+export function claseSeccion(formato: Formato, seccion: string): string {
+  const estilos = formato.estilos ?? [];
+  const grande = estilos.includes(`${seccion}_GRANDE`) ? ' g' : '';
+  const negrita = estilos.includes(`${seccion}_NEGRITA`) ? ' n' : '';
+  return `sec sec-${seccion.toLowerCase()}${grande}${negrita}`;
+}
+
+export function seccion(formato: Formato, nombre: string, partes: readonly string[]): string {
+  return `<div class="${claseSeccion(formato, nombre)}">${partes.join('')}</div>`;
+}
+
+/** Los datos del cliente que van en la precuenta y el ticket (cada uno se puede ocultar). */
+export function lineasCliente(
+  datos: {
+    cliente?: string | null;
+    dni?: string | null;
+    contacto?: string | null;
+    telefono?: string | null;
+    direccion?: string | null;
+    referencia?: string | null;
+  },
+  ocultos: readonly string[],
+): string[] {
+  const filas: string[] = [];
+  const fila = (campo: string, texto: string | null | undefined, rotulo: string, clase = 'dato'): void => {
+    if (texto && !ocultos.includes(campo)) {
+      filas.push(`<div class="${clase}">${rotulo}: ${escaparHtml(texto)}</div>`);
+    }
+  };
+  fila('CLIENTE', datos.cliente, 'Cliente');
+  if (datos.contacto !== datos.cliente) {
+    fila('CLIENTE', datos.contacto, datos.cliente ? 'Recibe' : 'Cliente');
+  }
+  fila('CLIENTE_DNI', datos.dni, 'DNI');
+  fila('CLIENTE_TELEFONO', datos.telefono, 'Tel.');
+  fila('CLIENTE_DIRECCION', datos.direccion, 'Dirección', 'dato fuerte');
+  fila('CLIENTE_REFERENCIA', datos.referencia, 'Ref.');
+  return filas;
+}
+
+/** "Salón principal · Mesa 5", "Delivery N.° 4"… */
+export function atencion(etiqueta: string, salon: string | null | undefined, tipo: TipoPedido | string | null | undefined): string {
+  const enMesa = !tipo || tipo === 'MESA';
+  const texto = enMesa && salon ? `${salon} · ${etiqueta}` : etiqueta;
+  return `<div class="dato${enMesa ? '' : ' fuerte'}">Atención: ${escaparHtml(texto)}</div>`;
+}
+
+/** "Op. gravada" e "IGV (18 %)": los precios ya incluyen el IGV, así que se separa del total. */
+export function filasIgv(total: number, porcentaje: number | null | undefined): string[] {
+  if (!porcentaje || porcentaje <= 0) {
+    return [];
+  }
+  const totalEnCentavos = Math.round(total * 100);
+  const base = Math.round(totalEnCentavos / (1 + porcentaje / 100));
+  return [
+    `<div class="fila"><span>Op. gravada</span><span>S/ ${monto(base / 100)}</span></div>`,
+    `<div class="fila"><span>IGV (${porcentaje} %)</span><span>S/ ${monto((totalEnCentavos - base) / 100)}</span></div>`,
+  ];
+}
+
+export function filaEnLetras(total: number, ocultos: readonly string[]): string[] {
+  return ocultos.includes('EN_LETRAS') ? [] : [`<div class="letras">${montoEnLetras(total)}</div>`];
+}
+
+/** El encabezado del local (logo, nombre, razón social, RUC, dirección y teléfono), sin lo que se haya ocultado. */
 export function cabecera(negocio: Negocio, ocultos: readonly string[] = [], logo: string | null = null): string {
   const filas: string[] = [];
   if (!ocultos.includes('LOGO')) {
     filas.push(imagenLogo(logo));
   }
-  filas.push(`<div class="nombre">${escaparHtml(negocio.nombre)}</div>`);
+  const conNombre = !ocultos.includes('NOMBRE_COMERCIAL');
+  if (conNombre) {
+    filas.push(`<div class="nombre">${escaparHtml(negocio.nombre)}</div>`);
+  }
   const razon = negocio.razonSocial?.trim();
-  if (razon && !ocultos.includes('RUC') && razon.toLowerCase() !== negocio.nombre.trim().toLowerCase()) {
-    filas.push(`<div class="dato">${escaparHtml(razon)}</div>`);
+  if (razon && !ocultos.includes('RAZON_SOCIAL') && !(conNombre && razon.toLowerCase() === negocio.nombre.trim().toLowerCase())) {
+    // Sin nombre comercial, la razón social hace de título.
+    filas.push(`<div class="${conNombre ? 'dato' : 'nombre'}">${escaparHtml(razon)}</div>`);
   }
   if (negocio.ruc && !ocultos.includes('RUC')) {
     filas.push(`<div class="dato">RUC ${escaparHtml(negocio.ruc)}</div>`);
@@ -143,13 +238,13 @@ export function cabecera(negocio: Negocio, ocultos: readonly string[] = [], logo
   return `<div class="centro">${filas.join('')}</div>`;
 }
 
-function lineas(ticket: TicketVenta): string {
+function lineas(ticket: TicketVenta, ocultos: readonly string[]): string {
   const filas = ticket.lineas.map((l) => {
     const detalle: string[] = [];
-    if (l.cantidad > 1) {
+    if (l.cantidad > 1 && !ocultos.includes('PRECIO_UNITARIO')) {
       detalle.push(`${l.cantidad} x ${monto(l.precioUnitario)}`);
     }
-    if (l.nota) {
+    if (l.nota && !ocultos.includes('NOTAS')) {
       detalle.push(escaparHtml(l.nota));
     }
     if (l.descuento > 0) {
@@ -183,72 +278,86 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   if (rotulo) {
     partes.push(`<div class="prueba">${rotulo}</div>`);
   }
-  partes.push(cabecera(ticket.negocio, ocultos, ticket.logo ?? null));
+  partes.push(seccion(formato, 'NOMBRE', [cabecera(ticket.negocio, ocultos, ticket.logo ?? null)]));
   partes.push('<hr class="raya">');
   if (formato.titulo) {
     partes.push(`<div class="titulo">${escaparHtml(formato.titulo)}</div>`);
   }
 
+  const datos = [`<div class="fuerte">Ticket N.° ${numero}</div>`];
   const fecha = fechaTicket(ticket.cobradoEn);
-  partes.push(`<div class="fuerte">Ticket N.° ${numero}</div>`);
-  if (fecha) {
-    partes.push(`<div>Fecha: ${fecha}</div>`);
+  if (fecha && !ocultos.includes('HORA')) {
+    datos.push(`<div>Fecha: ${fecha}</div>`);
   }
-  if (!ticket.tipo || ticket.tipo === 'MESA') {
-    partes.push(`<div class="dato">Mesa: ${escaparHtml(ticket.mesa)}</div>`);
-  } else {
-    // Para llevar o delivery: la etiqueta ("Delivery N.° 12") y a quién se entrega.
-    partes.push(`<div class="dato fuerte">${escaparHtml(ticket.mesa)}</div>`);
-    partes.push(...datosEntrega(ticket.contacto, ticket.telefono, ticket.direccion, ticket.referencia));
+  if (!ocultos.includes('ATENCION')) {
+    datos.push(atencion(ticket.mesa, ticket.salon, ticket.tipo));
   }
   if (!ocultos.includes('MOZO')) {
-    partes.push(`<div class="dato">Atendió: ${escaparHtml(ticket.mozo)}</div>`);
+    datos.push(`<div class="dato">Atendió: ${escaparHtml(ticket.mozo)}</div>`);
   }
   if (!ocultos.includes('CAJERO')) {
-    partes.push(`<div class="dato">Cobró: ${escaparHtml(ticket.cobradoPor)}</div>`);
+    datos.push(`<div class="dato">Cobró: ${escaparHtml(ticket.cobradoPor)}</div>`);
   }
-  if (ticket.cliente && !ocultos.includes('CLIENTE')) {
-    partes.push(`<div class="dato">Cliente: ${escaparHtml(ticket.cliente)}</div>`);
-  }
+  datos.push(
+    ...lineasCliente(
+      {
+        cliente: ticket.cliente,
+        dni: ticket.clienteDni,
+        contacto: ticket.contacto,
+        telefono: ticket.telefono,
+        direccion: ticket.direccion,
+        referencia: ticket.referencia,
+      },
+      ocultos,
+    ),
+  );
+  partes.push(seccion(formato, 'DATOS', datos));
   partes.push('<hr class="raya">');
 
-  partes.push(lineas(ticket));
+  partes.push(seccion(formato, 'PRODUCTOS', [lineas(ticket, ocultos)]));
   partes.push('<hr class="raya">');
 
+  const totales: string[] = [];
   const descuentoPuntos = ticket.descuentoPuntos ?? 0;
   const envio = ticket.costoEnvio ?? 0;
   if (ticket.descuentos > 0 || envio > 0) {
-    partes.push(`<div class="fila"><span>Subtotal</span><span>S/ ${monto(ticket.subtotal)}</span></div>`);
+    totales.push(`<div class="fila"><span>Subtotal</span><span>S/ ${monto(ticket.subtotal)}</span></div>`);
   }
   if (ticket.descuentos > 0) {
     const otros = ticket.descuentos - descuentoPuntos;
     if (otros > 0.004) {
-      partes.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(otros)}</span></div>`);
+      totales.push(`<div class="fila"><span>Descuentos</span><span>-S/ ${monto(otros)}</span></div>`);
     }
     if (descuentoPuntos > 0) {
-      partes.push(
+      totales.push(
         `<div class="fila"><span>Canje de ${ticket.puntosCanjeados} puntos</span><span>-S/ ${monto(descuentoPuntos)}</span></div>`,
       );
     }
   }
   if (envio > 0) {
-    partes.push(`<div class="fila"><span>Envío</span><span>S/ ${monto(envio)}</span></div>`);
+    totales.push(`<div class="fila"><span>Envío</span><span>S/ ${monto(envio)}</span></div>`);
   }
-  partes.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(ticket.total)}</span></div>`);
+  totales.push(...filasIgv(ticket.total, formato.igv));
+  totales.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(ticket.total)}</span></div>`);
+  totales.push(...filaEnLetras(ticket.total, ocultos));
+  if (ticket.pagos.length > 0) {
+    totales.push('<div class="subtitulo">Forma de pago</div>');
+  }
   for (const pago of ticket.pagos) {
-    partes.push(`<div class="fila"><span>${escaparHtml(etiquetaMetodo(pago.metodo))}</span><span>S/ ${monto(pago.monto)}</span></div>`);
+    totales.push(`<div class="fila"><span>${escaparHtml(etiquetaMetodo(pago.metodo))}</span><span>S/ ${monto(pago.monto)}</span></div>`);
   }
   if (ticket.propina > 0) {
     // La propina va aparte del total: no es parte de lo consumido.
     const metodo = ticket.propinaMetodo ? ` (${escaparHtml(etiquetaMetodo(ticket.propinaMetodo))})` : '';
-    partes.push(`<div class="fila"><span>Propina${metodo}</span><span>S/ ${monto(ticket.propina)}</span></div>`);
+    totales.push(`<div class="fila"><span>Propina${metodo}</span><span>S/ ${monto(ticket.propina)}</span></div>`);
   }
   if ((ticket.puntosGanados ?? 0) > 0 && !ocultos.includes('PUNTOS')) {
-    partes.push(`<div class="fila"><span>Puntos ganados</span><span>${ticket.puntosGanados}</span></div>`);
+    totales.push(`<div class="fila"><span>Puntos ganados</span><span>${ticket.puntosGanados}</span></div>`);
   }
   if (opciones.vuelto != null && opciones.vuelto > 0) {
-    partes.push(`<div class="fila fuerte"><span>Vuelto</span><span>S/ ${monto(opciones.vuelto)}</span></div>`);
+    totales.push(`<div class="fila fuerte"><span>Vuelto</span><span>S/ ${monto(opciones.vuelto)}</span></div>`);
   }
+  partes.push(seccion(formato, 'TOTAL', totales));
   partes.push('<hr class="raya">');
 
   const mensaje = formato.mensaje?.trim();
@@ -258,7 +367,8 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   // Este aviso no se puede quitar: el ticket no es un comprobante de SUNAT.
   partes.push('<div class="aviso">Ticket interno · no es comprobante de pago</div>');
 
-  return documentoHtml(`Ticket ${numero}`, anchoPapel(formato.anchoMm), formato.letra, partes.join(''), formato.copias);
+  const cuerpo = ocultos.includes('LINEAS') ? `<div class="sin-lineas">${partes.join('')}</div>` : partes.join('');
+  return documentoHtml(`Ticket ${numero}`, anchoPapel(formato.anchoMm), formato.letra, cuerpo, formato.copias);
 }
 
 /** El formato que mandó el servidor o, si no vino, el de siempre con los datos del negocio. */
@@ -273,6 +383,8 @@ function formatoTicket(ticket: TicketVenta): Formato {
       mensaje: ticket.negocio.mensajeTicket,
       ocultos: [],
       automatica: true,
+      estilos: ['NOMBRE_GRANDE', 'NOMBRE_NEGRITA', 'TOTAL_GRANDE', 'TOTAL_NEGRITA'],
+      igv: null,
     }
   );
 }
@@ -384,13 +496,21 @@ export function imprimirNotaEntrega(pedido: Pedido, restaurante: string): void {
 }
 
 /** Un ticket de ejemplo con los datos del negocio tal como están escritos (aunque todavía no se hayan guardado). */
-export function ticketDePrueba(negocio: Negocio, formato?: Formato, logo: string | null = null): TicketVenta {
+export function ticketDePrueba(
+  negocio: Negocio,
+  formato?: Formato,
+  logo: string | null = null,
+  tipo: TipoPedido = 'MESA',
+): TicketVenta {
+  const sinMesa = tipo !== 'MESA';
+  const envio = tipo === 'DELIVERY' ? 5 : 0;
   return {
     negocio,
     formato,
     logo,
     ticket: 1,
-    mesa: 'Mesa 1',
+    mesa: tipo === 'MESA' ? 'Mesa 5' : tipo === 'DELIVERY' ? 'Delivery N.° 4' : 'Para llevar N.° 4',
+    salon: sinMesa ? null : 'Salón principal',
     mozo: 'Nombre del mozo',
     cobradoPor: 'Nombre del cajero',
     cobradoEn: new Date().toISOString(),
@@ -401,14 +521,21 @@ export function ticketDePrueba(negocio: Negocio, formato?: Formato, logo: string
     ],
     subtotal: 54,
     descuentos: 0,
-    total: 54,
-    pagos: [{ metodo: 'EFECTIVO', monto: 54 }],
+    total: 54 + envio,
+    pagos: [{ metodo: 'EFECTIVO', monto: 54 + envio }],
     propina: 0,
     propinaMetodo: null,
-    cliente: null,
+    cliente: 'Juan Pérez',
+    clienteDni: '12345678',
     puntosGanados: 0,
     puntosCanjeados: 0,
     descuentoPuntos: 0,
+    tipo,
+    costoEnvio: envio,
+    contacto: sinMesa ? 'Juan Pérez' : null,
+    telefono: sinMesa ? '987 654 321' : null,
+    direccion: tipo === 'DELIVERY' ? 'Jr. Las Flores 456' : null,
+    referencia: tipo === 'DELIVERY' ? 'Frente al parque' : null,
   };
 }
 

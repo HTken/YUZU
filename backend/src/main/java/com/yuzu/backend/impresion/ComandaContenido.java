@@ -14,5 +14,11 @@ public record ComandaContenido(
         String mozo,
         String contacto,
         String hora,
-        List<LineaComanda> items) {
+        List<LineaComanda> items,
+        /** MESA, PARA_LLEVAR o DELIVERY; los datos de entrega y la observación son de los pedidos sin mesa. */
+        String tipo,
+        String telefono,
+        String direccion,
+        String referencia,
+        String observacion) {
 }
