@@ -19,17 +19,17 @@
   display: flex;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid #f0b3ad;
+  border: 1px solid var(--noche-rojo-borde-suave, #f0b3ad);
   border-left: 6px solid var(--error);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   animation: llamada-entra 0.25s ease-out;
 }
 
 .aviso-llamada.cuenta {
-  border-color: #e8d48a;
+  border-color: var(--noche-ambar-borde, #e8d48a);
   border-left-color: var(--yuzu-oscuro);
 }
 
@@ -57,7 +57,7 @@
 
 .llamada-abrir:hover,
 .llamada-abrir:focus-visible {
-  background: #fdf3f2;
+  background: var(--noche-rojo-suave, #fdf3f2);
 }
 
 .llamada-voy {

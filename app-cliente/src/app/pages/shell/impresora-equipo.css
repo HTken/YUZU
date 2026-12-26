@@ -47,7 +47,7 @@ legend {
 }
 
 .opcion:has(input:checked) {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
 }
 
@@ -55,7 +55,7 @@ legend {
   width: 20px;
   height: 20px;
   flex: none;
-  accent-color: var(--hoja);
+  accent-color: var(--noche-acento, var(--hoja));
 }
 
 details {
@@ -66,7 +66,7 @@ details {
 summary {
   cursor: pointer;
   font-weight: 700;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 details ol {
@@ -116,8 +116,8 @@ details ol {
 
 .secundario {
   border: 1.5px solid var(--borde);
-  background: #fff;
-  color: var(--hoja);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .secundario.chico {

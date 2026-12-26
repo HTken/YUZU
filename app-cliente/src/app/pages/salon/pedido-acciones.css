@@ -18,9 +18,9 @@
   gap: 6px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #f3c6c2;
+  border: 1px solid var(--noche-rojo-borde-suave, #f3c6c2);
   border-radius: 8px;
-  background: #fdf0ee;
+  background: var(--noche-rojo-suave, #fdf0ee);
   color: var(--error);
   font: inherit;
   font-size: 0.9rem;
@@ -63,7 +63,7 @@
   padding: 0 10px;
   border: 1px solid var(--borde);
   border-radius: 999px;
-  background: #f7f9f6;
+  background: var(--noche-suave, #f7f9f6);
   color: var(--texto);
   font: inherit;
   font-size: 0.82rem;
@@ -103,19 +103,19 @@
   min-height: 46px;
   padding: 6px 12px;
   border: 1.5px solid var(--borde);
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
 }
 
 .accion.precuenta {
-  border-color: var(--hoja);
-  color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .accion.servir {
-  border-color: #f0d263;
-  background: #fff4c7;
-  color: #6b4a00;
+  border-color: var(--noche-ambar-borde, #f0d263);
+  background: var(--noche-ambar-suave, #fff4c7);
+  color: var(--noche-ambar-letra, #6b4a00);
 }
 
 .principal {

@@ -2,7 +2,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: #f6f7f3;
+  background: var(--noche-suave, #f6f7f3);
 }
 
 .carta-pagina {
@@ -24,13 +24,13 @@
   margin: 48px 16px;
   padding: 20px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto-suave);
   text-align: center;
 }
 
 .error-carta {
-  border: 1px solid #f1c4c0;
+  border: 1px solid var(--noche-rojo-borde-suave, #f1c4c0);
 }
 
 .error-titulo {
@@ -74,7 +74,7 @@
   top: 0;
   z-index: 5;
   padding: 10px 16px 8px;
-  background: #f6f7f3;
+  background: var(--noche-suave, #f6f7f3);
   box-shadow: 0 1px 0 var(--borde);
 }
 
@@ -84,7 +84,7 @@
   padding: 0 14px;
   border: 1px solid var(--borde);
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   font: inherit;
 }
 
@@ -112,7 +112,7 @@
   padding: 0 14px;
   border: 1px solid var(--borde);
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   font-size: 0.9rem;
@@ -153,7 +153,7 @@
   gap: 12px;
   padding: 14px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .plato-texto {
@@ -177,7 +177,7 @@
 
 .precio {
   margin: 8px 0 0;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -217,7 +217,7 @@
 }
 
 .pie-carta a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 /* ---------- Botones de la mesa (abajo, siempre a mano) ---------- */
@@ -234,7 +234,7 @@
   max-width: 720px;
   margin: 0 auto;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  background: rgba(246, 247, 243, 0.96);
+  background: var(--noche-velo, rgba(246, 247, 243, 0.96));
   box-shadow: 0 -1px 0 var(--borde);
 }
 
@@ -274,12 +274,12 @@
   margin: 0 auto;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--texto);
+  background: var(--noche-inverso, var(--texto));
   color: #fff;
   text-align: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 .mensaje-llamada.con-error {
-  background: var(--error);
+  background: var(--noche-error-fondo, var(--error));
 }

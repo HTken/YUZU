@@ -19,11 +19,11 @@
   padding: 12px 14px;
   border: 1.5px solid var(--borde);
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .sucursal.actual {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
 }
 
@@ -47,7 +47,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--yuzu);
-  color: var(--texto);
+  color: var(--texto-fijo);
   font-size: 0.75rem;
   font-weight: 700;
   vertical-align: middle;
@@ -64,7 +64,7 @@
 }
 
 .aqui {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 

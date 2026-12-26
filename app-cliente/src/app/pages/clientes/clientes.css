@@ -7,7 +7,7 @@
 
 .programa a {
   margin-left: 6px;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 
@@ -22,14 +22,14 @@ input[type='search'] {
   padding: 0 14px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font-size: 1rem;
 }
 
 input[type='search']:focus-visible {
   outline: none;
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
 }
 
@@ -47,7 +47,7 @@ input[type='search']:focus-visible {
   padding: 4px 0;
   border: 0;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font: inherit;
   font-weight: 700;
   text-align: left;
@@ -66,8 +66,8 @@ input[type='search']:focus-visible {
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fff6d6;
-  color: #5c4500;
+  background: var(--noche-ambar-suave, #fff6d6);
+  color: var(--noche-ambar-letra, #5c4500);
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
@@ -97,8 +97,8 @@ dialog.dialogo-detalle {
   margin: -6px 0 16px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: #fff6d6;
-  color: #5c4500;
+  background: var(--noche-ambar-suave, #fff6d6);
+  color: var(--noche-ambar-letra, #5c4500);
 }
 
 .resumen-cliente {
@@ -106,7 +106,7 @@ dialog.dialogo-detalle {
 }
 
 .resumen-cliente .tarjeta {
-  border: 1.5px solid #e3e8e2;
+  border: 1.5px solid var(--noche-linea, #e3e8e2);
 }
 
 dialog h3 {
@@ -130,12 +130,12 @@ dialog h3 {
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
 }
 
 dialog .tabla-contenedor {
-  border: 1.5px solid #e3e8e2;
+  border: 1.5px solid var(--noche-linea, #e3e8e2);
 }
 
 dialog table {

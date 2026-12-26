@@ -36,23 +36,23 @@ dialog {
   padding: 10px 12px;
   border: 2px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   text-align: left;
   cursor: pointer;
 }
 
 .opcion-mesa:hover:not(:disabled) {
-  background: #f1f5ee;
+  background: var(--noche-suave, #f1f5ee);
 }
 
 .opcion-mesa.con-cuenta {
   border-color: var(--yuzu);
-  background: #fffbe8;
+  background: var(--noche-ambar-suave, #fffbe8);
 }
 
 .opcion-mesa.elegida {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
 }
 
@@ -79,6 +79,6 @@ dialog {
   margin: 4px 0 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fff6d6;
-  color: #5c4500;
+  background: var(--noche-ambar-suave, #fff6d6);
+  color: var(--noche-ambar-letra, #5c4500);
 }

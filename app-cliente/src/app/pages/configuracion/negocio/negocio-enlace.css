@@ -4,6 +4,6 @@
 }
 
 .aparte a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }

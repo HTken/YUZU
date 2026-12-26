@@ -7,7 +7,7 @@
 }
 
 .volver {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.95rem;
   font-weight: 600;
 }
@@ -52,8 +52,8 @@ h1 {
 
 .secundario {
   border: 1.5px solid var(--borde);
-  background: #fff;
-  color: var(--hoja);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .secundario:hover {
@@ -65,7 +65,7 @@ h1 {
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.95rem;
   font-weight: 700;
   text-decoration: underline;
@@ -85,7 +85,7 @@ h1 {
 .tabla-contenedor {
   overflow-x: auto;
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 table {
@@ -96,7 +96,7 @@ table {
 
 th {
   padding: 14px 16px;
-  border-bottom: 1px solid #e3e8e2;
+  border-bottom: 1px solid var(--noche-linea, #e3e8e2);
   color: var(--texto-suave);
   font-size: 0.875rem;
   font-weight: 600;
@@ -105,7 +105,7 @@ th {
 
 td {
   padding: 14px 16px;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid var(--noche-linea, #edf0ec);
   vertical-align: middle;
 }
 
@@ -173,7 +173,7 @@ tr:last-child td {
   padding: 14px 16px;
   border-left: 4px solid var(--yuzu);
   border-radius: 0 10px 10px 0;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .aviso-estado.con-error {
@@ -224,20 +224,20 @@ select {
   padding: 0 14px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font-size: 1rem;
 }
 
 input:disabled {
-  background: #f1f3f0;
+  background: var(--noche-suave, #f1f3f0);
   color: var(--texto-suave);
 }
 
 input:focus-visible,
 select:focus-visible {
   outline: none;
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
 }
 
@@ -267,14 +267,14 @@ select:focus-visible {
 .marca-check input {
   width: 20px;
   height: 20px;
-  accent-color: var(--hoja);
+  accent-color: var(--noche-acento, var(--hoja));
 }
 
 .error {
   margin: 0 0 16px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
+  background: var(--noche-rojo-suave, #fdecea);
   color: var(--error);
   font-size: 0.95rem;
 }

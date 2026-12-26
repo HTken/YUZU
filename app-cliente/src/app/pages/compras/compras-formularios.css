@@ -22,7 +22,7 @@ input[type='date'] {
   padding: 0 12px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
 }
@@ -30,7 +30,7 @@ input[type='date'] {
 select:focus-visible,
 input[type='date']:focus-visible {
   outline: none;
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
 }
 
@@ -46,7 +46,7 @@ input[type='date']:focus-visible {
   width: 20px;
   height: 20px;
   margin-top: 2px;
-  accent-color: var(--hoja);
+  accent-color: var(--noche-acento, var(--hoja));
 }
 
 .mensaje {
@@ -56,7 +56,7 @@ input[type='date']:focus-visible {
 }
 
 .mensaje.error {
-  background: #fde2e0;
+  background: var(--noche-rojo-suave, #fde2e0);
   color: var(--error);
 }
 

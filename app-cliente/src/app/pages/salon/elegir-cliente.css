@@ -23,14 +23,14 @@ input[type='search'] {
   padding: 10px 12px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   text-align: left;
   cursor: pointer;
 }
 
 .resultado-cliente:hover {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
 }
 

@@ -8,15 +8,15 @@
 .mesa.reservada {
   border-color: #8aa6e0;
   border-style: dashed;
-  background: #f1f5fd;
+  background: var(--noche-azul-suave, #f1f5fd);
 }
 
 .mesa.reservada:hover {
-  background: #e6edfb;
+  background: var(--noche-azul-suave, #e6edfb);
 }
 
 .mesa.reservada .mesa-estado {
-  color: #2a4f9e;
+  color: var(--noche-azul-letra, #2a4f9e);
 }
 
 .mesa.reservada .mesa-estado::before {
@@ -31,6 +31,6 @@
 
 /* En una mesa ocupada: avisa que viene una reserva (para apurar la cuenta o buscarle otra mesa). */
 .mesa-aviso.reserva {
-  background: #dfe8fb;
-  color: #2a4f9e;
+  background: var(--noche-azul-suave, #dfe8fb);
+  color: var(--noche-azul-letra, #2a4f9e);
 }

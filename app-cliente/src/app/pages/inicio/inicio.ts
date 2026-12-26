@@ -28,7 +28,7 @@ import { AuthService } from '../../core/auth.service';
         padding: 14px 16px;
         border-left: 4px solid var(--yuzu);
         border-radius: 0 10px 10px 0;
-        background: #fff;
+        background: var(--noche-superficie, #fff);
       }
     `,
   ],

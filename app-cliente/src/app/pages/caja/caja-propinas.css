@@ -11,5 +11,5 @@
 }
 
 .extra-venta.propina {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }

@@ -22,7 +22,7 @@
 }
 
 .resumen-estados button[aria-pressed='true'] {
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font-weight: 700;
 }
@@ -82,25 +82,25 @@
 .pildora {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #eaeae5;
-  color: #4a4a45;
+  background: var(--noche-gris-insignia, #eaeae5);
+  color: var(--noche-gris-letra, #4a4a45);
   font-size: 0.78rem;
   white-space: nowrap;
 }
 
 .mesa.ocupada .pildora {
-  background: #ede9fe;
-  color: #581c87;
+  background: var(--noche-lila-insignia, #ede9fe);
+  color: var(--noche-lila-letra, #581c87);
 }
 
 .mesa.ocupada.precuenta .pildora {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--noche-verde-insignia, #d1fae5);
+  color: var(--noche-verde-letra, #065f46);
 }
 
 .mesa.reservada .pildora {
-  background: #dfe8fb;
-  color: #2a4f9e;
+  background: var(--noche-azul-insignia, #dfe8fb);
+  color: var(--noche-azul-letra, #2a4f9e);
 }
 
 .mesa-pie {
@@ -111,7 +111,7 @@
   gap: 2px 8px;
   margin-top: auto;
   padding-top: 8px;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid var(--noche-separador, rgba(0, 0, 0, 0.06));
 }
 
 .mesa-pie .mesa-total {

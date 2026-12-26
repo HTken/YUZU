@@ -26,7 +26,7 @@ h1 {
 .tile {
   padding: 16px 18px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .tile p {

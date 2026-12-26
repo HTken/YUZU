@@ -3,17 +3,17 @@
   display: inline-block;
   margin: 8px 0 0;
   padding: 6px 12px;
-  border: 1.5px solid #047857;
+  border: 1.5px solid var(--noche-verde-borde, #047857);
   border-radius: 999px;
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--noche-verde-suave, #ecfdf5);
+  color: var(--noche-verde-letra, #047857);
   font-weight: 700;
 }
 
 .precuenta-boton {
   margin-top: 10px;
-  border-color: #047857;
-  color: #047857;
+  border-color: var(--noche-verde-borde, #047857);
+  color: var(--noche-verde-letra, #047857);
 }
 
 .comandas-boton {

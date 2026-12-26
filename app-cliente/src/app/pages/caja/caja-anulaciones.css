@@ -16,7 +16,7 @@
 }
 
 .secundario.chico.peligro:hover:not(:disabled) {
-  background: #fdecea;
+  background: var(--noche-rojo-suave, #fdecea);
 }
 
 /*
@@ -27,7 +27,7 @@ th.accion,
 td.accion {
   position: sticky;
   right: 0;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 @media (max-width: 880px) {

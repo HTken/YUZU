@@ -10,7 +10,7 @@ dialog {
   margin: 12px 0 16px;
   border: 1px dashed var(--borde);
   border-radius: 12px;
-  background: #f4f6f3;
+  background: var(--noche-suave, #f4f6f3);
   overflow: hidden;
 }
 

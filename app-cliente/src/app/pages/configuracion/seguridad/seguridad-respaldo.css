@@ -6,7 +6,7 @@
   margin: 0 0 16px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: #fff6d6;
+  background: var(--noche-ambar-suave, #fff6d6);
   border: 1.5px solid #e0a100;
   color: var(--texto);
 }
@@ -26,7 +26,7 @@
 }
 
 .aviso-quitado a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .respaldo-estado.pocos {
-  background: #fdecea;
+  background: var(--noche-rojo-suave, #fdecea);
 }
 
 .pocos-texto {
@@ -77,19 +77,19 @@
   padding: 6px;
   border: 1.5px solid var(--borde);
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .sin-camara {
   margin: 0 0 16px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f6f6f2;
+  background: var(--noche-suave, #f6f6f2);
   font-size: 0.92rem;
 }
 
 .sin-camara summary {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
   cursor: pointer;
 }
@@ -124,7 +124,7 @@
 
 .listo-2fa {
   margin: 0 0 10px;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 

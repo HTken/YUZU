@@ -4,7 +4,7 @@
   display: flex;
   gap: 4px;
   padding: 0 clamp(16px, 3vw, 40px);
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   border-bottom: 1px solid var(--borde);
   overflow-x: auto;
 }
@@ -19,12 +19,12 @@
 }
 
 .secciones a:hover {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .secciones a.activa {
   border-bottom-color: var(--yuzu);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .secciones a:focus-visible {

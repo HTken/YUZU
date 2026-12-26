@@ -3,7 +3,7 @@
 .olvide {
   display: inline-block;
   margin-top: 18px;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
 }
 
@@ -12,6 +12,6 @@
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.95rem;
 }

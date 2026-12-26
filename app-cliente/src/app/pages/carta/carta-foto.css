@@ -33,7 +33,7 @@
 }
 
 .foto-texto .precio {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .cerrar-foto {
@@ -43,7 +43,7 @@
   margin: 12px 16px 16px;
   border: 1px solid var(--borde);
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   font: inherit;
   font-weight: 700;
   cursor: pointer;

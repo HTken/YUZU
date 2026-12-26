@@ -4,6 +4,28 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Modo oscuro en el restaurante y en la consola (26 dic 2026)**
+
+Pedido del dueño, con una maqueta HTML de Mesas en oscuro y una captura de la consola.
+
+- **Interruptor:** en `app-cliente`, abajo en el menú lateral ("Modo oscuro: activado / apagado"); en `app-plataforma`,
+  arriba junto a "Mi cuenta". Se recuerda en cada equipo (`localStorage` `yuzu.tema`), se pone antes de dibujar para que
+  no parpadee y arranca en claro. Al imprimir se usa siempre el claro.
+- **Cómo está hecho:** en los `.css` cada color quedó como `var(--noche-ROL, colorClaro)`. En claro se usa el color de
+  ahí mismo (se sigue editando a mano como antes); en oscuro manda la paleta de `src/tema-oscuro.css` de cada app (la del
+  diseño: fondo `#0E1311`, tarjetas `#161D1A`, menú `#0A2618`, atención `#1F1733`/`#A855F7`, cobrar `#0D261D`/`#10B981`).
+  La letra que va sobre amarillo queda oscura (`--texto-fijo`).
+- **Color nuevo:** escribirlo también con su `var(--noche-…, claro)`; si no, en oscuro se queda claro.
+- Se subió el tope de tamaño de estilos de `app-cliente` en `angular.json` (de 8 a 16 kB): `pedido.css` lo pasaba.
+
+**Decidido al construir (cambiable):** no sigue solo el modo del Windows o del celular; se cambia con el botón. La carta
+pública del comensal se ve clara (solo cambia en un equipo donde alguien encendió el modo).
+
+**Verificado de verdad:** `ng build` de los 2 frontends, `mvn clean compile` (el backend no cambió); quitando los
+`var(--noche-…)` los estilos quedan idénticos a los de antes (modo claro sin cambios); y en un navegador (Playwright) un
+revisor de contraste en todas las pantallas y en las ventanas principales de las dos aplicaciones, más capturas. **No
+probado:** en la PC ni en celulares del dueño.
+
 **Compras más sencilla: tabla de deudas y "Registrar compra" en dos columnas (25 dic 2026)**
 
 Pedido del dueño, con dos maquetas HTML.

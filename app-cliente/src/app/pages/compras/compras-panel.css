@@ -51,9 +51,9 @@ h2 {
   gap: 8px;
   min-height: 42px;
   padding: 0 18px;
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--noche-linea, #e4e4e7);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   font-weight: 700;
@@ -62,7 +62,7 @@ h2 {
 }
 
 .boton.principal {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja);
   color: #fff;
 }
@@ -88,7 +88,7 @@ select:focus-visible {
   display: flex;
   gap: 24px;
   margin-bottom: 16px;
-  border-bottom: 1px solid #e4e4e7;
+  border-bottom: 1px solid var(--noche-linea, #e4e4e7);
 }
 
 .pestanas button {
@@ -103,8 +103,8 @@ select:focus-visible {
 }
 
 .pestanas button[aria-selected='true'] {
-  border-bottom-color: var(--hoja);
-  color: var(--hoja);
+  border-bottom-color: var(--noche-hoja-borde, var(--hoja));
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 
@@ -115,12 +115,12 @@ select:focus-visible {
 }
 
 .mensaje.ok {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--noche-verde-suave, #ecfdf5);
+  color: var(--noche-verde-letra, #065f46);
 }
 
 .mensaje.error {
-  background: #fdecea;
+  background: var(--noche-rojo-suave, #fdecea);
   color: var(--error);
 }
 
@@ -143,10 +143,10 @@ select:focus-visible {
   justify-content: space-between;
   gap: 10px;
   padding: 14px 16px;
-  border: 1px solid #e4e4e7;
-  border-left: 4px solid #3f3f46;
+  border: 1px solid var(--noche-linea, #e4e4e7);
+  border-left: 4px solid var(--noche-gris-borde, #3f3f46);
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   text-align: left;
@@ -157,12 +157,12 @@ button.kpi {
 }
 
 button.kpi:hover {
-  background: #fafafa;
+  background: var(--noche-suave, #fafafa);
 }
 
 .kpi.vencido { border-left-color: #e11d48; }
 .kpi.vence { border-left-color: #f59e0b; }
-.kpi.comprado { border-left-color: var(--hoja); }
+.kpi.comprado { border-left-color: var(--noche-hoja-borde, var(--hoja)); }
 
 .kpi-texto {
   display: flex;
@@ -183,9 +183,9 @@ button.kpi:hover {
 }
 
 .vencido .kpi-titulo,
-.vencido strong { color: #be123c; }
+.vencido strong { color: var(--noche-rojo-letra, #be123c); }
 .vence .kpi-titulo,
-.vence strong { color: #92400e; }
+.vence strong { color: var(--noche-ambar-letra, #92400e); }
 
 .kpi-icono {
   display: grid;
@@ -194,8 +194,8 @@ button.kpi:hover {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: #f4f4f5;
-  color: #3f3f46;
+  background: var(--noche-suave, #f4f4f5);
+  color: var(--noche-gris-letra, #3f3f46);
 }
 
 .kpi-icono svg {
@@ -203,9 +203,9 @@ button.kpi:hover {
   height: 20px;
 }
 
-.vencido .kpi-icono { background: #fff1f2; color: #be123c; }
-.vence .kpi-icono { background: #fffbeb; color: #b45309; }
-.comprado .kpi-icono { background: #ecfdf5; color: var(--hoja); }
+.vencido .kpi-icono { background: var(--noche-rojo-suave, #fff1f2); color: var(--noche-rojo-letra, #be123c); }
+.vence .kpi-icono { background: var(--noche-ambar-suave, #fffbeb); color: var(--noche-ambar-letra, #b45309); }
+.comprado .kpi-icono { background: var(--noche-verde-suave, #ecfdf5); color: var(--noche-hoja-letra, var(--hoja)); }
 
 @container compras (max-width: 960px) {
   .resumen {

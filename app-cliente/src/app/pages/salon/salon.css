@@ -22,8 +22,8 @@ h1 {
   padding: 0 18px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
-  color: var(--hoja);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
@@ -41,7 +41,7 @@ h1 {
 }
 
 .enlace-simple {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 
@@ -51,7 +51,7 @@ h1 {
   padding: 14px 16px;
   border-left: 4px solid var(--yuzu);
   border-radius: 0 10px 10px 0;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .aviso-estado.con-error {
@@ -114,22 +114,22 @@ h2 {
   padding: 14px 16px;
   border: 2px solid transparent;
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   text-decoration: none;
 }
 
 .mesa:hover {
-  background: #f1f5ee;
+  background: var(--noche-suave, #f1f5ee);
 }
 
 .mesa.ocupada {
   border-color: var(--yuzu);
-  background: #fffbe8;
+  background: var(--noche-ambar-suave, #fffbe8);
 }
 
 .mesa.ocupada:hover {
-  background: #fff6cc;
+  background: var(--noche-ambar-suave, #fff6cc);
 }
 
 .mesa-nombre {
@@ -144,7 +144,7 @@ h2 {
   gap: 8px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #2e7d32;
+  color: var(--noche-verde-letra, #2e7d32);
 }
 
 .mesa-estado::before {
@@ -156,7 +156,7 @@ h2 {
 }
 
 .mesa.ocupada .mesa-estado {
-  color: #7a5b00;
+  color: var(--noche-ambar-letra, #7a5b00);
 }
 
 .mesa.ocupada .mesa-estado::before {

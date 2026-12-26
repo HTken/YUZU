@@ -4,7 +4,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px clamp(16px, 3vw, 40px);
-  background: var(--hoja);
+  background: var(--noche-lateral, var(--hoja));
   color: #cfe3d3;
 }
 

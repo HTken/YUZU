@@ -28,7 +28,7 @@
 .estado-compra {
   padding: 2px 10px;
   border-radius: 999px;
-  background: #fff3bf;
+  background: var(--noche-ambar-suave, #fff3bf);
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
@@ -36,22 +36,22 @@
 
 .estado-compra[data-estado='PAGADA'] {
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .estado-compra[data-estado='VENCIDA'] {
-  background: #fde2e0;
+  background: var(--noche-rojo-suave, #fde2e0);
   color: var(--error);
 }
 
 .estado-compra[data-estado='ANULADA'] {
-  background: #eceeea;
+  background: var(--noche-suave, #eceeea);
   color: var(--texto-suave);
 }
 
 .mensaje.ok {
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .tabla-detalle {
@@ -109,7 +109,7 @@
 .nota-compra {
   padding: 6px 10px;
   border-radius: 8px;
-  background: #fffbea;
+  background: var(--noche-ambar-suave, #fffbea);
 }
 
 .subtitulo-detalle {
@@ -132,7 +132,7 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #f6f7f3;
+  background: var(--noche-suave, #f6f7f3);
 }
 
 .lista-pagos li.anulado {
@@ -176,7 +176,7 @@
 }
 
 .boton-peligro {
-  background: var(--error);
+  background: var(--noche-error-fondo, var(--error));
   color: #fff;
 }
 

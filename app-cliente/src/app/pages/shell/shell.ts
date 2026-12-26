@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
+import { Tema } from '../../core/tema';
 import { EnVivo } from '../../core/en-vivo.service';
 import { EstacionImpresion } from '../../core/estacion-impresion.service';
 import { MiPlan, PlanService, textoVencimiento } from '../../core/plan.service';
@@ -21,6 +22,7 @@ import { ImpresoraEquipo } from './impresora-equipo';
 })
 export class Shell implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly tema = inject(Tema);
   protected readonly planes = inject(PlanService);
   protected readonly textoVencimiento = textoVencimiento;
   protected readonly enVivo = inject(EnVivo);

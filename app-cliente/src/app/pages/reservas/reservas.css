@@ -33,7 +33,7 @@
   min-width: 0;
   padding: 4px 12px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .dia-actual strong {
@@ -66,7 +66,7 @@
   gap: 12px;
   padding: 20px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto-suave);
 }
 
@@ -92,7 +92,7 @@
   padding: 14px 16px;
   border-left: 5px solid var(--borde);
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .reserva.pendiente {
@@ -100,7 +100,7 @@
 }
 
 .reserva.llego {
-  border-left-color: var(--hoja);
+  border-left-color: var(--noche-hoja-borde, var(--hoja));
 }
 
 .reserva.no-llego {
@@ -129,22 +129,22 @@
   justify-self: start;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #f1f3ef;
+  background: var(--noche-suave, #f1f3ef);
   font-size: 0.8rem;
   font-weight: 700;
 }
 
 .estado-reserva[data-estado='PENDIENTE'] {
-  background: #fff3bf;
+  background: var(--noche-ambar-suave, #fff3bf);
 }
 
 .estado-reserva[data-estado='LLEGO'] {
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .estado-reserva[data-estado='NO_LLEGO'] {
-  background: #fde2e0;
+  background: var(--noche-rojo-suave, #fde2e0);
   color: var(--error);
 }
 
@@ -175,7 +175,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -188,13 +188,13 @@
 }
 
 .reserva-detalle a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .reserva-nota {
   padding: 4px 8px;
   border-radius: 6px;
-  background: #fffbea;
+  background: var(--noche-ambar-suave, #fffbea);
   font-size: 0.9rem;
 }
 
@@ -222,7 +222,7 @@
   padding: 0 6px;
   border: 0;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -259,7 +259,7 @@
   padding: 6px 12px;
   border: 1.5px solid var(--borde);
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   cursor: pointer;
@@ -270,14 +270,14 @@
 }
 
 .ficha-sentar.elegida {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
   font-weight: 700;
 }
 
 .ficha-sentar.ocupada {
   border-style: dashed;
-  background: #f4f6f3;
+  background: var(--noche-suave, #f4f6f3);
   color: var(--texto-suave);
   cursor: not-allowed;
 }

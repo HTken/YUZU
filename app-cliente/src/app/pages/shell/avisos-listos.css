@@ -18,10 +18,10 @@
 .aviso-listo {
   display: flex;
   align-items: stretch;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   border: 1px solid var(--borde);
-  border-left: 5px solid var(--hoja);
+  border-left: 5px solid var(--noche-hoja-borde, var(--hoja));
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   overflow: hidden;

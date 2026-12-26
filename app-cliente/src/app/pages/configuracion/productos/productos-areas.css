@@ -1,5 +1,5 @@
 /* El enlace a las áreas en la ventana de categoría. */
 .aparte a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }

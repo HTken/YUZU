@@ -11,7 +11,7 @@ dialog {
 }
 
 input:disabled {
-  background: #f4f6f3;
+  background: var(--noche-suave, #f4f6f3);
   color: var(--texto-suave);
 }
 

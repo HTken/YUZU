@@ -87,7 +87,7 @@ input[aria-invalid='true'] {
   padding: 6px 12px;
   border: 1.5px solid var(--borde);
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   cursor: pointer;
@@ -98,7 +98,7 @@ input[aria-invalid='true'] {
 }
 
 .ficha-mesa.elegida {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
   font-weight: 700;
 }
@@ -122,7 +122,7 @@ input[aria-invalid='true'] {
   margin: 10px 0 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #fff8d6;
+  background: var(--noche-ambar-suave, #fff8d6);
   color: var(--texto);
 }
 

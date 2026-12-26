@@ -2,21 +2,21 @@
    libre = crema y piedra; con comanda (en atención) = ciruela; precuenta (por cobrar) = jade. */
 
 .mesa {
-  border-color: #d6d6d0;
-  background: #f7f7f5;
-  color: #4a4a45;
+  border-color: var(--noche-linea-fuerte, #d6d6d0);
+  background: var(--noche-suave, #f7f7f5);
+  color: var(--noche-gris-letra, #4a4a45);
 }
 
 .mesa:hover {
-  background: #efefeb;
+  background: var(--noche-suave, #efefeb);
 }
 
 .mesa .mesa-detalle {
-  color: #5c5c56;
+  color: var(--noche-gris-letra, #5c5c56);
 }
 
 .mesa .mesa-estado {
-  color: #4a4a45;
+  color: var(--noche-gris-letra, #4a4a45);
 }
 
 .mesa .mesa-estado::before {
@@ -25,18 +25,18 @@
 
 /* Con comanda: en atención. */
 .mesa.ocupada {
-  border-color: #7e22ce;
-  background: #f5f3ff;
-  color: #7e22ce;
+  border-color: var(--noche-lila-borde, #7e22ce);
+  background: var(--noche-lila-suave, #f5f3ff);
+  color: var(--noche-lila-letra, #7e22ce);
 }
 
 .mesa.ocupada:hover {
-  background: #ede9fe;
+  background: var(--noche-lila-insignia, #ede9fe);
 }
 
 .mesa.ocupada .mesa-estado,
 .mesa.ocupada .mesa-detalle {
-  color: #7e22ce;
+  color: var(--noche-lila-letra, #7e22ce);
 }
 
 .mesa.ocupada .mesa-estado::before {
@@ -45,18 +45,18 @@
 
 /* Precuenta entregada: por cobrar. */
 .mesa.ocupada.precuenta {
-  border-color: #047857;
-  background: #ecfdf5;
-  color: #047857;
+  border-color: var(--noche-verde-borde, #047857);
+  background: var(--noche-verde-suave, #ecfdf5);
+  color: var(--noche-verde-letra, #047857);
 }
 
 .mesa.ocupada.precuenta:hover {
-  background: #d1fae5;
+  background: var(--noche-verde-insignia, #d1fae5);
 }
 
 .mesa.ocupada.precuenta .mesa-estado,
 .mesa.ocupada.precuenta .mesa-detalle {
-  color: #047857;
+  color: var(--noche-verde-letra, #047857);
 }
 
 .mesa.ocupada.precuenta .mesa-estado::before {
@@ -69,7 +69,7 @@
 }
 
 .mesa.reservada .mesa-estado {
-  color: #2a4f9e;
+  color: var(--noche-azul-letra, #2a4f9e);
 }
 
 .mesa.reservada .mesa-estado::before {
@@ -77,7 +77,7 @@
 }
 
 .mesa.reservada:hover {
-  background: #e6edfb;
+  background: var(--noche-azul-suave, #e6edfb);
 }
 
 /* Puntos del resumen de arriba. */

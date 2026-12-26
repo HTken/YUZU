@@ -4,7 +4,7 @@
   margin: 2px 0 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--error);
+  background: var(--noche-error-fondo, var(--error));
   color: #fff;
   font-size: 0.8rem;
   font-weight: 700;

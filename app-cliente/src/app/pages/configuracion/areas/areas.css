@@ -5,7 +5,7 @@
 
 .volver,
 .descripcion a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
 }
 
@@ -25,7 +25,7 @@ h1 {
   max-width: 640px;
   padding: 20px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .areas {
@@ -41,7 +41,7 @@ h1 {
   justify-content: space-between;
   gap: 8px;
   padding: 12px 0;
-  border-bottom: 1px solid #e3e8e2;
+  border-bottom: 1px solid var(--noche-linea, #e3e8e2);
 }
 
 .areas li.apagada strong {
@@ -99,15 +99,15 @@ input {
 
 .secundario {
   border: 1.5px solid var(--borde);
-  background: #fff;
-  color: var(--hoja);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .enlace {
   padding: 8px 10px;
   border: 0;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font: inherit;
   font-weight: 700;
   cursor: pointer;

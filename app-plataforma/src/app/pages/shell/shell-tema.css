@@ -1,0 +1,26 @@
+/* El botón de modo oscuro en la barra de la consola. */
+.usuario button.tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.usuario button.tema svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* En el celular, solo el dibujo. */
+@media (max-width: 560px) {
+  .usuario button.tema {
+    font-size: 0;
+    padding: 0 10px;
+  }
+}

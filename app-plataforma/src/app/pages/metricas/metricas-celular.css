@@ -33,7 +33,7 @@
     grid-template-columns: 1fr auto;
     gap: 2px 12px;
     padding: 10px 0;
-    border-bottom: 1px solid #edf0ec;
+    border-bottom: 1px solid var(--noche-linea, #edf0ec);
   }
 
   .tabla-chica tr:last-child {

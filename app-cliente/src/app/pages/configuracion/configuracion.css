@@ -43,7 +43,7 @@ h1 {
   padding: 0 14px 0 44px;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
 }
@@ -61,16 +61,16 @@ h1 {
 }
 
 .grupo {
-  border: 1px solid #e3e8e2;
+  border: 1px solid var(--noche-linea, #e3e8e2);
   border-radius: 14px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 
 .grupo > header {
   padding: 16px 18px 12px;
-  border-bottom: 1px solid #eef1ec;
+  border-bottom: 1px solid var(--noche-linea, #eef1ec);
 }
 
 .grupo h2 {
@@ -91,7 +91,7 @@ ul {
 }
 
 li + li {
-  border-top: 1px solid #eef1ec;
+  border-top: 1px solid var(--noche-linea, #eef1ec);
 }
 
 a {
@@ -105,7 +105,7 @@ a {
 }
 
 a:hover {
-  background: #f7f9f6;
+  background: var(--noche-suave, #f7f9f6);
 }
 
 a:focus-visible {
@@ -138,21 +138,21 @@ a:focus-visible {
 }
 
 .carta .icono {
-  border-color: #fde68a;
-  background: #fffbeb;
-  color: #b45309;
+  border-color: var(--noche-ambar-borde, #fde68a);
+  background: var(--noche-ambar-suave, #fffbeb);
+  color: var(--noche-ambar-letra, #b45309);
 }
 
 .operacion .icono {
-  border-color: #a7f3d0;
-  background: #ecfdf5;
-  color: #047857;
+  border-color: var(--noche-verde-borde-suave, #a7f3d0);
+  background: var(--noche-verde-suave, #ecfdf5);
+  color: var(--noche-verde-letra, #047857);
 }
 
 .equipo .icono {
-  border-color: #ddd6fe;
-  background: #f5f3ff;
-  color: #6d28d9;
+  border-color: var(--noche-lila-borde-suave, #ddd6fe);
+  background: var(--noche-lila-suave, #f5f3ff);
+  color: var(--noche-lila-letra, #6d28d9);
 }
 
 .texto {
@@ -183,23 +183,23 @@ a:focus-visible {
 }
 
 .carta .dato {
-  background: #fffbeb;
-  color: #92400e;
+  background: var(--noche-ambar-suave, #fffbeb);
+  color: var(--noche-ambar-letra, #92400e);
 }
 
 .operacion .dato {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--noche-verde-suave, #ecfdf5);
+  color: var(--noche-verde-letra, #065f46);
 }
 
 .equipo .dato {
-  background: #f5f3ff;
-  color: #5b21b6;
+  background: var(--noche-lila-suave, #f5f3ff);
+  color: var(--noche-lila-letra, #5b21b6);
 }
 
 .grupo .dato.aviso {
-  background: #fef3c7;
-  color: #854d0e;
+  background: var(--noche-ambar-suave, #fef3c7);
+  color: var(--noche-ambar-letra, #854d0e);
 }
 
 .flecha {

@@ -6,7 +6,7 @@
   padding: 12px 14px;
   border: 1.5px dashed #8aa6e0;
   border-radius: 12px;
-  background: #f1f5fd;
+  background: var(--noche-azul-suave, #f1f5fd);
 }
 
 .reserva-mesa p {
@@ -14,7 +14,7 @@
 }
 
 .rm-titulo {
-  color: #2a4f9e;
+  color: var(--noche-azul-letra, #2a4f9e);
   font-size: 1.05rem;
   font-weight: 800;
 }
@@ -26,7 +26,7 @@
 .rm-nota {
   padding: 4px 8px;
   border-radius: 6px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   font-size: 0.9rem;
 }
 
@@ -36,5 +36,5 @@
 
 .aviso-reserva {
   display: block;
-  color: #2a4f9e;
+  color: var(--noche-azul-letra, #2a4f9e);
 }

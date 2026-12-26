@@ -19,15 +19,15 @@
   width: 1px;
   height: 20px;
   margin: 0 4px;
-  background: #d4d4d8;
+  background: var(--noche-relleno, #d4d4d8);
 }
 
 .grupo button {
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--noche-linea, #e4e4e7);
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto-suave);
   font: inherit;
   font-size: 0.9rem;
@@ -35,13 +35,13 @@
 }
 
 .grupo button:hover {
-  background: #f4f7f3;
+  background: var(--noche-suave, #f4f7f3);
 }
 
 .grupo button[aria-pressed='true'] {
-  border-color: var(--hoja);
-  background: #ecfdf5;
-  color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--noche-verde-suave, #ecfdf5);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 
@@ -79,7 +79,7 @@ input[type='date'] {
   padding: 0 12px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
 }

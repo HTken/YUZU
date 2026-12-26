@@ -1,11 +1,11 @@
 /* Si el correo del administrador está confirmado (ventana Administradores). administradores.css no se toca. */
 
 .correo-confirmado {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
 }
 
 .correo-sin-confirmar {
-  color: #9a5b00;
+  color: var(--noche-ambar-letra, #9a5b00);
   font-weight: 600;
 }

@@ -7,6 +7,12 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    // El modo oscuro elegido en este equipo, puesto antes de dibujar para que no parpadee en claro.
+    try {
+      if (localStorage.getItem('yuzu.tema') === 'oscuro') document.documentElement.setAttribute('data-tema', 'oscuro');
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <app-root></app-root>

@@ -15,7 +15,7 @@
   min-width: 0;
   padding: 12px;
   border-radius: 12px;
-  background: #edf1ea;
+  background: var(--noche-suave, #edf1ea);
 }
 
 .columna h2 {
@@ -30,7 +30,7 @@
   min-width: 26px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   font-size: 0.85rem;
   text-align: center;
 }
@@ -46,9 +46,9 @@
   gap: 4px;
   margin-bottom: 10px;
   padding: 12px;
-  border-left: 4px solid var(--hoja);
+  border-left: 4px solid var(--noche-hoja-borde, var(--hoja));
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
 }
 
 .pedido-llevar.delivery {
@@ -94,7 +94,7 @@
 }
 
 .pl-nombre a {
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .pl-direccion small {
@@ -103,7 +103,7 @@
 }
 
 .pl-nota {
-  color: #5c4500;
+  color: var(--noche-ambar-letra, #5c4500);
   font-size: 0.9rem;
   font-style: italic;
 }
@@ -119,19 +119,19 @@
 .pl-pago {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fff6d6;
-  color: #5c4500;
+  background: var(--noche-ambar-suave, #fff6d6);
+  color: var(--noche-ambar-letra, #5c4500);
   font-size: 0.8rem;
   font-weight: 700;
 }
 
 .pl-pago.pagado {
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .pl-vuelto {
-  color: #5c4500;
+  color: var(--noche-ambar-letra, #5c4500);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -153,13 +153,13 @@
 }
 
 .pl-cocina {
-  background: #edf0ec;
+  background: var(--noche-relleno, #edf0ec);
   color: var(--texto-suave);
 }
 
 .pl-cocina.listo {
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .pl-acciones {
@@ -216,7 +216,7 @@ a.secundario {
   padding: 0 12px;
   border: 1.5px solid var(--borde);
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font-weight: 600;
   cursor: pointer;

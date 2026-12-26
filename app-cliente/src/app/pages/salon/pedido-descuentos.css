@@ -5,7 +5,7 @@
 .linea-descuento {
   display: block;
   margin-top: 2px;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -90,7 +90,7 @@
 
 .propina-resumen {
   margin: 10px 0 0;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .propina-resumen strong {
@@ -125,7 +125,7 @@ input[aria-invalid='true'] {
 .vista-descuento {
   display: block;
   margin-top: 6px;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.95rem;
   font-weight: 600;
 }

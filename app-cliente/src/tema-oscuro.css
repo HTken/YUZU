@@ -1,0 +1,104 @@
+/*
+ * Modo oscuro (paleta del diseño del dueño). En los demás .css cada color está escrito como
+ * var(--noche-ROL, colorClaro): en modo claro se usa el color claro de ahí mismo; en oscuro, el de esta lista.
+ * Solo en pantalla: al imprimir se usa siempre el claro.
+ */
+:root {
+  /* Letra que va sobre amarillo: oscura en los dos modos. */
+  --texto-fijo: #17211a;
+}
+
+@media screen {
+  html[data-tema='oscuro'] {
+    color-scheme: dark;
+
+    /* Las variables de siempre */
+    --texto: #f4f4f5;
+    --texto-suave: #a1a1aa;
+    --borde: #2e3833;
+    --hoja-suave: #1e2d26;
+    --error: #f87171;
+    --alerta: #f5d27a;
+
+    /* Fondos */
+    --noche-fondo: #0e1311;
+    --noche-superficie: #161d1a;
+    --noche-suave: #1b2320;
+    --noche-relleno: #26312c;
+    --noche-velo: rgba(14, 19, 17, 0.96);
+    --noche-lateral: #0a2618;
+    --noche-inverso: #2b3631;
+    --noche-error-fondo: #b3261e;
+    --noche-gris-insignia: #232b27;
+    --noche-rojo-suave: #35191b;
+    --noche-verde-suave: #0d261d;
+    --noche-verde-insignia: #134e3a;
+    --noche-ambar-suave: #2f2410;
+    --noche-lila-suave: #1f1733;
+    --noche-lila-insignia: #3b2366;
+    --noche-azul-suave: #16213a;
+    --noche-azul-insignia: #24365f;
+
+    /* Letras */
+    --noche-hoja-letra: #8fdcb0;
+    --noche-verde-letra: #a7f3d0;
+    --noche-rojo-letra: #fda4af;
+    --noche-ambar-letra: #f5d27a;
+    --noche-azul-letra: #a9bdf7;
+    --noche-gris-letra: #e4e4e7;
+    --noche-lila-letra: #e9d5ff;
+
+    /* Bordes */
+    --noche-hoja-borde: #3f8f66;
+    --noche-linea: #26312c;
+    --noche-linea-fuerte: #3a4741;
+    --noche-gris-borde: #a1a1aa;
+    --noche-separador: rgba(255, 255, 255, 0.1);
+    --noche-superficie-borde: #161d1a;
+    --noche-lila-borde: #a855f7;
+    --noche-verde-borde: #10b981;
+    --noche-ambar-borde: #6b5314;
+    --noche-verde-borde-suave: #1f5a43;
+    --noche-lila-borde-suave: #4c3a7a;
+    --noche-rojo-borde-suave: #6e2b2b;
+
+    /* Casillas y botones de opción */
+    --noche-acento: #22c55e;
+  }
+
+  html[data-tema='oscuro'] body {
+    background: var(--noche-fondo);
+    color: var(--texto);
+  }
+}
+
+/* El Yuzito: en oscuro la sombra es negra y el aburrido un poco más apagado. */
+@media screen {
+  html[data-tema='oscuro'] app-yuzito .sombra {
+    fill: #000;
+    opacity: 0.4;
+  }
+
+  html[data-tema='oscuro'] app-yuzito .piel-aburrida {
+    fill: #ded7aa;
+    stroke: #8f8865;
+  }
+}
+
+/* El menú lateral se separa del fondo con una línea. */
+@media screen {
+  html[data-tema='oscuro'] app-shell .menu {
+    border-right: 1px solid #26312c;
+  }
+}
+
+/* El aviso del plan, con el borde y el enlace en amarillo como en el diseño. */
+@media screen {
+  html[data-tema='oscuro'] app-shell .franja-plan:not(.critico) {
+    border-left-color: var(--yuzu);
+  }
+
+  html[data-tema='oscuro'] app-shell .franja-plan a {
+    color: var(--yuzu);
+  }
+}

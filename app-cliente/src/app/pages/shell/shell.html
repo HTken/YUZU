@@ -211,6 +211,9 @@
       <button type="button" class="sonido-avisos" (click)="ventanaImpresora.abrir(); cerrarMenu()">
         Impresora de este equipo: {{ impresora.activa() ? 'activada' : 'apagada' }}
       </button>
+      <button type="button" class="sonido-avisos" [attr.aria-pressed]="tema.oscuro()" (click)="tema.alternar()">
+        Modo oscuro: {{ tema.oscuro() ? 'activado' : 'apagado' }}
+      </button>
       <p class="restaurante">{{ auth.sesion()?.restaurante }}</p>
       @if (auth.variasSucursales()) {
         <button type="button" class="cambiar-sucursal" (click)="sucursales.abrir(); cerrarMenu()">

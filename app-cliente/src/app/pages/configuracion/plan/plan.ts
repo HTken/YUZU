@@ -210,7 +210,7 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
   styles: [
     `
       .volver {
-        color: var(--hoja);
+        color: var(--noche-hoja-letra, var(--hoja));
         font-size: 0.95rem;
         font-weight: 600;
       }
@@ -252,7 +252,7 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
         max-width: 560px;
         margin: 0 0 28px;
         border-radius: 12px;
-        background: #fff;
+        background: var(--noche-superficie, #fff);
       }
 
       .fila {
@@ -260,7 +260,7 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
         grid-template-columns: 160px 1fr;
         gap: 12px;
         padding: 16px 20px;
-        border-bottom: 1px solid #e3e8e2;
+        border-bottom: 1px solid var(--noche-linea, #e3e8e2);
       }
 
       .fila:last-child {
@@ -294,7 +294,7 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
         max-width: 560px;
         padding: 20px;
         border-radius: 12px;
-        background: #fff;
+        background: var(--noche-superficie, #fff);
       }
 
       .campo {
@@ -315,14 +315,14 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
         padding: 0 14px;
         border: 1.5px solid var(--borde);
         border-radius: 10px;
-        background: #fff;
+        background: var(--noche-superficie, #fff);
         color: var(--texto);
         font-size: 1rem;
       }
 
       select:focus-visible {
         outline: none;
-        border-color: var(--hoja);
+        border-color: var(--noche-hoja-borde, var(--hoja));
         box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
       }
 
@@ -372,12 +372,12 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
 
       .aviso-ok {
         background: var(--hoja-suave);
-        color: var(--hoja);
+        color: var(--noche-hoja-letra, var(--hoja));
         font-weight: 600;
       }
 
       .aviso-error {
-        background: #fdecea;
+        background: var(--noche-rojo-suave, #fdecea);
         color: var(--error);
       }
 
@@ -386,13 +386,13 @@ const CENTIMOS_VALIDACION_TARJETA = 300;
       }
 
       .cancelar {
-        background: #fff;
+        background: var(--noche-superficie, #fff);
         color: var(--error);
         border: 1.5px solid var(--error);
       }
 
       .cancelar:hover:not(:disabled) {
-        background: #fdecea;
+        background: var(--noche-rojo-suave, #fdecea);
       }
 
       @media (max-width: 880px) {

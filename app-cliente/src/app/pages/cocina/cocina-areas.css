@@ -11,7 +11,7 @@
   padding: 0 16px;
   border: 1.5px solid var(--borde);
   border-radius: 999px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   font-weight: 700;
@@ -19,9 +19,9 @@
 }
 
 .filtro-areas button[aria-pressed='true'] {
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .filtro-areas button:focus-visible {

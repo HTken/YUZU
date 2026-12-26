@@ -4,6 +4,6 @@
   padding: 10px 14px;
   border: 1px solid var(--yuzu-oscuro);
   border-radius: 10px;
-  background: #fff8d6;
+  background: var(--noche-ambar-suave, #fff8d6);
   color: var(--texto);
 }

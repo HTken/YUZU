@@ -27,7 +27,7 @@ textarea {
   padding: 0 14px;
   border: 1.5px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   color: var(--texto);
   font: inherit;
   font-size: 1rem;
@@ -46,7 +46,7 @@ textarea {
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
-  border-color: var(--hoja);
+  border-color: var(--noche-hoja-borde, var(--hoja));
   box-shadow: 0 0 0 4px rgba(245, 196, 0, 0.45);
 }
 
@@ -65,7 +65,7 @@ input[aria-invalid='true'] {
   margin: 0 0 14px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fdecea;
+  background: var(--noche-rojo-suave, #fdecea);
   color: var(--error);
   font-weight: 600;
 }
@@ -96,8 +96,8 @@ input[aria-invalid='true'] {
 
 .secundario {
   border: 1.5px solid var(--borde);
-  background: #fff;
-  color: var(--hoja);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .primario:disabled,

@@ -27,11 +27,13 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 
 ## Estado actual
 
-**Resumen rápido (al 25 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
+**Resumen rápido (al 26 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
   `V35` (la próxima, `V36`). `mvn clean test`: 341 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **26 dic 2026: modo oscuro** en `app-cliente` (menú lateral) y `app-plataforma` (arriba). Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **25 dic 2026: Compras más sencilla:** tabla de compras y deudas con "Registrar pago", y "Registrar compra" en una
     pantalla de dos columnas con descuento, IGV, nota de venta y rubro del proveedor. Ver `docs/historial-mejoras.md`.
     **Falta que el dueño lo pruebe.**
@@ -168,6 +170,8 @@ actualiza el "Resumen rápido" de "Estado actual".
   `--yuzu`, `--hoja`, `--hoja-suave`, `--texto`, `--texto-suave`, `--borde`, `--error`.
 - **Los colores y detalles de CSS los ajusta el dueño a mano en VS Code.** Para cambios de lógica no reescribas los
   `.css` que ya existen; los estilos nuevos van en un archivo aparte (ejemplo: `caja-anulaciones.css`, `caja-ticket.css`).
+- **Modo oscuro:** cada color en un `.css` (o en `styles:` de un `.ts`) se escribe `var(--noche-ROL, colorClaro)`; la
+  paleta oscura está en `src/tema-oscuro.css` de cada app. Sobre amarillo, la letra usa `var(--texto-fijo)`.
 - Cada pantalla se revisa en computadora y en celular (los mozos usan el celular).
 
 ## Cómo trabajar con el dueño

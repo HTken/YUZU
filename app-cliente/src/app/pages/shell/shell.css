@@ -17,7 +17,7 @@
   flex-direction: column;
   height: 100vh;
   padding: 20px 14px;
-  background: var(--hoja);
+  background: var(--noche-lateral, var(--hoja));
   color: #cfe3d3;
 }
 
@@ -116,7 +116,7 @@ nav a:focus-visible,
 .contenido {
   min-width: 0;
   padding: clamp(20px, 3vw, 40px);
-  background: #f5f7f3;
+  background: var(--noche-fondo, #f5f7f3);
 }
 
 .barra-movil,
@@ -140,7 +140,7 @@ nav a:focus-visible,
     gap: 12px;
     height: 56px;
     padding: 0 12px;
-    background: var(--hoja);
+    background: var(--noche-lateral, var(--hoja));
   }
 
   .hamburguesa {
@@ -213,25 +213,25 @@ nav a:focus-visible,
   gap: 4px 20px;
   margin: 0 0 24px;
   padding: 10px 16px;
-  border-left: 4px solid var(--hoja);
+  border-left: 4px solid var(--noche-hoja-borde, var(--hoja));
   border-radius: 0 10px 10px 0;
-  background: #fff;
+  background: var(--noche-superficie, #fff);
   font-size: 0.92rem;
 }
 
 .franja-plan.aviso {
   border-left-color: var(--yuzu);
-  background: #fff8d6;
+  background: var(--noche-ambar-suave, #fff8d6);
 }
 
 .franja-plan.critico {
   border-left-color: var(--error);
-  background: #fdecea;
+  background: var(--noche-rojo-suave, #fdecea);
 }
 
 .franja-plan a {
   margin-left: auto;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
 }
 

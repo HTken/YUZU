@@ -3,7 +3,7 @@
 .correo-sin-confirmar {
   display: inline-block;
   margin-top: 2px;
-  color: #9a5b00;
+  color: var(--noche-ambar-letra, #9a5b00);
   font-size: 0.8rem;
   font-weight: 600;
 }

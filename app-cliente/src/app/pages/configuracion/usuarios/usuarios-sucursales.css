@@ -2,7 +2,7 @@
 
 .todas-sucursales {
   display: block;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.8rem;
   font-weight: 700;
 }

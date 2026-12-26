@@ -6,7 +6,7 @@
   padding: 12px 14px;
   border-left: 4px solid #e0a100;
   border-radius: 0 10px 10px 0;
-  background: #fff6d6;
+  background: var(--noche-ambar-suave, #fff6d6);
   color: var(--texto);
 }
 

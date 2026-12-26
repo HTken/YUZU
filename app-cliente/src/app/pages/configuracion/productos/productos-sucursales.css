@@ -4,7 +4,7 @@
   max-width: 720px;
   margin: 0 0 16px;
   padding: 10px 14px;
-  border-left: 4px solid var(--hoja);
+  border-left: 4px solid var(--noche-hoja-borde, var(--hoja));
   border-radius: 0 10px 10px 0;
   background: var(--hoja-suave);
 }
@@ -22,7 +22,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;

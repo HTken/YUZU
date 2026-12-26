@@ -5,7 +5,7 @@
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--hoja-suave);
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.95rem;
 }
 
@@ -57,7 +57,7 @@
   padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-size: 0.95rem;
   font-weight: 600;
   text-decoration: underline;
@@ -72,6 +72,6 @@
 .volver-login {
   display: inline-block;
   margin-top: 22px;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font-weight: 600;
 }

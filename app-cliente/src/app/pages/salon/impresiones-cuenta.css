@@ -94,8 +94,8 @@ h2 {
 
 .secundario {
   border: 1.5px solid var(--borde);
-  background: #fff;
-  color: var(--hoja);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
 }
 
 .secundario:disabled {
@@ -106,7 +106,7 @@ h2 {
   padding: 8px 10px;
   border: 0;
   background: none;
-  color: var(--hoja);
+  color: var(--noche-hoja-letra, var(--hoja));
   font: inherit;
   font-weight: 700;
   text-decoration: underline;
@@ -121,7 +121,7 @@ h2 {
 }
 
 .aviso-ok {
-  color: #047857;
+  color: var(--noche-verde-letra, #047857);
   font-weight: 700;
 }
 
