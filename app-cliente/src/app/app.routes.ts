@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    // El soporte de YUZU entra desde la consola con un código de un solo uso.
+    path: 'soporte',
+    loadComponent: () => import('./pages/soporte/soporte').then((m) => m.Soporte),
+  },
+  {
     // "Olvidé mi contraseña": sin sesión; el código llega al correo confirmado.
     path: 'recuperar',
     loadComponent: () => import('./pages/recuperar/recuperar').then((m) => m.Recuperar),

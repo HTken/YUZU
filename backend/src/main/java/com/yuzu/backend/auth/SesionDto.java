@@ -11,5 +11,7 @@ public record SesionDto(
         String rol,
         String restaurante,
         String subdominio,
-        int sucursales) {
+        int sucursales,
+        /** true = es una sesión de soporte de YUZU (la pantalla lo avisa). */
+        boolean soporte) {
 }

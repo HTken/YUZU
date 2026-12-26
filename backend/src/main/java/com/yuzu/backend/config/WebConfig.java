@@ -37,7 +37,7 @@ public class WebConfig implements WebMvcConfigurer {
         // Igual para las sesiones de los restaurantes: si la contraseña cambió, las otras sesiones se cierran.
         registry.addInterceptor(sesionUsuario)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/auth/logout", "/api/auth/recuperar/**");
+                .excludePathPatterns("/api/auth/login", "/api/auth/logout", "/api/auth/soporte", "/api/auth/recuperar/**");
 
         // Primero: si el dueño entró a otra sucursal, que todavía pueda (Mejora 12).
         registry.addInterceptor(accesoSucursal)

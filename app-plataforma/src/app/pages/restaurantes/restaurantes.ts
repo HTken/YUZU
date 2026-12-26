@@ -3,6 +3,7 @@ import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } fr
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, tap } from 'rxjs';
 
+import { direccionRestaurante } from '../../core/config';
 import { etiquetaEstado, formatearFecha, textoVencimiento } from '../../core/formato';
 import {
   PlanInfo,
@@ -12,14 +13,15 @@ import {
   ResultadoVencimientos,
 } from '../../core/plataforma.api';
 import { Administradores } from './administradores';
+import { SoporteHistorial } from './soporte-historial';
 
 type Modo = 'nuevo' | 'renovar' | 'plan' | 'suspender' | 'reactivar';
 
 @Component({
   selector: 'app-restaurantes',
-  imports: [ReactiveFormsModule, Administradores],
+  imports: [ReactiveFormsModule, Administradores, SoporteHistorial],
   templateUrl: './restaurantes.html',
-  styleUrls: ['./restaurantes.css', './restaurantes-celular.css', './restaurantes-sucursales.css'],
+  styleUrls: ['./restaurantes.css', './restaurantes-celular.css', './restaurantes-sucursales.css', './restaurantes-soporte.css'],
 })
 export class Restaurantes implements OnInit {
   private readonly api = inject(PlataformaApi);
@@ -49,10 +51,11 @@ export class Restaurantes implements OnInit {
       .filter(
         (r) =>
           (!estado || r.estado === estado) &&
+          // Por nombre, RUC, razón social, dirección web o la principal de la que es sucursal.
           (!texto ||
-            r.nombre.toLowerCase().includes(texto) ||
-            r.subdominio.toLowerCase().includes(texto) ||
-            (r.sucursalDeNombre ?? '').toLowerCase().includes(texto)),
+            [r.nombre, r.razonSocial, r.ruc, direccionRestaurante(r.subdominio), r.sucursalDeNombre].some((dato) =>
+              (dato ?? '').toLowerCase().includes(texto.replace(/\/+$/, '')),
+            )),
       )
       .sort(
         (a, b) =>
@@ -102,6 +105,7 @@ export class Restaurantes implements OnInit {
     adminUsuario: ['', [Validators.maxLength(60), Validators.pattern(/^[A-Za-z0-9._-]+$/)]],
     adminNombre: ['', [Validators.maxLength(150)]],
     adminClave: ['', [Validators.minLength(8), Validators.maxLength(64)]],
+    ruc: ['', Validators.pattern(/^\s*(\d{11})?\s*$/)],
     /** Mejora 12: 0 = restaurante independiente; si no, de cuál es sucursal. */
     sucursalDe: [0],
     copiarCarta: [true],
@@ -131,6 +135,33 @@ export class Restaurantes implements OnInit {
     { valor: 'PLIN', etiqueta: 'Plin' },
     { valor: 'OTRO', etiqueta: 'Otro' },
   ];
+
+  /** La dirección de su sistema y la misma sin "http://", para mostrarla. */
+  protected readonly direccion = direccionRestaurante;
+  protected direccionVisible(r: RestauranteResumen): string {
+    return direccionRestaurante(r.subdominio).replace(/^https?:\/\/|\/$/g, '');
+  }
+
+  protected readonly errorSoporte = signal('');
+
+  /** Abre la página del cliente, ya dentro como soporte, en otra pestaña. */
+  protected entrarComoSoporte(r: RestauranteResumen): void {
+    this.errorSoporte.set('');
+    // La pestaña se abre antes de pedir el código: si se abriera después, el navegador la bloquearía.
+    const pestana = window.open('', '_blank');
+    if (!pestana) {
+      this.errorSoporte.set('El navegador bloqueó la pestaña nueva. Permite las ventanas emergentes de esta página.');
+      return;
+    }
+    pestana.opener = null;
+    this.api.prepararSoporte(r.id).subscribe({
+      next: (s) => pestana.location.replace(`${direccionRestaurante(s.subdominio)}soporte#codigo=${s.codigo}`),
+      error: (e: HttpErrorResponse) => {
+        pestana.close();
+        this.errorSoporte.set(e.error?.mensaje ?? 'No se pudo entrar como soporte. Inténtalo de nuevo.');
+      },
+    });
+  }
 
   protected readonly revisando = signal(false);
   protected readonly resultadoRevision = signal('');
@@ -248,6 +279,7 @@ export class Restaurantes implements OnInit {
         adminUsuario: '',
         adminNombre: '',
         adminClave: '',
+        ruc: '',
         sucursalDe: restaurante ? (restaurante.sucursalDe ?? restaurante.id) : 0,
         copiarCarta: true,
       });
@@ -304,6 +336,7 @@ export class Restaurantes implements OnInit {
             adminClave: algo ? v.adminClave : null,
             sucursalDe: esSucursal ? v.sucursalDe : null,
             copiarCarta: esSucursal && v.copiarCarta,
+            ruc: v.ruc.trim() || null,
           })
           .pipe(tap((c) => this.resultadoCreacion.set(this.mensajeCreacion(c))));
         break;

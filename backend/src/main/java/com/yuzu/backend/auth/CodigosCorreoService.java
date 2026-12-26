@@ -251,7 +251,7 @@ public class CodigosCorreoService {
         }
         String nombre = nombreUsuario.trim().toLowerCase();
         Optional<Usuario> propio = usuarios.findByRestauranteIdAndUsuario(restaurante.get().getId(), nombre)
-                .filter(Usuario::isActivo);
+                .filter(u -> u.isActivo() && !u.isSoporte());
         if (propio.isPresent()) {
             return propio;
         }

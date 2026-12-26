@@ -77,34 +77,21 @@
           {{ usarRespaldo() ? 'Usar el código de la app' : '¿No tienes tu celular? Usar un código de respaldo' }}
         </button>
         <button type="button" class="volver" (click)="volverAEmpezar()">Volver</button>
+      } @else if (!subdominioFijo) {
+        <h2>Entra por la dirección de tu restaurante</h2>
+        <p class="sub">
+          Cada restaurante tiene su propia dirección, por ejemplo <strong>mi-restaurante.{{ dominioBase }}</strong>.
+          Ábrela para iniciar sesión.
+        </p>
+        @if (direccionDePrueba) {
+          <p class="sub">En esta computadora de desarrollo: <a class="olvide" [href]="direccionDePrueba">restaurante demo</a></p>
+        }
       } @else {
         <h2>Iniciar sesión</h2>
         <p class="sub">Entra con tu usuario del restaurante.</p>
 
         @if (recuperada) {
           <p class="listo-recuperada" role="status">Listo: ya puedes entrar con tu contraseña nueva.</p>
-        }
-
-        @if (subdominioFijo) {
-          <p class="restaurante">
-            Restaurante: <strong>{{ subdominioFijo }}</strong>
-          </p>
-        } @else {
-          <div class="campo">
-            <label for="subdominio">Restaurante</label>
-            <input
-              id="subdominio"
-              type="text"
-              formControlName="subdominio"
-              placeholder="nombre-de-tu-restaurante"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
-            @if (form.controls.subdominio.touched && form.controls.subdominio.invalid) {
-              <small class="aviso">Escribe el nombre de tu restaurante</small>
-            }
-          </div>
         }
 
         <div class="campo">

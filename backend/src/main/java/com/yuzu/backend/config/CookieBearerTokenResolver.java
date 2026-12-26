@@ -28,7 +28,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private static final Set<String> SIN_COOKIE = Set.of(
-            "/api/auth/login", "/api/auth/logout",
+            "/api/auth/login", "/api/auth/logout", "/api/auth/soporte",
             "/api/plataforma/auth/login", "/api/plataforma/auth/logout");
 
     private final DefaultBearerTokenResolver resolverDeEncabezado = new DefaultBearerTokenResolver();

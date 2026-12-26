@@ -21,6 +21,9 @@ export interface RestauranteResumen {
   sucursalDeNombre: string | null;
   /** Cuántas sucursales tiene (si es una principal). */
   sucursales: number;
+  /** De sus "Datos del negocio"; pueden faltar. */
+  ruc: string | null;
+  razonSocial: string | null;
 }
 
 /** Lo que se copió de la carta de la principal al crear una sucursal; aviso: lo que no se copió, o null. */
@@ -113,6 +116,24 @@ export interface RestauranteCrear {
   sucursalDe: number | null;
   /** Copiar la carta de la principal (categorías, productos, fotos, insumos sin stock y recetas). */
   copiarCarta: boolean;
+  /** Opcional: sirve para buscarlo en la consola. */
+  ruc: string | null;
+}
+
+/** Con esto se abre la página del cliente con una sesión de soporte (el código sirve una sola vez). */
+export interface CodigoSoporte {
+  subdominio: string;
+  codigo: string;
+}
+
+/** Una línea del historial de soporte. */
+export interface AccesoSoporte {
+  id: number;
+  restaurante: string;
+  subdominio: string;
+  administrador: string;
+  /** Fecha y hora en UTC. */
+  entradoEn: string;
 }
 
 /** Un administrador de un restaurante, para ayudarlo si perdió el celular con la verificación en dos pasos. */
@@ -232,6 +253,14 @@ export class PlataformaApi {
 
   planes(): Observable<PlanInfo[]> {
     return this.http.get<PlanInfo[]>(`${this.url}/planes`);
+  }
+
+  prepararSoporte(restauranteId: number): Observable<CodigoSoporte> {
+    return this.http.post<CodigoSoporte>(`${this.url}/restaurantes/${restauranteId}/soporte`, {});
+  }
+
+  accesosSoporte(): Observable<AccesoSoporte[]> {
+    return this.http.get<AccesoSoporte[]>(`${this.url}/soporte/accesos`);
   }
 
   restaurantes(): Observable<RestauranteResumen[]> {

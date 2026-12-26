@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
 del negocio.
-Migraciones Flyway: `V2` a `V35` (la última es `V35__compra_igv_rubro.sql`; la próxima será `V36__...`).
+Migraciones Flyway: `V2` a `V36` (la última es `V36__soporte.sql`; la próxima será `V37__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,11 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 26 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V35` (la próxima, `V36`). `mvn clean test`: 341 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V36` (la próxima, `V37`). `mvn clean test`: 348 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **26 dic 2026: soporte desde la consola** ("Entrar como soporte", con historial), dirección y RUC de cada
+    restaurante en la consola, y **login sin el campo "Restaurante"**. Ver `docs/historial-mejoras.md`. **Falta que el
+    dueño lo pruebe.**
   - **26 dic 2026: modo oscuro** en `app-cliente` (menú lateral) y `app-plataforma` (arriba). Ver
     `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **25 dic 2026: Compras más sencilla:** tabla de compras y deudas con "Registrar pago", y "Registrar compra" en una
@@ -133,6 +136,8 @@ actualiza el "Resumen rápido" de "Estado actual".
   **dentro de la carpeta `backend`** (si se corre en la carpeta principal del repo dice "there is no POM in this
   directory"). Después de cada `git pull` que traiga cambios del backend hay que volver a compilar y reiniciarlo. En el log debe aparecer
   `now at version vN` con la última migración. Necesita MySQL 8 corriendo en Docker.
+- **El restaurante se abre por su dirección con subdominio** (`http://demo.localhost:4200`,
+  `http://frankie.localhost:4200`); en `localhost:4200` a secas no se puede iniciar sesión.
 - Frontends: `ng serve` dentro de `app-cliente` (4200) y de `app-plataforma` (4300). Si un `git pull` cambió el
   `package.json` (por ejemplo, la librería de QR de la Mejora 7 en `app-cliente` y de la Mejora 9 en `app-plataforma`),
   antes corre `npm install` en esa carpeta.
@@ -148,7 +153,9 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V36__...`). Nunca se edita una migración ya aplicada.
+  (`V37__...`). Nunca se edita una migración ya aplicada.
+- Soporte: cada restaurante puede tener una cuenta escondida (`usuarios.soporte`). Toda consulta que **liste o cuente
+  usuarios** debe excluirla (`...AndSoporteFalse`).
 - Sesiones: el token (de la consola y de los restaurantes) lleva la versión de la contraseña (`cv`), y
   `SesionConsolaInterceptor` / `SesionUsuarioInterceptor` la revisan en cada petición contra la base. Para cambiar una
   contraseña de un restaurante, usar `CodigosCorreoService.cambiarClave` (sube la versión y avisa por correo). En las

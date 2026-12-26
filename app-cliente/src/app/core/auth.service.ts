@@ -23,6 +23,8 @@ interface SesionApi {
   subdominio: string;
   /** A cuántas sucursales puede entrar (más de 1 = es el dueño de varias sucursales). */
   sucursales: number;
+  /** true = es una sesión del soporte de YUZU, abierta desde la consola. */
+  soporte?: boolean;
 }
 
 /** Una sucursal a la que puede entrar el dueño (Mejora 12). */
@@ -66,11 +68,12 @@ export class AuthService {
 
   readonly sesion = this.estado.asReadonly();
 
-  /** Si la dirección es demo.localhost devuelve "demo"; si es localhost devuelve "". */
+  /** Si la dirección es demo.localhost devuelve "demo"; si es localhost (o www) devuelve "". */
   subdominioDelHost(): string {
     const host = window.location.hostname;
     const sufijo = '.' + DOMINIO_BASE;
-    return host.endsWith(sufijo) ? host.slice(0, -sufijo.length) : '';
+    const subdominio = host.endsWith(sufijo) ? host.slice(0, -sufijo.length) : '';
+    return subdominio === 'www' ? '' : subdominio;
   }
 
   /**
@@ -99,6 +102,15 @@ export class AuthService {
       tap((s) => this.guardar({ ...s, expiraEn: Date.now() + s.expiraEnSegundos * 1000 })),
       map(() => true),
       catchError(() => of(false)),
+    );
+  }
+
+  /** Cambia el código de la consola por una sesión de soporte (la de quien estaba antes en esta pestaña se olvida). */
+  entrarComoSoporte(codigo: string): Observable<void> {
+    this.limpiar();
+    return this.http.post<SesionApi>(`${API_URL}/api/auth/soporte`, { codigo }, { withCredentials: true }).pipe(
+      tap((s) => this.guardar({ ...s, expiraEn: Date.now() + s.expiraEnSegundos * 1000 })),
+      map(() => undefined),
     );
   }
 

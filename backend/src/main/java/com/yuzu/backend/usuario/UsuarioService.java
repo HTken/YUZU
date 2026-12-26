@@ -53,7 +53,7 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public List<UsuarioDto> listar() {
-        return usuarios.findByRestauranteIdOrderByNombreAsc(SesionActual.restauranteId())
+        return usuarios.findByRestauranteIdAndSoporteFalseOrderByNombreAsc(SesionActual.restauranteId())
                 .stream()
                 .map(UsuarioDto::desde)
                 .toList();
@@ -86,6 +86,7 @@ public class UsuarioService {
 
         // Si el usuario es de otro restaurante, se responde "no encontrado".
         Usuario usuario = usuarios.findByIdAndRestauranteId(id, restauranteId)
+                .filter(u -> !u.isSoporte())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
         String rol = validarRol(request.rol());

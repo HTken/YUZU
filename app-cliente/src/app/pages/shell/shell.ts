@@ -18,7 +18,7 @@ import { ImpresoraEquipo } from './impresora-equipo';
   selector: 'app-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas, ElegirSucursal, ImpresoraEquipo],
   templateUrl: './shell.html',
-  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css', './shell-sucursal.css', './shell-ventas.css'],
+  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css', './shell-sucursal.css', './shell-ventas.css', './shell-soporte.css'],
 })
 export class Shell implements OnInit {
   protected readonly auth = inject(AuthService);

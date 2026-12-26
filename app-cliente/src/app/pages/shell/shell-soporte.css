@@ -1,0 +1,34 @@
+/* El aviso de que esta es una sesión de soporte de YUZU (no la de alguien del restaurante). */
+.franja-soporte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--noche-lateral, var(--hoja));
+  color: #fff;
+  font-size: 0.92rem;
+}
+
+.franja-soporte strong {
+  color: var(--yuzu);
+}
+
+.franja-soporte button {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--yuzu);
+  color: var(--texto-fijo, #17211a);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.franja-soporte button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}

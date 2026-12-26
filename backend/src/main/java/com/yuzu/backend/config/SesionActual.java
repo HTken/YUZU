@@ -58,6 +58,11 @@ public final class SesionActual {
         return rol != null ? rol : "";
     }
 
+    /** true si es una sesión de soporte de YUZU (abierta desde la consola). */
+    public static boolean esSoporte() {
+        return jwt().getClaim("soporte") != null;
+    }
+
     /** Nombre de usuario de quien hace la petición, para dejar constancia de quién registró algo. */
     public static String usuario() {
         String usuario = jwt().getClaimAsString("usuario");

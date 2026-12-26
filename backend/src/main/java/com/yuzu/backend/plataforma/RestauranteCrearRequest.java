@@ -44,5 +44,9 @@ public record RestauranteCrearRequest(
         Long sucursalDe,
 
         /** Copiar la carta de la principal (categorías, productos, fotos, insumos sin stock y recetas). */
-        Boolean copiarCarta) {
+        Boolean copiarCarta,
+
+        /** Opcional: se guarda en los datos del negocio y sirve para buscar el restaurante en la consola. */
+        @Size(max = 20, message = "El RUC tiene 11 números")
+        String ruc) {
 }

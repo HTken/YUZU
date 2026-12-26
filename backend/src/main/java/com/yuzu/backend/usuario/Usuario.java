@@ -74,6 +74,10 @@ public class Usuario {
     @Column(name = "clave_cambiada_en")
     private LocalDateTime claveCambiadaEn;
 
+    /** La cuenta escondida de "Soporte YUZU" (V36): no entra con contraseña, no se lista ni cuenta para el plan. */
+    @Column(nullable = false)
+    private boolean soporte = false;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

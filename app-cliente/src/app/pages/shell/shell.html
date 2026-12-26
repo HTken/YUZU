@@ -228,6 +228,13 @@
   <div class="fondo" (click)="cerrarMenu()"></div>
 
   <main class="contenido">
+    @if (auth.sesion()?.soporte) {
+      <div class="franja-soporte" role="status">
+        <strong>Sesión de soporte de YUZU</strong>
+        <span>Lo que hagas aquí queda a nombre de «Soporte YUZU».</span>
+        <button type="button" (click)="auth.logout()">Salir del soporte</button>
+      </div>
+    }
     @if (planes.plan(); as p) {
       <div
         class="franja-plan"

@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { DOMINIO_BASE } from '../../core/config';
 
 @Component({
   selector: 'app-login',
@@ -17,8 +18,11 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  /** Restaurante tomado de la dirección (demo.localhost). Vacío si no hay. */
+  /** Restaurante tomado de la dirección (demo.localhost). Vacío si no hay: entonces no se puede iniciar sesión. */
   protected readonly subdominioFijo = this.auth.subdominioDelHost();
+  protected readonly dominioBase = DOMINIO_BASE;
+  /** En desarrollo, un atajo al restaurante de ejemplo (en producción no se muestra). */
+  protected readonly direccionDePrueba = isDevMode() ? this.auth.direccionDe('demo') : '';
 
   /** Diez gajos, uno cada 36 grados, para dibujar la rodaja de yuzu. */
   protected readonly gajos = Array.from({ length: 10 }, (_, i) => i * 36);
@@ -36,7 +40,7 @@ export class Login {
   protected readonly usarRespaldo = signal(false);
 
   protected readonly form = this.fb.group({
-    subdominio: [this.subdominioFijo || (isDevMode() ? 'demo' : ''), Validators.required],
+    subdominio: [this.subdominioFijo, Validators.required],
     usuario: [this.route.snapshot.queryParamMap.get('usuario') ?? '', Validators.required],
     clave: ['', Validators.required],
     codigoTotp: [''],

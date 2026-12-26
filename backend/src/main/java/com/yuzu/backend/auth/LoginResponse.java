@@ -12,9 +12,10 @@ public record LoginResponse(
         String rol,
         String restaurante,
         String subdominio,
-        int sucursales) {
+        int sucursales,
+        boolean soporte) {
 
     public SesionDto sesion() {
-        return new SesionDto(expiraEnSegundos, usuario, nombre, rol, restaurante, subdominio, sucursales);
+        return new SesionDto(expiraEnSegundos, usuario, nombre, rol, restaurante, subdominio, sucursales, soporte);
     }
 }

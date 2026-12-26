@@ -1,0 +1,21 @@
+/* La dirección de cada restaurante y "Entrar como soporte" (se suma a restaurantes.css). */
+.direccion {
+  display: block;
+  width: fit-content;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-size: 0.9rem;
+}
+
+.direccion:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.enlace.soporte {
+  white-space: nowrap;
+}
+
+.error-soporte {
+  color: var(--error);
+  font-weight: 600;
+}

@@ -66,7 +66,8 @@ public class SecurityConfig {
                 // La conexión en vivo (/api/eventos) se revisa al abrirse; cuando Spring la termina de cerrar vuelve
                 // a pasar por aquí sin token (es un "despacho asíncrono"): eso se deja pasar.
                 .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
-                .requestMatchers("/api/auth/login", "/api/auth/logout",
+                // /api/auth/soporte no lleva sesión: entra con un código de un solo uso creado en la consola.
+                .requestMatchers("/api/auth/login", "/api/auth/logout", "/api/auth/soporte",
                         "/api/plataforma/auth/login", "/api/plataforma/auth/logout", "/error").permitAll()
                 // "Olvidé mi contraseña": sin sesión (el código llega al correo confirmado; ver CodigosCorreoService).
                 .requestMatchers("/api/auth/recuperar/**").permitAll()

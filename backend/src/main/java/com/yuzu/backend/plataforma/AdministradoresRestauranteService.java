@@ -43,7 +43,7 @@ public class AdministradoresRestauranteService {
     public List<AdministradorRestauranteDto> listar(Long restauranteId) {
         existeRestaurante(restauranteId);
         LocalDateTime ahora = Tiempo.ahora();
-        return usuarios.findByRestauranteIdOrderByNombreAsc(restauranteId).stream()
+        return usuarios.findByRestauranteIdAndSoporteFalseOrderByNombreAsc(restauranteId).stream()
                 .filter(u -> ROL_ADMIN.equals(u.getRol()))
                 .map(u -> dto(u, ahora))
                 .toList();
@@ -54,7 +54,7 @@ public class AdministradoresRestauranteService {
     public AdministradorRestauranteDto quitarDosFactores(Long restauranteId, Long usuarioId) {
         existeRestaurante(restauranteId);
         Usuario usuario = usuarios.findByIdAndRestauranteId(usuarioId, restauranteId)
-                .filter(u -> ROL_ADMIN.equals(u.getRol()))
+                .filter(u -> ROL_ADMIN.equals(u.getRol()) && !u.isSoporte())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Administrador no encontrado"));
         if (usuario.getTotpSecret() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,

@@ -39,28 +39,6 @@
           Te mandamos un código de 6 números al correo que confirmaste en Configuración &gt; Seguridad.
         </p>
 
-        @if (subdominioFijo) {
-          <p class="restaurante">
-            Restaurante: <strong>{{ subdominioFijo }}</strong>
-          </p>
-        } @else {
-          <div class="campo">
-            <label for="subdominio">Restaurante</label>
-            <input
-              id="subdominio"
-              type="text"
-              formControlName="subdominio"
-              placeholder="nombre-de-tu-restaurante"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
-            @if (form.controls.subdominio.touched && !form.controls.subdominio.value.trim()) {
-              <small class="aviso">Escribe el nombre de tu restaurante</small>
-            }
-          </div>
-        }
-
         <div class="campo">
           <label for="usuario">Tu usuario</label>
           <input

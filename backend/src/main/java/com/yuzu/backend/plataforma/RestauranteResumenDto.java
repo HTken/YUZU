@@ -17,5 +17,8 @@ public record RestauranteResumenDto(
         int maxUsuarios,
         Long sucursalDe,
         String sucursalDeNombre,
-        int sucursales) {
+        int sucursales,
+        /** De "Datos del negocio" (lo pone el restaurante, o la consola al crearlo). Pueden venir vacíos. */
+        String ruc,
+        String razonSocial) {
 }

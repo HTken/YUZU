@@ -10,7 +10,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByRestauranteIdAndUsuario(Long restauranteId, String usuario);
 
-    List<Usuario> findByRestauranteIdOrderByNombreAsc(Long restauranteId);
+    /** Los usuarios del restaurante, sin la cuenta de soporte de YUZU. */
+    List<Usuario> findByRestauranteIdAndSoporteFalseOrderByNombreAsc(Long restauranteId);
+
+    Optional<Usuario> findByRestauranteIdAndSoporteTrue(Long restauranteId);
 
     Optional<Usuario> findByIdAndRestauranteId(Long id, Long restauranteId);
 
@@ -20,9 +23,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> findByRestauranteIdInAndUsuarioAndRolAndActivoTrueAndTodasLasSucursalesTrue(
             Collection<Long> restaurantes, String usuario, String rol);
 
-    List<Usuario> findByRestauranteIdAndRolAndActivoTrue(Long restauranteId, String rol);
+    List<Usuario> findByRestauranteIdAndRolAndActivoTrueAndSoporteFalse(Long restauranteId, String rol);
 
-    long countByRestauranteIdAndActivoTrue(Long restauranteId);
+    /** Los usuarios activos que cuentan para el límite del plan (la cuenta de soporte no cuenta). */
+    long countByRestauranteIdAndActivoTrueAndSoporteFalse(Long restauranteId);
 
     /** Para avisar por correo del vencimiento: los administradores activos que sí dejaron un correo. */
     List<Usuario> findByRestauranteIdAndRolAndActivoTrueAndEmailIsNotNull(Long restauranteId, String rol);

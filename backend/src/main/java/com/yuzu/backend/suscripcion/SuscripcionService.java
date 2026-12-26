@@ -75,7 +75,7 @@ public class SuscripcionService {
         Restaurante restaurante = restaurante(SesionActual.restauranteId());
         Plan plan = plan(restaurante);
 
-        long activos = usuarios.countByRestauranteIdAndActivoTrue(restaurante.getId());
+        long activos = usuarios.countByRestauranteIdAndActivoTrueAndSoporteFalse(restaurante.getId());
         long productosActivos = productos.countByRestauranteIdAndActivoTrue(restaurante.getId());
         long mesasActivas = mesas.countByRestauranteIdAndActivoTrue(restaurante.getId());
         long insumosActivos = insumos.countByRestauranteIdAndActivoTrue(restaurante.getId());
@@ -108,7 +108,7 @@ public class SuscripcionService {
         Restaurante restaurante = restaurante(restauranteId);
         Plan plan = plan(restaurante);
 
-        long activos = usuarios.countByRestauranteIdAndActivoTrue(restauranteId);
+        long activos = usuarios.countByRestauranteIdAndActivoTrueAndSoporteFalse(restauranteId);
         if (activos >= plan.getMaxUsuarios()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Tu plan " + plan.getNombre() + " permite hasta " + plan.getMaxUsuarios()

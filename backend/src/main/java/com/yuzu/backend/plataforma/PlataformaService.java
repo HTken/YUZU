@@ -22,8 +22,12 @@ import com.yuzu.backend.catalogo.CopiaCartaDto;
 import com.yuzu.backend.catalogo.CopiaCartaService;
 import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.config.Tiempo;
 import com.yuzu.backend.inventario.InsumoRepository;
 import com.yuzu.backend.mesa.MesaRepository;
+import com.yuzu.backend.negocio.DatosNegocio;
+import com.yuzu.backend.negocio.DatosNegocioRepository;
+import com.yuzu.backend.negocio.ReglasNegocio;
 import com.yuzu.backend.plan.Plan;
 import com.yuzu.backend.plan.PlanRepository;
 import com.yuzu.backend.restaurante.HistorialRestaurantes;
@@ -53,6 +57,7 @@ public class PlataformaService {
     private final SuscripcionService suscripcion;
     private final HistorialRestaurantes historial;
     private final CopiaCartaService copiaCarta;
+    private final DatosNegocioRepository datosNegocio;
 
     public PlataformaService(RestauranteRepository restaurantes,
                              PlanRepository planes,
@@ -63,7 +68,8 @@ public class PlataformaService {
                              PasswordEncoder passwordEncoder,
                              SuscripcionService suscripcion,
                              HistorialRestaurantes historial,
-                             CopiaCartaService copiaCarta) {
+                             CopiaCartaService copiaCarta,
+                             DatosNegocioRepository datosNegocio) {
         this.restaurantes = restaurantes;
         this.planes = planes;
         this.usuarios = usuarios;
@@ -74,6 +80,7 @@ public class PlataformaService {
         this.suscripcion = suscripcion;
         this.historial = historial;
         this.copiaCarta = copiaCarta;
+        this.datosNegocio = datosNegocio;
     }
 
     @Transactional(readOnly = true)
@@ -85,8 +92,10 @@ public class PlataformaService {
         Map<Long, Restaurante> porId = todos.stream().collect(Collectors.toMap(Restaurante::getId, Function.identity()));
         Map<Long, Long> sucursales = todos.stream().filter(r -> r.getSucursalDe() != null)
                 .collect(Collectors.groupingBy(Restaurante::getSucursalDe, Collectors.counting()));
+        Map<Long, DatosNegocio> negocios = datosNegocio.findAll().stream()
+                .collect(Collectors.toMap(DatosNegocio::getRestauranteId, Function.identity()));
         return todos.stream()
-                .map(r -> resumen(r, planesPorId.get(r.getPlanId()), porId, sucursales))
+                .map(r -> resumen(r, planesPorId.get(r.getPlanId()), porId, sucursales, negocios.get(r.getId())))
                 .toList();
     }
 
@@ -132,6 +141,9 @@ public class PlataformaService {
             }
         }
 
+        // Se revisa antes de crear nada: un RUC mal escrito no debe dejar un restaurante a medias.
+        String ruc = ReglasNegocio.ruc(request.ruc());
+
         Restaurante restaurante = new Restaurante();
         restaurante.setNombre(request.nombre().trim());
         restaurante.setSubdominio(subdominio);
@@ -139,6 +151,14 @@ public class PlataformaService {
         restaurante.setVenceEn(LocalDate.now(LIMA).plusDays(request.diasDePrueba()));
         restaurante.setSucursalDe(principal == null ? null : principal.getId());
         restaurante = restaurantes.save(restaurante);
+
+        if (ruc != null) {
+            DatosNegocio datos = new DatosNegocio();
+            datos.setRestauranteId(restaurante.getId());
+            datos.setRuc(ruc);
+            datos.setActualizadoEn(Tiempo.ahora());
+            datosNegocio.save(datos);
+        }
 
         if (principal == null || conAdmin) {
             Usuario admin = new Usuario();
@@ -167,7 +187,7 @@ public class PlataformaService {
      * Usuarios.
      */
     private List<String> duenosDelGrupo(Restaurante principal) {
-        List<Usuario> admins = usuarios.findByRestauranteIdAndRolAndActivoTrue(principal.getId(), "ADMIN");
+        List<Usuario> admins = usuarios.findByRestauranteIdAndRolAndActivoTrueAndSoporteFalse(principal.getId(), "ADMIN");
         if (admins.stream().noneMatch(Usuario::isTodasLasSucursales)) {
             admins.forEach(u -> u.setTodasLasSucursales(true));
             usuarios.saveAll(admins);
@@ -188,7 +208,7 @@ public class PlataformaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese plan ya no se vende");
         }
 
-        long activos = usuarios.countByRestauranteIdAndActivoTrue(id);
+        long activos = usuarios.countByRestauranteIdAndActivoTrueAndSoporteFalse(id);
         if (activos > nuevo.getMaxUsuarios()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El restaurante tiene " + activos + " usuarios activos y el plan " + nuevo.getNombre()
@@ -266,12 +286,13 @@ public class PlataformaService {
         if (r.getSucursalDe() != null) {
             restaurantes.findById(r.getSucursalDe()).ifPresent(principal -> porId.put(principal.getId(), principal));
         }
-        return resumen(r, p, porId, Map.of(r.getId(), restaurantes.countBySucursalDe(r.getId())));
+        return resumen(r, p, porId, Map.of(r.getId(), restaurantes.countBySucursalDe(r.getId())),
+                datosNegocio.findById(r.getId()).orElse(null));
     }
 
     private RestauranteResumenDto resumen(Restaurante r, Plan p, Map<Long, Restaurante> porId,
-                                          Map<Long, Long> sucursales) {
-        long activos = usuarios.countByRestauranteIdAndActivoTrue(r.getId());
+                                          Map<Long, Long> sucursales, DatosNegocio negocio) {
+        long activos = usuarios.countByRestauranteIdAndActivoTrueAndSoporteFalse(r.getId());
         Restaurante principal = r.getSucursalDe() == null ? null : porId.get(r.getSucursalDe());
         long dias = ChronoUnit.DAYS.between(LocalDate.now(LIMA), r.getVenceEn());
         return new RestauranteResumenDto(
@@ -287,7 +308,9 @@ public class PlataformaService {
                 p.getMaxUsuarios(),
                 r.getSucursalDe(),
                 principal == null ? null : principal.getNombre(),
-                sucursales.getOrDefault(r.getId(), 0L).intValue());
+                sucursales.getOrDefault(r.getId(), 0L).intValue(),
+                negocio == null ? null : negocio.getRuc(),
+                negocio == null ? null : negocio.getRazonSocial());
     }
 
     private Restaurante restaurante(Long id) {

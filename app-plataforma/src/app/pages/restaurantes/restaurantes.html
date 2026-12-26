@@ -8,6 +8,7 @@
     </p>
   </div>
   <div class="acciones-cabecera">
+    <button type="button" class="secundario" (click)="historialSoporte.abrir()">Historial de soporte</button>
     <button type="button" class="secundario" [disabled]="revisando()" (click)="revisar()">
       {{ revisando() ? 'Revisando…' : 'Revisar vencimientos' }}
     </button>
@@ -21,6 +22,9 @@
 @if (resultadoRevision()) {
   <p class="resultado" role="status">{{ resultadoRevision() }}</p>
 }
+@if (errorSoporte()) {
+  <p class="resultado error-soporte" role="alert">{{ errorSoporte() }}</p>
+}
 
 <div class="filtros">
   <div class="campo-filtro">
@@ -28,7 +32,7 @@
     <input
       id="buscar"
       type="search"
-      placeholder="Nombre o subdominio"
+      placeholder="Nombre, RUC o dirección web"
       [value]="busqueda()"
       (input)="busqueda.set($any($event.target).value)"
     />
@@ -73,7 +77,10 @@
           <tr [class.fila-sucursal]="r.sucursalDe !== null">
             <td>
               <span class="nombre">{{ r.nombre }}</span>
-              <small class="subdominio">{{ r.subdominio }}</small>
+              <a class="direccion" [href]="direccion(r.subdominio)" target="_blank" rel="noopener">{{ direccionVisible(r) }}</a>
+              @if (r.ruc) {
+                <small class="subdominio">RUC {{ r.ruc }}</small>
+              }
               @if (r.sucursalDe !== null) {
                 <small class="grupo">Sucursal de {{ r.sucursalDeNombre }}</small>
               } @else if (r.sucursales > 0) {
@@ -98,6 +105,7 @@
               </span>
             </td>
             <td class="acciones">
+              <button type="button" class="enlace soporte" (click)="entrarComoSoporte(r)">Entrar como soporte</button>
               <button type="button" class="enlace" (click)="abrir('renovar', r)">Renovar</button>
               <button type="button" class="enlace" (click)="abrir('plan', r)">Plan</button>
               <button type="button" class="enlace" (click)="administradores.abrir(r)">Administradores</button>
@@ -170,6 +178,16 @@
             <small class="aviso">Usa letras, números y guiones, sin espacios</small>
           } @else {
             <small class="ayuda">Con él entrarán al sistema. No se puede repetir.</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="n-ruc">RUC <span class="opcional">(opcional)</span></label>
+          <input id="n-ruc" type="text" inputmode="numeric" maxlength="11" formControlName="ruc" autocomplete="off" />
+          @if (formNuevo.controls.ruc.touched && formNuevo.controls.ruc.invalid) {
+            <small class="aviso">El RUC tiene 11 números</small>
+          } @else {
+            <small class="ayuda">Sirve para buscarlo aquí. El restaurante lo puede cambiar en sus Datos del negocio.</small>
           }
         </div>
 
@@ -370,3 +388,5 @@
 </dialog>
 
 <app-administradores #administradores />
+
+<app-soporte-historial #historialSoporte />

@@ -94,11 +94,11 @@
 
 /* El aviso del plan, con el borde y el enlace en amarillo como en el diseño. */
 @media screen {
-  html[data-tema='oscuro'] app-shell .franja-plan:not(.critico) {
+  html[data-tema='oscuro'] app-shell .contenido .franja-plan:not(.critico) {
     border-left-color: var(--yuzu);
   }
 
-  html[data-tema='oscuro'] app-shell .franja-plan a {
+  html[data-tema='oscuro'] app-shell .contenido .franja-plan a {
     color: var(--yuzu);
   }
 }

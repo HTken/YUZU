@@ -246,7 +246,7 @@ public class PlanesService {
     }
 
     private ReglasPlanes.Uso uso(Long restauranteId) {
-        return new ReglasPlanes.Uso(usuarios.countByRestauranteIdAndActivoTrue(restauranteId),
+        return new ReglasPlanes.Uso(usuarios.countByRestauranteIdAndActivoTrueAndSoporteFalse(restauranteId),
                 productos.countByRestauranteIdAndActivoTrue(restauranteId),
                 mesas.countByRestauranteIdAndActivoTrue(restauranteId),
                 insumos.countByRestauranteIdAndActivoTrue(restauranteId));

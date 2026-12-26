@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, isDevMode, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -28,7 +28,7 @@ export class Recuperar {
   protected readonly CLAVE_MINIMA = CLAVE_MINIMA;
   protected readonly CLAVE_MAXIMA = CLAVE_MAXIMA;
 
-  /** Restaurante tomado de la dirección (demo.localhost). Vacío si no hay. */
+  /** Restaurante tomado de la dirección (demo.localhost). Sin él no se puede recuperar: se vuelve al login. */
   protected readonly subdominioFijo = this.auth.subdominioDelHost();
   /** Diez gajos, uno cada 36 grados, para dibujar la rodaja de yuzu (igual que en el login). */
   protected readonly gajos = Array.from({ length: 10 }, (_, i) => i * 36);
@@ -41,12 +41,18 @@ export class Recuperar {
   protected readonly verClaves = signal(false);
 
   protected readonly form = this.fb.group({
-    subdominio: [this.subdominioFijo || (isDevMode() ? 'demo' : ''), Validators.required],
+    subdominio: [this.subdominioFijo, Validators.required],
     usuario: [this.route.snapshot.queryParamMap.get('usuario') ?? '', Validators.required],
     codigo: [''],
     nueva: [''],
     repetida: [''],
   });
+
+  constructor() {
+    if (!this.subdominioFijo) {
+      void this.router.navigateByUrl('/login', { replaceUrl: true });
+    }
+  }
 
   protected pedir(otraVez = false): void {
     if (this.cargando()) {
@@ -54,7 +60,6 @@ export class Recuperar {
     }
     const { subdominio, usuario } = this.form.getRawValue();
     if (!subdominio.trim() || !usuario.trim()) {
-      this.form.controls.subdominio.markAsTouched();
       this.form.controls.usuario.markAsTouched();
       return;
     }

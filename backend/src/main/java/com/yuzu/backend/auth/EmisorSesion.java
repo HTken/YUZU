@@ -31,13 +31,31 @@ public class EmisorSesion {
     }
 
     public LoginResponse emitir(Usuario usuario, Restaurante restaurante, int sucursales) {
-        Instant emitido = Instant.now();
-        Instant expira = emitido.plus(minutos, ChronoUnit.MINUTES);
+        JwtClaimsSet.Builder claims = datos(usuario, restaurante, minutos);
+        if (!usuario.getRestauranteId().equals(restaurante.getId())) {
+            claims.claim("usuarioRestauranteId", usuario.getRestauranteId());
+        }
+        return firmar(claims, usuario, restaurante, sucursales, minutos, false);
+    }
 
-        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
+    /**
+     * La sesión de soporte de YUZU en un restaurante: más corta, y ligada al administrador de la consola que la abrió
+     * ("soporte" y "soporteCv"): si ese administrador cambia su contraseña o se desactiva, deja de servir.
+     */
+    public LoginResponse emitirSoporte(Usuario cuenta, Restaurante restaurante, Long administradorId,
+                                       int versionClaveAdministrador, long minutosSoporte) {
+        JwtClaimsSet.Builder claims = datos(cuenta, restaurante, minutosSoporte)
+                .claim("soporte", administradorId)
+                .claim("soporteCv", versionClaveAdministrador);
+        return firmar(claims, cuenta, restaurante, 1, minutosSoporte, true);
+    }
+
+    private static JwtClaimsSet.Builder datos(Usuario usuario, Restaurante restaurante, long duracion) {
+        Instant emitido = Instant.now();
+        return JwtClaimsSet.builder()
                 .issuer("yuzu")
                 .issuedAt(emitido)
-                .expiresAt(expira)
+                .expiresAt(emitido.plus(duracion, ChronoUnit.MINUTES))
                 .subject(String.valueOf(usuario.getId()))
                 .claim("restauranteId", restaurante.getId())
                 .claim("subdominio", restaurante.getSubdominio())
@@ -45,13 +63,13 @@ public class EmisorSesion {
                 .claim("rol", usuario.getRol())
                 // La versión de la contraseña: si cambia, esta sesión deja de servir (SesionUsuarioInterceptor).
                 .claim("cv", usuario.getClaveVersion());
-        if (!usuario.getRestauranteId().equals(restaurante.getId())) {
-            claims.claim("usuarioRestauranteId", usuario.getRestauranteId());
-        }
+    }
 
+    private LoginResponse firmar(JwtClaimsSet.Builder claims, Usuario usuario, Restaurante restaurante, int sucursales,
+                                 long duracion, boolean soporte) {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
-        return new LoginResponse(token, minutos * 60, usuario.getUsuario(), usuario.getNombre(), usuario.getRol(),
-                restaurante.getNombre(), restaurante.getSubdominio(), sucursales);
+        return new LoginResponse(token, duracion * 60, usuario.getUsuario(), usuario.getNombre(), usuario.getRol(),
+                restaurante.getNombre(), restaurante.getSubdominio(), sucursales, soporte);
     }
 }

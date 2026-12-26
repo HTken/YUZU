@@ -98,7 +98,7 @@ public class AuthService {
      */
     private Usuario buscarUsuario(Restaurante restaurante, String nombre, String clave) {
         Optional<Usuario> propio = usuarios.findByRestauranteIdAndUsuario(restaurante.getId(), nombre)
-                .filter(Usuario::isActivo);
+                .filter(u -> u.isActivo() && !u.isSoporte());
         if (propio.isPresent()) {
             return propio.get();
         }

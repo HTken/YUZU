@@ -116,6 +116,8 @@ export class Configuracion implements OnInit {
     const visibles = AJUSTES.filter(
       (a) =>
         (!a.soloAdmin || this.esAdmin()) &&
+        // En una sesión de soporte no hay "Seguridad": el correo y el 2FA son de la cuenta de cada persona.
+        !(a.id === 'seguridad' && this.auth.sesion()?.soporte) &&
         (!texto || normalizar(`${a.titulo} ${a.detalle} ${a.claves}`).includes(texto)),
     );
     const datos = this.todosLosDatos();
@@ -193,9 +195,11 @@ export class Configuracion implements OnInit {
       next: (n) => poner('negocio', n.ruc ? { texto: 'Con RUC' } : { texto: 'Sin RUC', aviso: true }),
       error: sinError,
     });
-    this.dosFactoresApi.estado().subscribe({
-      next: (e) => poner('seguridad', e.activo ? { texto: '2FA activo' } : { texto: '2FA pendiente', aviso: true }),
-      error: sinError,
-    });
+    if (!this.auth.sesion()?.soporte) {
+      this.dosFactoresApi.estado().subscribe({
+        next: (e) => poner('seguridad', e.activo ? { texto: '2FA activo' } : { texto: '2FA pendiente', aviso: true }),
+        error: sinError,
+      });
+    }
   }
 }

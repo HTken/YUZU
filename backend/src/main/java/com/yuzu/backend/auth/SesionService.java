@@ -52,7 +52,8 @@ public class SesionService {
         long segundos = jwt.getExpiresAt() == null ? 0
                 : Math.max(0, Duration.between(Instant.now(), jwt.getExpiresAt()).getSeconds());
         return new SesionDto(segundos, usuario.getUsuario(), usuario.getNombre(), usuario.getRol(),
-                restaurante.getNombre(), restaurante.getSubdominio(), sucursales.accesibles(usuario).size());
+                restaurante.getNombre(), restaurante.getSubdominio(), sucursales.accesibles(usuario).size(),
+                SesionActual.esSoporte());
     }
 
     /** Las sucursales a las que puede entrar quien inició sesión (solo la suya si no es el dueño de un grupo). */

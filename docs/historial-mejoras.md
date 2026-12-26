@@ -4,6 +4,39 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Soporte a clientes desde la consola, dirección de cada restaurante y login sin "Restaurante" (26 dic 2026)**
+
+Pedido del dueño. **Decidió:** entrar con un botón en la consola (no escribiendo una contraseña en la página del
+cliente), con permisos de administrador, y que el registro de entradas se vea solo en la consola.
+
+- **Consola > Restaurantes:** bajo cada nombre está su dirección (clic: se abre aparte) y su RUC; el buscador encuentra
+  por nombre, razón social, RUC o dirección; "Nuevo restaurante" tiene RUC opcional (se guarda en sus Datos del
+  negocio). En los que ya existen, el RUC aparece cuando lo llenan en Datos del negocio (o lo llena soporte).
+- **Entrar como soporte:** abre el sistema del cliente en otra pestaña, ya dentro como "Soporte YUZU" (administrador),
+  con un aviso arriba y "Salir del soporte". Dura 60 minutos (`yuzu.soporte.minutos`). "Historial de soporte" muestra
+  las últimas 50 entradas (restaurante, fecha y quién).
+- **Cómo es seguro:** la consola pide un código de un solo uso que dura 2 minutos (en la base solo su huella) y la
+  página del cliente lo cambia por la sesión; no hay ninguna contraseña compartida. La sesión deja de servir si el
+  SUPERADMIN cambia su contraseña o se desactiva.
+- **La cuenta de soporte** (una escondida por restaurante, usuario `soporte@yuzu`): no entra con contraseña, no recupera
+  contraseña, no sale en Usuarios ni en Administradores, no cuenta para el límite del plan y no puede poner correo ni
+  2FA. Lo que hace queda a nombre de "Soporte YUZU" (pedidos, caja, informes).
+- **Login del restaurante:** se quitó el campo "Restaurante" (y en "Olvidé mi contraseña"). Lo dice la dirección
+  (`demo.localhost:4200`, `frankie.yuzusato.com`). Sin subdominio (`localhost:4200`, `yuzusato.com`, `www`) no se puede
+  iniciar sesión: se explica que hay que entrar por la dirección del restaurante.
+- De paso: "Ver mi plan" en modo oscuro ahora sí sale amarillo.
+
+**Límites:** un restaurante suspendido sigue mostrando solo "Mi plan", también para soporte.
+
+**Verificado de verdad:** `mvn clean test` (348 pruebas, con 7 nuevas del soporte), `ng build` de los 2 frontends y un
+recorrido en navegador (Playwright): consola, búsqueda, enlace, entrar como soporte, historial, salir, login con y sin
+subdominio, y celular. **No probado:** en la PC del dueño ni en internet (subdominios reales con HTTPS).
+
+**Archivos:** `backend/`: `V36__soporte.sql`, paquete `soporte/` y su prueba, `auth/` (sesión de soporte), `config/`,
+`plataforma/`, `usuario/`, `suscripcion/`. `app-cliente/`: `pages/soporte/`, `shell`, `login`, `recuperar`,
+`configuracion.ts`, `auth.service.ts`, `app.routes.ts`. `app-plataforma/`: `restaurantes` (con `soporte-historial.ts`),
+`plataforma.api.ts`, `config.ts`, `environments/`.
+
 **Modo oscuro en el restaurante y en la consola (26 dic 2026)**
 
 Pedido del dueño, con una maqueta HTML de Mesas en oscuro y una captura de la consola.
