@@ -1,0 +1,107 @@
+<section class="costos" aria-label="Costos y rendimiento">
+  <h3>Costos y rendimiento</h3>
+
+  @if (estado() === 'CARGANDO') {
+    <p class="vacio">Cargando el costo…</p>
+  } @else if (estado() === 'ERROR') {
+    <p class="error" role="alert">{{ mensajeCarga() }} Si guardas ahora, el costo queda como estaba.</p>
+    <button type="button" class="reintentar" (click)="cargar()">Reintentar</button>
+  } @else {
+    <div class="tarjetas">
+      <div class="tarjeta unitario">
+        <span>Costo unitario</span>
+        <strong>{{ precio(unitario()) }}</strong>
+      </div>
+      <div class="tarjeta">
+        <span>Costo real neto</span>
+        <strong>{{ precio(real()) }}</strong>
+      </div>
+      <div class="tarjeta valor">
+        <span>Valor en stock</span>
+        <strong>{{ valorEnStock() === null ? '—' : soles(valorEnStock()!) }}</strong>
+      </div>
+    </div>
+
+    <div class="caja">
+      <h4>¿Cómo lo compras?</h4>
+      <div class="compra">
+        <label>
+          <span>Presentación</span>
+          <input
+            type="text"
+            maxlength="40"
+            placeholder="Jaba, saco, bidón…"
+            autocomplete="off"
+            [value]="presentacion()"
+            (input)="escribir('presentacion', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          <span>Trae ({{ abreviatura(unidad()) }})</span>
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [value]="cantidad()"
+            (input)="escribir('cantidad', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          <span>Me costó (S/)</span>
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [value]="total()"
+            (input)="escribir('total', $any($event.target).value)"
+          />
+        </label>
+      </div>
+      <div class="merma">
+        <label>
+          <span>Merma estimada (%)</span>
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+            [value]="merma()"
+            (input)="escribir('merma', $any($event.target).value)"
+          />
+        </label>
+        <div class="ultima">
+          <span>Última compra</span>
+          <p>{{ textoUltimaCompra() }}</p>
+        </div>
+      </div>
+      <p class="ayuda">
+        @if (esDeCompra()) {
+          Estos números salen de tu última compra o entrada. Si los cambias, se usan los tuyos hasta la próxima.
+        } @else {
+          La merma es lo que se pierde al limpiar o se malogra; sube el costo real.
+        }
+      </p>
+    </div>
+
+    <div class="caja">
+      <div class="titulo-recetas">
+        <h4>Usado en recetas ({{ ficha()?.recetas?.length ?? 0 }})</h4>
+        <span>Costo asignado</span>
+      </div>
+      @for (r of ficha()?.recetas ?? []; track r.productoId) {
+        <div class="en-receta">
+          <span><strong>{{ r.producto }}</strong> · {{ cantidadTexto(r.cantidad) }} {{ abreviatura(unidad()) }}</span>
+          <b>{{ real() === null ? '—' : soles(r.cantidad * real()!) }}</b>
+        </div>
+      } @empty {
+        <p class="vacio">
+          Todavía no está en ninguna receta. Se agrega al editar un plato, en «Platos y bebidas».
+        </p>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  }
+</section>

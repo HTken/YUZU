@@ -142,6 +142,9 @@
                 <th scope="col">Insumo</th>
                 <th scope="col" class="derecha">Stock</th>
                 <th scope="col" class="derecha">Mínimo</th>
+                @if (esAdmin()) {
+                  <th scope="col" class="derecha">Costo</th>
+                }
                 <th scope="col">Estado</th>
                 <th scope="col"><span class="oculto">Acciones</span></th>
               </tr>
@@ -163,6 +166,17 @@
                       —
                     }
                   </td>
+                  @if (esAdmin()) {
+                    <td class="derecha cantidad costo-lista">
+                      @if (costoDe(i); as c) {
+                        {{ precioUnitario(c.costoUnitario) }}
+                      } @else {
+                        <button type="button" class="enlace" (click)="editarInsumo(i)">
+                          Poner costo<span class="oculto"> a {{ i.nombre }}</span>
+                        </button>
+                      }
+                    </td>
+                  }
                   <td>
                     <span class="estado" [attr.data-estado]="i.estado">{{ textoEstado(i) }}</span>
                   </td>
@@ -241,85 +255,136 @@
 </dialog>
 
 <!-- ===================== Crear o editar un insumo ===================== -->
-<dialog #dlgInsumo aria-labelledby="titulo-insumo">
+<dialog #dlgInsumo class="ventana-doble mitades" aria-labelledby="titulo-insumo">
   <form [formGroup]="formInsumo" (ngSubmit)="guardarInsumo()" novalidate>
-    <h2 id="titulo-insumo">{{ editando() ? 'Editar insumo' : 'Nuevo insumo' }}</h2>
-
-    <div class="campo">
-      <label for="i-nombre">Nombre</label>
-      <input id="i-nombre" type="text" formControlName="nombre" autocomplete="off" />
-      @if (formInsumo.controls.nombre.touched && formInsumo.controls.nombre.invalid) {
-        <small class="aviso">Escribe el nombre del insumo (máximo 80 caracteres)</small>
+    <div class="ventana-cabecera">
+      <h2 id="titulo-insumo">{{ editando() ? 'Editar insumo' : 'Nuevo insumo' }}</h2>
+      @if (editando(); as i) {
+        <span class="ventana-etiqueta">
+          {{ i.categoriaId !== null ? nombreCategoria(i.categoriaId) + ' · ' : '' }}{{ i.nombre }}
+        </span>
+        <span class="ventana-etiqueta verde">Stock: {{ conUnidad(i.stockActual, i.unidad) }}</span>
       }
+      <button type="button" class="ventana-cerrar" aria-label="Cerrar" (click)="cerrar(dlgInsumo)">×</button>
     </div>
 
-    <div class="campo">
-      <label for="i-categoria">Categoría</label>
-      <select id="i-categoria" formControlName="categoriaId">
-        <option [ngValue]="0">Sin categoría</option>
-        @for (c of categorias(); track c.id) {
-          <option [ngValue]="c.id">{{ c.nombre }}</option>
-        }
-      </select>
-    </div>
+    <div class="ventana-cuerpo">
+      <div class="ventana-izquierda">
+        <h3 class="ventana-titulo">Datos e inventario</h3>
 
-    <div class="campo">
-      <label for="i-unidad">Unidad de medida</label>
-      <select id="i-unidad" formControlName="unidad">
-        @for (u of unidades; track u.valor) {
-          <option [value]="u.valor">{{ u.etiqueta }}</option>
-        }
-      </select>
-      @if (editando()?.unidadFija) {
-        <small class="ayuda">
-          La unidad no se puede cambiar porque este insumo ya tiene movimientos o está en una receta. Si te
-          equivocaste, crea otro insumo y desactiva este.
-        </small>
-      } @else {
-        <small class="ayuda">El stock se cuenta siempre en esta unidad.</small>
-      }
-    </div>
+        <div class="fila-campos">
+          <div class="campo">
+            <label for="i-nombre">Nombre</label>
+            <input id="i-nombre" type="text" formControlName="nombre" autocomplete="off" />
+            @if (formInsumo.controls.nombre.touched && formInsumo.controls.nombre.invalid) {
+              <small class="aviso">Escribe el nombre del insumo (máximo 80 caracteres)</small>
+            }
+          </div>
 
-    @if (!editando()) {
-      <div class="campo">
-        <label for="i-inicial">Stock inicial (lo que hay hoy)</label>
-        <input id="i-inicial" type="text" inputmode="decimal" formControlName="stockInicial" autocomplete="off" />
-        @if (formInsumo.controls.stockInicial.invalid) {
-          <small class="aviso">Escribe un número, con hasta 3 decimales</small>
-        } @else {
-          <small class="ayuda">
-            Déjalo vacío si empiezas sin nada. Después el stock cambia con entradas, salidas y mermas.
-          </small>
-        }
+          <div class="campo">
+            <label for="i-categoria">Categoría</label>
+            <select id="i-categoria" formControlName="categoriaId">
+              <option [ngValue]="0">Sin categoría</option>
+              @for (c of categorias(); track c.id) {
+                <option [ngValue]="c.id">{{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="campo">
+          <div class="etiqueta-unidad">
+            <label for="i-unidad">Unidad de medida</label>
+            @if (ficha()?.recetas?.length; as n) {
+              <span class="en-uso">En uso en {{ n }} {{ n === 1 ? 'receta' : 'recetas' }}</span>
+            }
+          </div>
+          <select id="i-unidad" formControlName="unidad">
+            @for (u of unidades; track u.valor) {
+              <option [value]="u.valor">{{ u.etiqueta }}</option>
+            }
+          </select>
+          @if (editando()?.unidadFija) {
+            <small class="ayuda">
+              No se puede cambiar: ya tiene movimientos o está en una receta. Si te equivocaste, crea otro insumo y
+              desactiva este.
+            </small>
+          } @else {
+            <small class="ayuda">El stock se cuenta siempre en esta unidad.</small>
+          }
+        </div>
+
+        <div class="fila-campos">
+          @if (editando(); as i) {
+            <div class="stock-actual">
+              <div>
+                <span>Stock actual</span>
+                <strong>{{ conUnidad(i.stockActual, i.unidad) }}</strong>
+              </div>
+              @if (i.activo) {
+                <button type="button" class="enlace" (click)="abrirMovimiento(i, 'AJUSTE')">Ajustar</button>
+              }
+            </div>
+          } @else {
+            <div class="campo">
+              <label for="i-inicial">Stock inicial (lo que hay hoy)</label>
+              <input id="i-inicial" type="text" inputmode="decimal" formControlName="stockInicial" autocomplete="off" />
+              @if (formInsumo.controls.stockInicial.invalid) {
+                <small class="aviso">Escribe un número, con hasta 3 decimales</small>
+              } @else {
+                <small class="ayuda">Vacío si empiezas sin nada.</small>
+              }
+            </div>
+          }
+
+          <div class="campo">
+            <label for="i-minimo">Stock mínimo (alerta)</label>
+            <input id="i-minimo" type="text" inputmode="decimal" formControlName="stockMinimo" autocomplete="off" />
+            @if (formInsumo.controls.stockMinimo.touched && formInsumo.controls.stockMinimo.invalid) {
+              <small class="aviso">Un número, con hasta 3 decimales (0 sin aviso)</small>
+            } @else {
+              <small class="ayuda">Avisa "Stock bajo" al llegar. 0 = sin aviso.</small>
+            }
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="i-proveedor">Proveedor habitual (opcional)</label>
+          <select id="i-proveedor" formControlName="proveedorId">
+            <option [ngValue]="0">Ninguno</option>
+            @for (p of opcionesProveedor(); track p.id) {
+              <option [ngValue]="p.id">{{ p.nombre }}</option>
+            }
+          </select>
+          @if (proveedores().length === 0) {
+            <small class="ayuda">Los proveedores se registran en Compras &gt; Proveedores.</small>
+          }
+        </div>
+
+        <label class="marca-check">
+          <input type="checkbox" formControlName="activo" />
+          Insumo activo
+        </label>
+        <p class="ayuda aparte">Los insumos activos cuentan para el límite de tu plan.</p>
       </div>
-    }
 
-    <div class="campo">
-      <label for="i-minimo">Stock mínimo</label>
-      <input id="i-minimo" type="text" inputmode="decimal" formControlName="stockMinimo" autocomplete="off" />
-      @if (formInsumo.controls.stockMinimo.touched && formInsumo.controls.stockMinimo.invalid) {
-        <small class="aviso">Escribe un número, con hasta 3 decimales (0 si no quieres aviso)</small>
-      } @else {
-        <small class="ayuda">
-          Cuando el stock llegue a este número se marca como "Stock bajo". Escribe 0 para no recibir aviso.
-        </small>
-      }
+      <div class="ventana-derecha">
+        <app-costo-insumo
+          [unidad]="formInsumo.controls.unidad.value"
+          [stock]="stockDeLaFicha()"
+          (cargado)="alCargarFicha($event)"
+        />
+      </div>
     </div>
 
-    <label class="marca-check">
-      <input type="checkbox" formControlName="activo" />
-      Insumo activo
-    </label>
-    <p class="ayuda aparte">Los insumos activos cuentan para el límite de tu plan.</p>
-
-    @if (errorForm()) {
-      <p class="error" role="alert">{{ errorForm() }}</p>
-    }
-
-    <div class="botones">
+    <div class="ventana-pie">
+      @if (errorForm()) {
+        <p class="error" role="alert">{{ errorForm() }}</p>
+      }
+      <span class="nota-pie">Al cambiar el costo cambia el margen de sus recetas.</span>
       <button type="button" class="secundario" (click)="cerrar(dlgInsumo)">Cancelar</button>
       <button type="submit" class="primario" [disabled]="guardando()">
-        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        {{ guardando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Guardar' }}
       </button>
     </div>
   </form>

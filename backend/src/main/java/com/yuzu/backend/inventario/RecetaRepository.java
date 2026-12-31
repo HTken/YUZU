@@ -15,6 +15,9 @@ public interface RecetaRepository extends JpaRepository<RecetaLinea, Long> {
 
     List<RecetaLinea> findByRestauranteIdAndProductoIdIn(Long restauranteId, Collection<Long> productoIds);
 
+    /** En qué platos se usa un insumo. */
+    List<RecetaLinea> findByRestauranteIdAndInsumoIdOrderByIdAsc(Long restauranteId, Long insumoId);
+
     boolean existsByRestauranteIdAndInsumoId(Long restauranteId, Long insumoId);
 
     /** Cuántos insumos tiene la receta de cada producto (solo los que tienen receta). */

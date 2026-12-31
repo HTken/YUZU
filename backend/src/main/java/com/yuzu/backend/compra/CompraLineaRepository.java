@@ -1,5 +1,6 @@
 package com.yuzu.backend.compra;
 
+import org.springframework.data.domain.Pageable;
 import java.util.Collection;
 import java.util.List;
 
@@ -20,4 +21,13 @@ public interface CompraLineaRepository extends JpaRepository<CompraLinea, Long> 
               and c.estado = 'REGISTRADA' and c.actualizaPrecio = true
             order by c.fecha desc, c.id desc""")
     List<Object[]> lineasConCompra(@Param("restauranteId") Long restauranteId);
+
+    /** Las compras vigentes que trajeron un insumo, de la más nueva a la más vieja. */
+    @Query("""
+            select c from CompraLinea l, Compra c
+            where c.id = l.compraId and c.restauranteId = :restauranteId and l.restauranteId = :restauranteId
+              and l.insumoId = :insumoId and c.estado = 'REGISTRADA'
+            order by c.fecha desc, c.id desc""")
+    List<Compra> comprasDeInsumo(@Param("restauranteId") Long restauranteId, @Param("insumoId") Long insumoId,
+                                 Pageable pagina);
 }

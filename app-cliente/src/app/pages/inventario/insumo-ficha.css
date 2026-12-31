@@ -1,0 +1,69 @@
+/* La ficha del insumo y la columna "Costo" de la lista (se suma a inventario.css). */
+.fila-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.etiqueta-unidad {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.en-uso {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.stock-actual {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--noche-linea, #dfe5de);
+  border-radius: 10px;
+}
+
+.stock-actual span {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.ventana-izquierda .aparte {
+  margin-bottom: 0;
+}
+
+.costo-lista {
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .fila-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Con la columna "Costo" la tabla se junta un poco para que entre entera en una laptop. */
+@media (min-width: 881px) and (max-width: 1500px) {
+  .tabla-contenedor th,
+  .tabla-contenedor td {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .tabla-contenedor td:first-child,
+  .tabla-contenedor th:first-child {
+    padding-left: 14px;
+  }
+
+  .tabla-contenedor .acciones .enlace {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+}

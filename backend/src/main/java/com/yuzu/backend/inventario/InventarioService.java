@@ -1,5 +1,6 @@
 package com.yuzu.backend.inventario;
 
+import com.yuzu.backend.compra.ProveedorRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashSet;
@@ -31,19 +32,62 @@ public class InventarioService {
     private final UsuarioRepository usuarios;
     private final SuscripcionService suscripcion;
     private final CategoriaInsumoRepository categorias;
+    private final CostosInsumoService costos;
+    private final ProveedorRepository proveedores;
 
     public InventarioService(InsumoRepository insumos,
                              MovimientoInsumoRepository movimientos,
                              RecetaRepository recetas,
                              UsuarioRepository usuarios,
                              SuscripcionService suscripcion,
-                             CategoriaInsumoRepository categorias) {
+                             CategoriaInsumoRepository categorias,
+                             CostosInsumoService costos, ProveedorRepository proveedores) {
         this.insumos = insumos;
         this.movimientos = movimientos;
         this.recetas = recetas;
         this.usuarios = usuarios;
         this.suscripcion = suscripcion;
         this.categorias = categorias;
+        this.costos = costos;
+        this.proveedores = proveedores;
+    }
+
+    /** "¿Cómo lo compras?", la merma y el proveedor. Si no viene, no se toca nada. */
+    private void aplicarCosto(Insumo insumo, CostoInsumoRequest costo) {
+        if (costo == null) {
+            return;
+        }
+        if ((costo.cantidad() == null) != (costo.total() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Para saber el costo escribe las dos cosas: cuánto trae y cuánto te costó.");
+        }
+        if (costo.proveedorId() != null) {
+            proveedores.findByIdAndRestauranteId(costo.proveedorId(), insumo.getRestauranteId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proveedor no encontrado"));
+        }
+        insumo.setProveedorId(costo.proveedorId());
+        String presentacion = costo.presentacion() == null ? "" : costo.presentacion().strip();
+        insumo.setPresentacion(presentacion.isEmpty() ? null : presentacion);
+        BigDecimal merma = costo.mermaPct() == null ? BigDecimal.ZERO : costo.mermaPct();
+
+        if (costo.cantidad() == null) {
+            insumo.setMermaPct(merma);
+            insumo.setPresentacionCantidad(null);
+            insumo.setPresentacionCosto(null);
+            insumo.setCostoEn(null);
+            return;
+        }
+        BigDecimal cantidad = ReglasStock.cantidad(costo.cantidad(), insumo.getUnidad(), "Lo que trae");
+        // Si es lo mismo que ya vale (lo escrito antes o la última compra), no cambia quién manda.
+        ReglasCosto.Vigente actual = insumo.getId() == null ? null : costos.vigente(insumo);
+        insumo.setMermaPct(merma);
+        if (actual != null && actual.cantidad().compareTo(cantidad) == 0
+                && actual.total().compareTo(costo.total()) == 0) {
+            return;
+        }
+        insumo.setPresentacionCantidad(cantidad);
+        insumo.setPresentacionCosto(costo.total());
+        insumo.setCostoEn(Tiempo.ahora());
     }
 
     /** La categoría elegida, que tiene que ser de este restaurante (o ninguna). */
@@ -94,6 +138,7 @@ public class InventarioService {
         insumo.setStockActual(inicial);
         insumo.setActivo(request.activo());
         insumo.setCategoriaId(categoria(restauranteId, request.categoriaId()));
+        aplicarCosto(insumo, request.costo());
         insumos.save(insumo);
 
         // Lo que ya había en el local queda como el primer movimiento, para que el historial cuadre desde el inicio.
@@ -138,6 +183,7 @@ public class InventarioService {
         insumo.setStockMinimo(minimo);
         insumo.setActivo(request.activo());
         insumo.setCategoriaId(categoria(restauranteId, request.categoriaId()));
+        aplicarCosto(insumo, request.costo());
         insumos.save(insumo);
         return InsumoDto.desde(insumo, unidadFija);
     }

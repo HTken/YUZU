@@ -4,6 +4,37 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**El costo de cada insumo, en su ficha (31 dic 2026)**
+
+El dueño no veía el margen de sus platos porque no había dónde escribir cuánto le cuesta cada insumo. Pidió la ventana
+como su ejemplo.
+
+- **Editar / Nuevo insumo** en dos columnas: "Datos e inventario" (con "Stock actual > Ajustar" y proveedor habitual) y
+  "Costos y rendimiento": costo unitario, costo real neto, valor en stock, **¿Cómo lo compras?** (presentación, cuánto
+  trae, cuánto costó), **merma %**, última compra y **en qué recetas se usa**.
+- El costo que vale es **el más nuevo**: lo escrito en la ficha o la última compra o entrada con precio. Guardar sin
+  cambiar los números de una compra no los vuelve "escritos a mano".
+- **Merma:** costo real = costo / (1 − merma). Recetas, margen y el informe de margen usan el **costo real** (en el
+  ejemplo del dueño las recetas salían sin merma; se decidió incluirla y avisarle). La merma no cambia el descuento de
+  stock.
+- La lista de insumos tiene la columna **Costo** ("Poner costo" si falta). Los costos son solo del administrador.
+- Al copiar la carta con insumos a otra sucursal, viajan el costo y la merma (no el proveedor).
+
+**Verificado de verdad:** `mvn clean test` (360, incluidas `CostoInsumoTest` y `ReglasCostoTest`), `ng build` de los 2
+frontends y un recorrido en navegador (Playwright): poner costo, merma, ajustar stock desde la ficha, el margen del
+plato, una compra más nueva, insumo nuevo, computadora (oscuro y claro, 1366 y 1919), celular y rol cocina.
+**No probado:** en la PC del dueño.
+
+**Archivos:**
+- `backend/`: `V41__costo_insumos.sql`; en `inventario/`: `CostosInsumoService`, `CostosInsumoController`,
+  `FichaCostoDto`, `CostoInsumoRequest`, `ReglasCosto` (nuevos), `Insumo`, `InsumoRequest`, `CostoInsumoDto`,
+  `InventarioService`, `MovimientoInsumoRepository`, `RecetaRepository`, `RecetasService`, `RecetasController`;
+  `compra/CompraLineaRepository`, `catalogo/CopiaCartaService`, `informes/` (`InformesDetalleService`,
+  `InformesRepositorio`, `CalculosDetalle`, `FilasDetalle`), `config/SecurityConfig`; pruebas.
+- `app-cliente/`: `inventario/costo-insumo.{ts,html,css}`, `insumo-ficha.css` y `configuracion/catalogo/ventana-doble.css`
+  (nuevos), `inventario.{ts,html}`, `core/inventario.api.ts`, `receta-producto.{ts,html}`, `productos.{ts,html}` y
+  `productos-editar.css`.
+
 **La receta dentro del producto (31 dic 2026)**
 
 Pedido del dueño, con un ejemplo de la ventana que quería: que la receta esté en Platos y bebidas, al editar el plato,

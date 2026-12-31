@@ -49,6 +49,7 @@ export class RecetaProducto {
   protected readonly insumos = signal<Insumo[]>([]);
   private readonly categorias = signal<CategoriaInsumo[]>([]);
   private readonly costos = signal<ReadonlyMap<number, number>>(new Map());
+  private readonly mermas = signal<ReadonlyMap<number, number>>(new Map());
 
   /** La fila de abajo, para agregar un insumo. */
   protected readonly nuevoInsumo = signal<number | null>(null);
@@ -85,7 +86,8 @@ export class RecetaProducto {
         }
         this.insumos.set(insumos);
         this.categorias.set(categorias);
-        this.costos.set(new Map(costos.map((c) => [c.insumoId, c.costoUnitario])));
+        this.costos.set(new Map(costos.map((c) => [c.insumoId, c.costoReal])));
+        this.mermas.set(new Map(costos.map((c) => [c.insumoId, c.mermaPct])));
         const lineas = receta?.lineas.map((l) => ({ insumoId: l.insumoId, cantidad: String(l.cantidad) })) ?? [];
         this.lineas.set(lineas);
         this.descontar.set(receta?.descuentaInventario ?? true);
@@ -139,6 +141,10 @@ export class RecetaProducto {
 
   protected costoUnitario(id: number): number | null {
     return this.costos().get(id) ?? null;
+  }
+
+  protected merma(id: number): number {
+    return this.mermas().get(id) ?? 0;
   }
 
   protected costoLinea(l: LineaEditable): number | null {

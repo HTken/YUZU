@@ -1,0 +1,143 @@
+/* Ventana grande en dos columnas, con la cabecera y el pie fijos (la usan el producto y el insumo). */
+dialog.ventana-doble {
+  width: min(1100px, 96vw);
+  max-height: 92vh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ventana-doble form {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+}
+
+.ventana-cabecera,
+.ventana-pie {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+}
+
+.ventana-cabecera {
+  padding-right: 64px;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.ventana-cabecera h2 {
+  margin: 0;
+}
+
+.ventana-etiqueta {
+  max-width: 100%;
+  padding: 3px 12px;
+  overflow: hidden;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ventana-etiqueta.verde {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.ventana-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ventana-cerrar:focus-visible {
+  outline: 3px solid var(--yuzu);
+}
+
+.ventana-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ventana-doble.mitades .ventana-cuerpo {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ventana-izquierda,
+.ventana-derecha {
+  min-width: 0;
+  padding: 18px 24px;
+}
+
+.ventana-derecha {
+  border-left: 1px solid var(--noche-linea, #dfe5de);
+}
+
+h3.ventana-titulo {
+  margin: 0 0 14px;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-size: 1.05rem;
+}
+
+.ventana-pie {
+  justify-content: flex-end;
+  border-top: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.ventana-pie .nota-pie {
+  margin-right: auto;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.ventana-pie .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .ventana-cuerpo,
+  .ventana-doble.mitades .ventana-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ventana-derecha {
+    border-top: 1px solid var(--noche-linea, #dfe5de);
+    border-left: 0;
+  }
+
+  .ventana-cabecera,
+  .ventana-izquierda,
+  .ventana-derecha,
+  .ventana-pie {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ventana-cabecera {
+    padding-right: 60px;
+  }
+}
+
+/* En celular, la nota del pie se quita para dejar más sitio a la ventana. */
+@media (max-width: 520px) {
+  .ventana-pie .nota-pie {
+    display: none;
+  }
+}

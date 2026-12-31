@@ -28,10 +28,6 @@ public final class FilasDetalle {
         }
     }
 
-    /** El precio de la entrada más reciente de un insumo: cuánto costó y cuánto entró. */
-    public record Costo(Long insumoId, BigDecimal costoTotal, BigDecimal cantidad) {
-    }
-
     /** Un movimiento de inventario, para el kardex. */
     public record Movimiento(LocalDateTime cuando, Long insumoId, String tipo, BigDecimal cantidad,
                              BigDecimal stockResultante, BigDecimal costo, String nota, String por) {

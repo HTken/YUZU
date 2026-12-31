@@ -1,5 +1,6 @@
 package com.yuzu.backend.informes;
 
+import com.yuzu.backend.inventario.CostosInsumoService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,7 +31,11 @@ public class InformesDetalleService {
     private final InformesRepositorio consultas;
     private final InsumoRepository insumos;
 
-    public InformesDetalleService(InformesService informes, InformesRepositorio consultas, InsumoRepository insumos) {
+    private final CostosInsumoService costos;
+
+    public InformesDetalleService(InformesService informes, InformesRepositorio consultas, InsumoRepository insumos,
+                                  CostosInsumoService costos) {
+        this.costos = costos;
         this.informes = informes;
         this.consultas = consultas;
         this.insumos = insumos;
@@ -115,7 +120,7 @@ public class InformesDetalleService {
             productos.addAll(CalculosDetalle.margen(
                     consultas.productos(r.getId(), periodo.inicioUtc(), periodo.finUtc()),
                     consultas.recetas(r.getId()),
-                    CalculosDetalle.costoPorUnidad(consultas.ultimosCostos(r.getId()))));
+                    costos.realPorUnidad(r.getId())));
         }
         return CalculosDetalle.resumenMargen(periodo.desde().toString(), periodo.hasta().toString(),
                 CalculosDetalle.juntarMargen(productos));

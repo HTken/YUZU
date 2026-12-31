@@ -1,0 +1,190 @@
+/* "Costos y rendimiento", en la ficha del insumo. */
+h3 {
+  margin: 0 0 14px;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-size: 1.05rem;
+}
+
+h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tarjeta {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 10px;
+}
+
+.tarjeta span {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.tarjeta strong {
+  overflow-wrap: anywhere;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta.unitario {
+  border-color: var(--yuzu);
+}
+
+.tarjeta.valor {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--hoja-suave);
+}
+
+.tarjeta.valor span,
+.tarjeta.valor strong {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.caja {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 10px;
+}
+
+.compra {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.merma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--noche-linea, #dfe5de);
+}
+
+label,
+.ultima {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+label span,
+.ultima span {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ultima p {
+  margin: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--borde);
+  border-radius: 9px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+}
+
+input:focus-visible,
+.reintentar:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 1px;
+}
+
+.ayuda {
+  margin: 10px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.titulo-recetas {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.titulo-recetas span {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.en-receta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--noche-linea, #dfe5de);
+  font-size: 0.95rem;
+}
+
+.en-receta b {
+  color: var(--noche-hoja-letra, var(--hoja));
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vacio {
+  margin: 6px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.reintentar {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 9px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tarjeta.valor {
+    grid-column: 1 / -1;
+  }
+
+  .compra {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compra label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .merma {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

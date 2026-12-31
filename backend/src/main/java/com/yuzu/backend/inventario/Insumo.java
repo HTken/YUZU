@@ -55,6 +55,27 @@ public class Insumo {
     @Column(name = "categoria_id")
     private Long categoriaId;
 
+    // Cómo se compra (V41): "jaba" que trae 10 unidades y costó S/ 160; costoEn = cuándo se escribió.
+    @Column(length = 40)
+    private String presentacion;
+
+    @Column(name = "presentacion_cantidad", precision = 12, scale = 3)
+    private BigDecimal presentacionCantidad;
+
+    @Column(name = "presentacion_costo", precision = 10, scale = 2)
+    private BigDecimal presentacionCosto;
+
+    @Column(name = "costo_en")
+    private LocalDateTime costoEn;
+
+    /** Lo que se pierde al limpiar o se malogra, en %. Sube el costo real. */
+    @Column(name = "merma_pct", nullable = false, precision = 5, scale = 2)
+    private BigDecimal mermaPct = BigDecimal.ZERO;
+
+    /** El proveedor habitual; null = ninguno. */
+    @Column(name = "proveedor_id")
+    private Long proveedorId;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

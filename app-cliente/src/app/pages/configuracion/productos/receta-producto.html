@@ -42,7 +42,7 @@
       </div>
       @if (sinPrecio()) {
         <p class="nota">
-          Falta el precio de: {{ sinPrecio() }}. Sale de su última compra o entrada con costo.
+          Falta el costo de: {{ sinPrecio() }}. Ponlo en la pestaña Insumos, con «Editar».
         </p>
       }
 
@@ -53,9 +53,10 @@
               <strong>{{ insumo(l.insumoId)?.nombre }}{{ insumo(l.insumoId)?.activo === false ? ' (inactivo)' : '' }}</strong>
               <small>
                 @if (costoUnitario(l.insumoId) !== null) {
-                  Costo unit.: {{ soles(costoUnitario(l.insumoId)!, true) }} / {{ unidad(l.insumoId) }}
+                  Costo unit.: {{ soles(costoUnitario(l.insumoId)!, true) }} / {{ unidad(l.insumoId)
+                  }}{{ merma(l.insumoId) > 0 ? ' (con ' + merma(l.insumoId) + ' % de merma)' : '' }}
                 } @else {
-                  Sin precio de compra
+                  Sin costo
                 }
               </small>
             </div>

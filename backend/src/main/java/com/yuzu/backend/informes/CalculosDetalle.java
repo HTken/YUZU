@@ -158,7 +158,7 @@ public final class CalculosDetalle {
 
     /**
      * El margen de cada producto vendido: lo que se vendió menos lo que costaron sus insumos según la receta actual y el
-     * precio de la última entrada de cada uno. Es una estimación: la venta es antes de los descuentos.
+     * costo real de cada uno (con su merma). Es una estimación: la venta es antes de los descuentos.
      */
     public static List<DetalleDtos.MargenProducto> margen(List<ProductoFila> vendidos,
                                                           Map<Long, Map<Long, BigDecimal>> recetas,
@@ -179,17 +179,6 @@ public final class CalculosDetalle {
             return conCosto(p.nombre(), p.categoria(), p.cantidad(), p.importe(),
                     porPlato.multiply(BigDecimal.valueOf(p.cantidad())));
         }).toList();
-    }
-
-    /** Lo que cuesta una unidad de cada insumo, según su última entrada con precio. */
-    public static Map<Long, BigDecimal> costoPorUnidad(List<FilasDetalle.Costo> costos) {
-        Map<Long, BigDecimal> resultado = new LinkedHashMap<>();
-        for (FilasDetalle.Costo c : costos) {
-            if (c.cantidad() != null && c.cantidad().signum() > 0 && c.costoTotal() != null) {
-                resultado.put(c.insumoId(), c.costoTotal().divide(c.cantidad(), 6, RoundingMode.HALF_UP));
-            }
-        }
-        return resultado;
     }
 
     /**

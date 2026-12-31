@@ -18,7 +18,7 @@ import { RecetaProducto } from './receta-producto';
   selector: 'app-productos',
   imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta, RecetaProducto],
   templateUrl: './productos.html',
-  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css', './productos-editar.css'],
+  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css', '../catalogo/ventana-doble.css', './productos-editar.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);

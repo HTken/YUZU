@@ -86,11 +86,11 @@ class RecetaDelProductoTest {
                 Map.of("tipo", "ENTRADA", "cantidad", "10", "costoTotal", "160.00"), 201);
 
         // El costo por unidad sale de la última entrada.
-        JsonNode costos = leer(admin, "/api/inventario/recetas/costos");
+        JsonNode costos = leer(admin, "/api/inventario/costos");
         assertThat(costos.get(0).get("insumoId").asLong()).isEqualTo(pollo);
         assertThat(costos.get(0).get("costoUnitario").asDouble()).isEqualTo(16.0);
-        enviar(cajero, get("/api/inventario/recetas/costos"), null, 403);
-        assertThat(leer(ajeno, "/api/inventario/recetas/costos").size()).isZero();
+        enviar(cajero, get("/api/inventario/costos"), null, 403);
+        assertThat(leer(ajeno, "/api/inventario/costos").size()).isZero();
         enviar(ajeno, get("/api/inventario/recetas/" + plato), null, 404);
 
         // Apagado: la receta queda guardada, pero vender no mueve el stock.

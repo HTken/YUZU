@@ -1,5 +1,6 @@
 package com.yuzu.backend.inventario;
 
+import jakarta.validation.Valid;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.DecimalMin;
@@ -30,5 +31,9 @@ public record InsumoRequest(
         BigDecimal stockInicial,
 
         /** Nada = sin categoría. */
-        Long categoriaId) {
+        Long categoriaId,
+
+        /** Nada = el costo se queda como está. */
+        @Valid
+        CostoInsumoRequest costo) {
 }

@@ -126,7 +126,8 @@ public class SecurityConfig {
                 // Inventario: administrador, cajero y cocina lo ven y registran entradas, salidas y mermas
                 // (el ajuste por conteo lo limita el servicio al administrador). Crear o editar insumos: solo el administrador.
                 // Las recetas (qué insumos gasta cada producto) las ve y edita solo el administrador.
-                .requestMatchers("/api/inventario/recetas/**").hasRole("ADMIN")
+                // Lo que cuesta cada insumo también es solo del administrador.
+                .requestMatchers("/api/inventario/recetas/**", "/api/inventario/costos/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/inventario/insumos/*/movimientos")
                     .hasAnyRole("ADMIN", "CAJERO", "COCINA")
                 .requestMatchers(HttpMethod.GET, "/api/inventario/**").hasAnyRole("ADMIN", "CAJERO", "COCINA")

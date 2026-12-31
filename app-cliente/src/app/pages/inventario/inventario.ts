@@ -8,6 +8,8 @@ import { AuthService } from '../../core/auth.service';
 import { PATRON_MONTO, aNumero, fechaHora, normalizar, soles } from '../../core/formato';
 import {
   CategoriaInsumo,
+  CostoInsumo as Costo,
+  FichaCosto,
   Insumo,
   InsumoDatos,
   InventarioApi,
@@ -27,6 +29,8 @@ import {
 } from '../../core/inventario.api';
 import { PlanService } from '../../core/plan.service';
 import { ClaveCategoria, ItemPanel, PanelCategorias } from '../configuracion/catalogo/panel-categorias';
+import { ComprasApi, Proveedor } from '../../core/compras.api';
+import { CostoInsumo } from './costo-insumo';
 
 type Filtro = 'TODOS' | 'BAJO' | 'AGOTADO' | 'INACTIVO';
 
@@ -41,9 +45,9 @@ interface VistaCalculo {
 /** Inventario: insumos con su stock, entradas, salidas, mermas, ajustes por conteo y alertas de stock bajo. */
 @Component({
   selector: 'app-inventario',
-  imports: [ReactiveFormsModule, RouterLink, PanelCategorias],
+  imports: [ReactiveFormsModule, RouterLink, PanelCategorias, CostoInsumo],
   templateUrl: './inventario.html',
-  styleUrls: ['./inventario.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css', './inventario-categorias.css'],
+  styleUrls: ['./inventario.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css', './inventario-categorias.css', '../configuracion/catalogo/ventana-doble.css', './insumo-ficha.css'],
 })
 export class Inventario implements OnInit {
   /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
@@ -77,6 +81,59 @@ export class Inventario implements OnInit {
 
   protected readonly filtro = signal<Filtro>('TODOS');
   protected readonly busqueda = signal('');
+
+  // ------------------------------------------------------------------ costos (solo el administrador)
+
+  private readonly comprasApi = inject(ComprasApi);
+  private readonly costoInsumo = viewChild(CostoInsumo);
+  private readonly costos = signal<ReadonlyMap<number, Costo>>(new Map());
+  protected readonly proveedores = signal<Proveedor[]>([]);
+  protected readonly ficha = signal<FichaCosto | null>(null);
+
+  protected costoDe(insumo: Insumo): Costo | undefined {
+    return this.costos().get(insumo.id);
+  }
+
+  protected precioUnitario(monto: number): string {
+    return monto > 0 && monto < 0.1 ? `S/ ${monto.toFixed(4)}` : soles(monto);
+  }
+
+  private cargarCostos(): void {
+    if (this.esAdmin()) {
+      this.api.costos().subscribe({
+        next: (lista) => this.costos.set(new Map(lista.map((c) => [c.insumoId, c]))),
+        error: () => {},
+      });
+    }
+  }
+
+  /** La parte de costos de la ventana, y los proveedores para elegir el habitual. */
+  private abrirCosto(insumoId: number | null): void {
+    this.ficha.set(null);
+    this.comprasApi.proveedores().subscribe({ next: (p) => this.proveedores.set(p), error: () => {} });
+    this.costoInsumo()?.abrir(insumoId);
+  }
+
+  protected alCargarFicha(ficha: FichaCosto | null): void {
+    this.ficha.set(ficha);
+    this.formInsumo.controls.proveedorId.setValue(ficha?.proveedorId ?? 0);
+  }
+
+  /** Los proveedores activos y, si es otro, el que ya tiene. */
+  protected opcionesProveedor(): Proveedor[] {
+    const actual = this.ficha()?.proveedorId;
+    return this.proveedores().filter((p) => p.activo || p.id === actual);
+  }
+
+  /** Lo que hay de este insumo: en uno nuevo, lo que se escribe como stock inicial. */
+  protected stockDeLaFicha(): number {
+    const editando = this.editando();
+    if (editando) {
+      return editando.stockActual;
+    }
+    const inicial = aNumero(this.formInsumo.controls.stockInicial.value.trim() || '0');
+    return inicial > 0 ? inicial : 0;
+  }
 
   // ------------------------------------------------------------------ categorías
 
@@ -234,6 +291,8 @@ export class Inventario implements OnInit {
     activo: [true],
     /** 0 = sin categoría. */
     categoriaId: [0],
+    /** 0 = ninguno. */
+    proveedorId: [0],
   });
 
   // ------------------------------------------------------------------ movimiento
@@ -312,6 +371,7 @@ export class Inventario implements OnInit {
     this.errorLista.set('');
 
     this.api.categorias().subscribe({ next: (c) => this.categorias.set(c), error: () => {} });
+    this.cargarCostos();
     this.api.insumos().subscribe({
       next: (lista) => {
         this.insumos.set(lista);
@@ -351,7 +411,9 @@ export class Inventario implements OnInit {
       stockInicial: '',
       activo: true,
       categoriaId: typeof c === 'number' ? c : 0,
+      proveedorId: 0,
     });
+    this.abrirCosto(null);
     this.formInsumo.controls.unidad.enable();
     this.dialogoInsumo().nativeElement.showModal();
   }
@@ -366,7 +428,9 @@ export class Inventario implements OnInit {
       stockInicial: '',
       activo: insumo.activo,
       categoriaId: insumo.categoriaId ?? 0,
+      proveedorId: 0,
     });
+    this.abrirCosto(insumo.id);
     // Con movimientos, la unidad ya no se cambia: el stock guardado dejaría de tener sentido.
     if (insumo.unidadFija) {
       this.formInsumo.controls.unidad.disable();
@@ -404,6 +468,14 @@ export class Inventario implements OnInit {
       activo: v.activo,
       categoriaId: v.categoriaId || null,
     };
+    // "¿Cómo lo compras?": si tiene un error se corrige antes de guardar; si no cargó, no se toca.
+    const costo = this.costoInsumo()?.paraGuardar();
+    if (costo === null) {
+      return;
+    }
+    if (costo) {
+      datos.costo = { ...costo, proveedorId: v.proveedorId || null };
+    }
     if (!editando) {
       datos.stockInicial = inicial === '' ? 0 : aNumero(inicial);
     }
@@ -508,6 +580,11 @@ export class Inventario implements OnInit {
         this.dialogoMovimiento().nativeElement.close();
         this.insumos.update((lista) => lista.map((i) => (i.id === actualizado.id ? actualizado : i)));
         this.aviso.set(this.mensajeMovimiento(datos, actualizado));
+        this.cargarCostos();
+        // Si se ajustó desde la ficha abierta, su stock (y su costo, si cambió) se ponen al día.
+        if (this.editando()?.id === actualizado.id && this.dialogoInsumo().nativeElement.open) {
+          this.editando.set(actualizado);
+        }
       },
       error: (e: HttpErrorResponse) => {
         this.guardando.set(false);

@@ -60,6 +60,35 @@ export interface InsumoDatos {
   /** Solo se usa al crear. */
   stockInicial?: number;
   categoriaId: number | null;
+  /** Si no se manda, el costo se queda como está. */
+  costo?: CostoDatos;
+}
+
+/** "¿Cómo lo compras?": cuánto trae (en la unidad del insumo) y cuánto cuesta. */
+export interface CostoDatos {
+  presentacion: string | null;
+  cantidad: number | null;
+  total: number | null;
+  mermaPct: number;
+  proveedorId: number | null;
+}
+
+/** La parte de costos de la ficha de un insumo (solo el administrador). */
+export interface FichaCosto {
+  presentacion: string | null;
+  cantidad: number | null;
+  total: number | null;
+  /** De dónde sale lo de arriba: escrito en la ficha, de una compra o entrada, o todavía sin costo. */
+  origen: 'FICHA' | 'COMPRA' | null;
+  mermaPct: number;
+  proveedorId: number | null;
+  ultimaCompra: {
+    fecha: string;
+    tipoComprobante: string;
+    numeroComprobante: string | null;
+    proveedor: string | null;
+  } | null;
+  recetas: { productoId: number; producto: string; cantidad: number }[];
 }
 
 export type TipoMovimiento = 'ENTRADA' | 'SALIDA' | 'MERMA' | 'AJUSTE';
@@ -218,10 +247,14 @@ export interface LineaRecetaDatos {
 }
 
 /** Cantidad de una receta: hasta 5 enteros y 3 decimales, con punto o coma. */
-/** Según su última compra o entrada con precio. */
+/** Lo escrito en su ficha o su última compra, lo que sea más nuevo. */
 export interface CostoInsumo {
   insumoId: number;
+  /** Lo que se paga por una unidad. */
   costoUnitario: number;
+  /** Contando la merma: con este se calculan las recetas y el margen. */
+  costoReal: number;
+  mermaPct: number;
 }
 
 export const PATRON_RECETA = /^\d{1,5}([.,]\d{1,3})?$/;
@@ -271,9 +304,13 @@ export class InventarioApi {
     return this.http.get<MovimientoInsumo[]>(`${this.base}/insumos/${id}/movimientos`);
   }
 
-  /** Lo que cuesta una unidad de cada insumo (solo el administrador). */
+  /** Lo que cuesta una unidad de cada insumo que ya tiene costo (solo el administrador). */
   costos(): Observable<CostoInsumo[]> {
-    return this.http.get<CostoInsumo[]>(`${this.base}/recetas/costos`);
+    return this.http.get<CostoInsumo[]>(`${this.base}/costos`);
+  }
+
+  fichaCosto(insumoId: number): Observable<FichaCosto> {
+    return this.http.get<FichaCosto>(`${this.base}/costos/${insumoId}`);
   }
 
   resumenRecetas(): Observable<ResumenReceta[]> {

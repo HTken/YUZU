@@ -1,5 +1,6 @@
 package com.yuzu.backend.catalogo;
 
+import com.yuzu.backend.inventario.CostosInsumoService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -63,13 +64,14 @@ public class CopiaCartaService {
     private final OpcionRepository opciones;
     private final ProductoGrupoRepository asignados;
     private final CategoriaInsumoRepository categoriasInsumo;
+    private final CostosInsumoService costosInsumo;
 
     public CopiaCartaService(CategoriaRepository categorias, ProductoRepository productos, ProductoFotoRepository fotos,
                              InsumoRepository insumos, RecetaRepository recetas, RestauranteRepository restaurantes,
                              PlanRepository planes, UsuarioRepository usuarios, Sucursales sucursales,
                              AreaPreparacionRepository areas, GrupoOpcionesRepository grupos,
                              OpcionRepository opciones, ProductoGrupoRepository asignados,
-                             CategoriaInsumoRepository categoriasInsumo) {
+                             CategoriaInsumoRepository categoriasInsumo, CostosInsumoService costosInsumo) {
         this.categorias = categorias;
         this.productos = productos;
         this.fotos = fotos;
@@ -84,6 +86,7 @@ public class CopiaCartaService {
         this.opciones = opciones;
         this.asignados = asignados;
         this.categoriasInsumo = categoriasInsumo;
+        this.costosInsumo = costosInsumo;
     }
 
     /** Desde Configuración > Productos: solo el dueño, que puede entrar a las dos sucursales. */
@@ -235,6 +238,8 @@ public class CopiaCartaService {
                     Insumo nuevo = new Insumo();
                     nuevo.setRestauranteId(haciaId);
                     nuevo.setCategoriaId(categoriaDeInsumo(i.getCategoriaId(), desdeId, haciaId));
+                    // El costo viaja con el insumo (el proveedor no: cada sucursal tiene los suyos).
+                    costosInsumo.copiarCosto(i, nuevo);
                     nuevo.setNombre(i.getNombre());
                     nuevo.setUnidad(i.getUnidad());
                     nuevo.setStockMinimo(i.getStockMinimo());

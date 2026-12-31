@@ -17,8 +17,6 @@ import org.springframework.web.server.ResponseStatusException;
 import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.SesionActual;
-import com.yuzu.backend.informes.CalculosDetalle;
-import com.yuzu.backend.informes.InformesRepositorio;
 
 /**
  * Recetas: qué insumos gasta cada producto. El restaurante sale siempre del token (SesionActual) y el producto y
@@ -31,11 +29,7 @@ public class RecetasService {
     private final InsumoRepository insumos;
     private final ProductoRepository productos;
 
-    private final InformesRepositorio informes;
-
-    public RecetasService(RecetaRepository recetas, InsumoRepository insumos, ProductoRepository productos,
-                          InformesRepositorio informes) {
-        this.informes = informes;
+    public RecetasService(RecetaRepository recetas, InsumoRepository insumos, ProductoRepository productos) {
         this.recetas = recetas;
         this.insumos = insumos;
         this.productos = productos;
@@ -66,14 +60,6 @@ public class RecetasService {
                     l.getCantidad()));
         }
         return new RecetaDto(productoId, producto.isDescuentaInventario(), resultado);
-    }
-
-    /** Lo que cuesta una unidad de cada insumo (el mismo precio que usa el informe de margen). */
-    @Transactional(readOnly = true)
-    public List<CostoInsumoDto> costos() {
-        return CalculosDetalle.costoPorUnidad(informes.ultimosCostos(SesionActual.restauranteId())).entrySet().stream()
-                .map(e -> new CostoInsumoDto(e.getKey(), e.getValue()))
-                .toList();
     }
 
     /** Reemplaza la receta completa del producto. Una lista vacía la quita. */

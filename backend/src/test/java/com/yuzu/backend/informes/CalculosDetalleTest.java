@@ -67,8 +67,7 @@ class CalculosDetalleTest {
                 new ProductoFila(10L, "Ceviche", "Marina", 3L, new BigDecimal("60.00")),
                 new ProductoFila(11L, "Choros", "Marina", 1L, new BigDecimal("18.00")),
                 new ProductoFila(12L, "Kola", "Bebidas", 2L, new BigDecimal("8.00")));
-        var costos = CalculosDetalle.costoPorUnidad(
-                List.of(new FilasDetalle.Costo(100L, new BigDecimal("80.00"), new BigDecimal("4.000"))));
+        var costos = Map.of(100L, new BigDecimal("20.000000"));
         // Ceviche: 0.25 kg de pescado a S/ 20 el kilo. Choros: usa un insumo sin precio. Kola: sin receta.
         var recetas = Map.of(10L, Map.of(100L, new BigDecimal("0.250")), 11L, Map.of(101L, BigDecimal.ONE));
 
