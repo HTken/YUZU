@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { CatalogoApi, Producto } from '../../core/catalogo.api';
 import { aNumero, normalizar } from '../../core/formato';
@@ -29,9 +29,12 @@ interface LineaEditable {
   selector: 'app-recetas',
   imports: [RouterLink],
   templateUrl: './recetas.html',
-  styleUrl: './recetas.css',
+  styleUrls: ['./recetas.css', './tabla-celular.css'],
 })
 export class Recetas implements OnInit {
+  /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
+  protected readonly enProductos = inject(ActivatedRoute).snapshot.data['enProductos'] === true;
+
   private readonly api = inject(InventarioApi);
   private readonly catalogo = inject(CatalogoApi);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dlgReceta');

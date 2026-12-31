@@ -16,7 +16,7 @@ import { FotoProducto } from './foto-producto';
   selector: 'app-productos',
   imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta],
   templateUrl: './productos.html',
-  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css'],
+  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);

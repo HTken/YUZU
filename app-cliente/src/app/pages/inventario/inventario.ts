@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
@@ -41,9 +41,12 @@ interface VistaCalculo {
   selector: 'app-inventario',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './inventario.html',
-  styleUrl: './inventario.css',
+  styleUrls: ['./inventario.css', './tabla-celular.css'],
 })
 export class Inventario implements OnInit {
+  /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
+  protected readonly enProductos = inject(ActivatedRoute).snapshot.data['enProductos'] === true;
+
   private readonly api = inject(InventarioApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);

@@ -1,0 +1,11 @@
+/* En celular la lista de categorías ensanchaba toda la página: que se quede dentro de la pantalla. */
+@media (max-width: 1000px) {
+  .distribucion > * {
+    min-width: 0;
+  }
+}
+
+/* Y el texto escondido de la tabla (.oculto) se queda dentro de su caja con desplazamiento. */
+.tabla-contenedor {
+  position: relative;
+}

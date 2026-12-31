@@ -4,6 +4,26 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Productos en pestañas: platos, insumos, recetas y toppings (31 dic 2026)**
+
+Pedido del dueño, con la captura de otro sistema (pestañas "Platos y bebidas, Combos, Insumos, Toppings"): no estar
+saliendo y volviendo a entrar, y que en Configuración se vea solo "Productos" con su descripción.
+
+- **Configuración > Productos** abre con pestañas: **Platos y bebidas, Insumos, Recetas y Toppings**. Se cambia sin salir.
+  En Configuración ya no hay una tarjeta aparte de toppings (buscar "topping" lleva a Productos).
+- "Insumos" y "Recetas" son las mismas pantallas de Inventario (el menú **Inventario** sigue igual). Se agregó Recetas,
+  que no estaba en el ejemplo, porque va con la carta.
+- Por rol: administrador ve las 4; cajero y cocina, Platos e Insumos; mozo, solo los platos (sin pestañas).
+  `/configuracion/toppings` redirige a la pestaña.
+- **No se hizo Combos:** YUZU todavía no tiene combos (sería un módulo aparte).
+- De paso se arreglaron tres pantallas que en celular se salían de ancho desde antes: Productos, Inventario y Recetas.
+
+**Verificado de verdad:** `ng build` y un recorrido en navegador (Playwright) con los 4 roles, computadora y celular.
+El backend no cambió. **No probado:** en la PC del dueño.
+
+**Archivos:** solo `app-cliente/`: `pages/configuracion/catalogo/` (nuevo), `app.routes.ts`, `configuracion.ts`,
+`productos` (más `productos-celular.css`), `toppings.html`, `inventario` y `recetas` (más `tabla-celular.css`).
+
 **Toppings y opciones de los platos (31 dic 2026)**
 
 El dueño pidió toppings. **Decidió:** grupos de opciones (sirven para extras, tamaños o presentaciones y término) y que

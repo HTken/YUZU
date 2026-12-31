@@ -139,9 +139,35 @@ export const routes: Routes = [
             loadComponent: () => import('./pages/configuracion/plan/plan').then((m) => m.Plan),
           },
           {
+            // La carta y lo que va con ella, en pestañas.
             path: 'productos',
             loadComponent: () =>
-              import('./pages/configuracion/productos/productos').then((m) => m.Productos),
+              import('./pages/configuracion/catalogo/catalogo').then((m) => m.Catalogo),
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () =>
+                  import('./pages/configuracion/productos/productos').then((m) => m.Productos),
+              },
+              {
+                path: 'insumos',
+                canActivate: [soloRoles('ADMIN', 'CAJERO', 'COCINA')],
+                data: { enProductos: true },
+                loadComponent: () => import('./pages/inventario/inventario').then((m) => m.Inventario),
+              },
+              {
+                path: 'recetas',
+                canActivate: [soloRoles('ADMIN')],
+                data: { enProductos: true },
+                loadComponent: () => import('./pages/inventario/recetas').then((m) => m.Recetas),
+              },
+              {
+                path: 'toppings',
+                canActivate: [soloRoles('ADMIN')],
+                loadComponent: () => import('./pages/configuracion/toppings/toppings').then((m) => m.Toppings),
+              },
+            ],
           },
           {
             path: 'mesas',
@@ -170,11 +196,8 @@ export const routes: Routes = [
             canActivate: [soloRoles('ADMIN')],
             loadComponent: () => import('./pages/configuracion/areas/areas').then((m) => m.Areas),
           },
-          {
-            path: 'toppings',
-            canActivate: [soloRoles('ADMIN')],
-            loadComponent: () => import('./pages/configuracion/toppings/toppings').then((m) => m.Toppings),
-          },
+          // Toppings estaba aquí antes de ser una pestaña de Productos.
+          { path: 'toppings', redirectTo: 'productos/toppings' },
           {
             path: 'puntos',
             canActivate: [soloRoles('ADMIN')],

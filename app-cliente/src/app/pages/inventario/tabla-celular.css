@@ -1,0 +1,5 @@
+/* En celular la tabla ensanchaba toda la página: el texto escondido de sus columnas (.oculto, position: absolute) se
+   salía de la caja con desplazamiento. Así queda dentro de esa caja. */
+.tabla-contenedor {
+  position: relative;
+}

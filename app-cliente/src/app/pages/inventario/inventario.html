@@ -1,12 +1,16 @@
 <header class="cabecera">
   <div>
-    <h1>Inventario</h1>
+    @if (!enProductos) {
+      <h1>Inventario</h1>
+    }
     <p class="descripcion">Tus insumos y cuánto queda de cada uno: compras, usos, mermas y conteos.</p>
   </div>
   <div class="acciones-cabecera">
     <button type="button" class="secundario" (click)="cargar(true)">Actualizar</button>
     @if (esAdmin()) {
-      <a routerLink="/inventario/recetas" class="secundario como-boton">Recetas</a>
+      @if (!enProductos) {
+        <a routerLink="/inventario/recetas" class="secundario como-boton">Recetas</a>
+      }
       <button type="button" class="primario" (click)="nuevoInsumo()">Nuevo insumo</button>
     }
   </div>

@@ -1,0 +1,17 @@
+<header class="cabecera-catalogo">
+  <a routerLink="/configuracion" class="volver">Configuración</a>
+  <h1>Productos</h1>
+</header>
+
+@if (pestanas().length > 1) {
+  <nav class="pestanas-catalogo" aria-label="Secciones de Productos">
+    @for (p of pestanas(); track p.ruta) {
+      <a [routerLink]="p.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="p.icono" /></svg>
+        <span>{{ p.nombre }}</span>
+      </a>
+    }
+  </nav>
+}
+
+<router-outlet />

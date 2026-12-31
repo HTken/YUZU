@@ -1,0 +1,75 @@
+/* Productos: el título y las pestañas (Platos y bebidas, Insumos, Recetas, Toppings). */
+.volver {
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+h1 {
+  margin: 4px 0 12px;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.pestanas-catalogo {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin-bottom: 22px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--noche-superficie, #fff);
+}
+
+.pestanas-catalogo a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 6px 11px;
+  border-bottom: 3px solid transparent;
+  color: var(--texto-suave);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.pestanas-catalogo a + a {
+  border-left: 1px solid var(--borde);
+}
+
+.pestanas-catalogo svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pestanas-catalogo a.activo {
+  border-bottom-color: var(--yuzu);
+  background: var(--noche-verde-suave, #eef6f0);
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+a:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: -3px;
+}
+
+@media (max-width: 480px) {
+  .pestanas-catalogo a {
+    padding: 10px 2px 8px;
+    font-size: 0.78rem;
+  }
+
+  .pestanas-catalogo svg {
+    width: 24px;
+    height: 24px;
+  }
+}

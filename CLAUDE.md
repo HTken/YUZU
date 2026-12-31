@@ -32,6 +32,8 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
   `V38` (la próxima, `V39`). `mvn clean test`: 355 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **31 dic 2026: Productos en pestañas** (Platos y bebidas, Insumos, Recetas, Toppings) dentro de Configuración >
+    Productos; combos no existen todavía. Ver `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **31 dic 2026: toppings y opciones** (grupos como Extras o Tamaño, con precio; se eligen al pedir y salen en
     Cocina, los papeles y la carta QR; sin descontar inventario). Ver `docs/historial-mejoras.md`. **Falta que el dueño
     lo pruebe.**

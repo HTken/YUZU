@@ -1,7 +1,9 @@
 <header class="cabecera">
   <div>
-    <a routerLink="/inventario" class="volver">Inventario</a>
-    <h1>Recetas</h1>
+    @if (!enProductos) {
+      <a routerLink="/inventario" class="volver">Inventario</a>
+      <h1>Recetas</h1>
+    }
     <p class="descripcion">
       Indica qué insumos gasta cada producto. Al cobrar una cuenta, el sistema descuenta esos insumos del
       inventario. Un producto sin receta no descuenta nada.
@@ -35,7 +37,8 @@
 } @else if (insumos().length === 0) {
   <p class="aviso-estado">
     Para hacer una receta primero necesitas tus insumos. Créalos en
-    <a routerLink="/inventario">Inventario</a>.
+    <a [routerLink]="enProductos ? '/configuracion/productos/insumos' : '/inventario'">
+      {{ enProductos ? 'la pestaña Insumos' : 'Inventario' }}</a>.
   </p>
 } @else {
   <div class="herramientas">
