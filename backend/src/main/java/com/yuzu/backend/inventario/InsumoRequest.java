@@ -27,5 +27,8 @@ public record InsumoRequest(
         /** Solo se usa al crear: lo que hay hoy en el local. Al editar se ignora (el stock cambia con movimientos). */
         @DecimalMin(value = "0", message = "El stock inicial no puede ser negativo")
         @Digits(integer = 9, fraction = 3, message = "El stock inicial no es válido (máximo 3 decimales)")
-        BigDecimal stockInicial) {
+        BigDecimal stockInicial,
+
+        /** Nada = sin categoría. */
+        Long categoriaId) {
 }

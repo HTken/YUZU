@@ -1,0 +1,109 @@
+/* El panel de categorías (mismo aspecto que el de "Platos y bebidas"). */
+.panel-categorias {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--noche-superficie, #fff);
+}
+
+.subtitulo {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+
+.categorias {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila-categoria {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.filtro {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filtro span:first-child {
+  overflow-wrap: anywhere;
+}
+
+.filtro:hover {
+  background: var(--noche-suave, #f1f5ee);
+}
+
+.filtro.seleccionado {
+  background: var(--hoja-suave);
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 700;
+}
+
+.cuenta {
+  min-width: 28px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--noche-relleno, #edf0ec);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.enlace {
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.filtro:focus-visible,
+.enlace:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.vacio,
+.nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.nota {
+  margin-top: 12px;
+  font-size: 0.85rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -26,6 +26,8 @@ import com.yuzu.backend.carta.ProductoFoto;
 import com.yuzu.backend.carta.ProductoFotoRepository;
 import com.yuzu.backend.config.SesionActual;
 import com.yuzu.backend.config.Tiempo;
+import com.yuzu.backend.inventario.CategoriaInsumo;
+import com.yuzu.backend.inventario.CategoriaInsumoRepository;
 import com.yuzu.backend.inventario.Insumo;
 import com.yuzu.backend.inventario.InsumoRepository;
 import com.yuzu.backend.inventario.RecetaLinea;
@@ -60,12 +62,14 @@ public class CopiaCartaService {
     private final GrupoOpcionesRepository grupos;
     private final OpcionRepository opciones;
     private final ProductoGrupoRepository asignados;
+    private final CategoriaInsumoRepository categoriasInsumo;
 
     public CopiaCartaService(CategoriaRepository categorias, ProductoRepository productos, ProductoFotoRepository fotos,
                              InsumoRepository insumos, RecetaRepository recetas, RestauranteRepository restaurantes,
                              PlanRepository planes, UsuarioRepository usuarios, Sucursales sucursales,
                              AreaPreparacionRepository areas, GrupoOpcionesRepository grupos,
-                             OpcionRepository opciones, ProductoGrupoRepository asignados) {
+                             OpcionRepository opciones, ProductoGrupoRepository asignados,
+                             CategoriaInsumoRepository categoriasInsumo) {
         this.categorias = categorias;
         this.productos = productos;
         this.fotos = fotos;
@@ -79,6 +83,7 @@ public class CopiaCartaService {
         this.grupos = grupos;
         this.opciones = opciones;
         this.asignados = asignados;
+        this.categoriasInsumo = categoriasInsumo;
     }
 
     /** Desde Configuración > Productos: solo el dueño, que puede entrar a las dos sucursales. */
@@ -228,6 +233,7 @@ public class CopiaCartaService {
                     cupoInsumos--;
                     Insumo nuevo = new Insumo();
                     nuevo.setRestauranteId(haciaId);
+                    nuevo.setCategoriaId(categoriaDeInsumo(i.getCategoriaId(), desdeId, haciaId));
                     nuevo.setNombre(i.getNombre());
                     nuevo.setUnidad(i.getUnidad());
                     nuevo.setStockMinimo(i.getStockMinimo());
@@ -270,6 +276,28 @@ public class CopiaCartaService {
         return new CopiaCartaDto(desde.getNombre(), categoriasNuevas, productosNuevos, fotosNuevas, insumosNuevos,
                 recetasNuevas, gruposNuevos, ReglasCopiaCarta.aviso(repetidos, sinCupo, plan.getMaxProductos(), insumosSinCupo,
                         plan.getMaxInsumos(), recetasIncompletas));
+    }
+
+    /** La categoría de insumos con el mismo nombre en la sucursal de destino (se crea si no la tiene). */
+    private Long categoriaDeInsumo(Long categoriaOrigen, Long desdeId, Long haciaId) {
+        if (categoriaOrigen == null) {
+            return null;
+        }
+        CategoriaInsumo origen = categoriasInsumo.findByIdAndRestauranteId(categoriaOrigen, desdeId).orElse(null);
+        if (origen == null) {
+            return null;
+        }
+        return categoriasInsumo.findByRestauranteIdOrderByNombreAsc(haciaId).stream()
+                .filter(c -> c.getNombre().equalsIgnoreCase(origen.getNombre()))
+                .findFirst()
+                .orElseGet(() -> {
+                    CategoriaInsumo nueva = new CategoriaInsumo();
+                    nueva.setRestauranteId(haciaId);
+                    nueva.setNombre(origen.getNombre());
+                    nueva.setCreadoEn(Tiempo.ahora());
+                    return categoriasInsumo.save(nueva);
+                })
+                .getId();
     }
 
     /**

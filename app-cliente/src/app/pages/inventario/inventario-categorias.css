@@ -1,0 +1,57 @@
+/* Las categorías en Insumos (se suma a inventario.css). */
+
+/* Con tres botones arriba, que no se partan en dos filas en una laptop. */
+@media (min-width: 1100px) {
+  .cabecera .acciones-cabecera {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+}
+
+.categoria-insumo {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.en-categoria {
+  max-height: 40vh;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+
+.en-categoria legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.en-categoria label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.en-categoria input {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  accent-color: var(--noche-acento, var(--hoja));
+}
+
+.en-categoria small {
+  color: var(--texto-suave);
+}
+
+.aviso-borrar {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.eliminar-categoria {
+  margin-right: auto;
+  color: var(--error);
+}

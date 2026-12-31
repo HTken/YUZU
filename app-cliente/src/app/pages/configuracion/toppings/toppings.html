@@ -13,45 +13,129 @@
     <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
   </div>
 } @else {
-  <button type="button" class="primario nuevo" (click)="abrir(null)">Nuevo grupo</button>
+  <div class="acciones-toppings">
+    <button type="button" class="secundario" (click)="abrir(null)">Nuevo grupo</button>
+    <button type="button" class="primario" [disabled]="grupos().length === 0" (click)="abrirTopping(null)">Nuevo topping</button>
+  </div>
 
   @if (grupos().length === 0) {
     <p class="aviso-estado">
-      Todavía no hay grupos. Por ejemplo: «Tamaño» con Personal y Fuente (elige 1), o «Extras» con Huevo frito + S/ 2.00.
+      Todavía no hay grupos. Crea el primero, por ejemplo «Cremas», «Extras» o «Tamaño», y dentro agrega sus toppings.
     </p>
   } @else {
-    <ul class="grupos">
-      @for (g of grupos(); track g.id) {
-        <li class="grupo">
-          <div class="grupo-titulo">
-            <h2>{{ g.nombre }}</h2>
-            <span class="regla">{{ regla(g.minimo, g.maximo) }}</span>
+    <div class="con-categorias">
+      <app-panel-categorias
+        titulo="Grupos"
+        [items]="itemsPanel()"
+        [elegida]="elegido()"
+        (elegir)="elegido.set($event)"
+        (editar)="editarGrupo($event)"
+      />
+
+      <section aria-label="Toppings">
+        @if (grupoElegido(); as g) {
+          <div class="detalle-grupo">
+            <p>
+              <strong>{{ g.nombre }}</strong> · {{ regla(g.minimo, g.maximo) }} · {{ cuantosPlatos(g) }}
+              @if (platosDe(g); as nombres) {
+                <span class="platos-grupo">{{ nombres }}</span>
+              }
+            </p>
+            <button type="button" class="enlace" (click)="abrir(g)">Cambiar platos y reglas</button>
+            <button type="button" class="enlace peligro" (click)="pedirBorrar(g)">Eliminar grupo</button>
           </div>
-          <ul class="chips">
-            @for (o of g.opciones; track o.id) {
-              <li [class.agotada]="!o.activo">
-                {{ o.nombre }}
-                @if (o.precio > 0) {
-                  <strong>+ {{ soles(o.precio) }}</strong>
-                }
-                @if (!o.activo) {
-                  <small>(agotada)</small>
-                }
-              </li>
-            }
-          </ul>
-          <div class="grupo-pie">
-            <span>{{ cuantosPlatos(g) }}</span>
-            <button type="button" class="enlace" (click)="abrir(g)">Editar<span class="oculto"> {{ g.nombre }}</span></button>
-            <button type="button" class="enlace peligro" (click)="pedirBorrar(g)">
-              Eliminar<span class="oculto"> {{ g.nombre }}</span>
-            </button>
-          </div>
-        </li>
-      }
-    </ul>
+        }
+
+        @if (error() && !topping() && !borrador()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Topping</th>
+                <th scope="col">Grupo</th>
+                <th scope="col" class="derecha">Precio</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filas(); track f.opcion.id) {
+                <tr>
+                  <td class="nombre-topping">{{ f.opcion.nombre }}</td>
+                  <td class="suave">{{ f.grupo.nombre }}</td>
+                  <td class="derecha">{{ f.opcion.precio > 0 ? '+ ' + soles(f.opcion.precio) : 'Sin costo' }}</td>
+                  <td>
+                    <span class="estado-topping" [class.agotado]="!f.opcion.activo">
+                      {{ f.opcion.activo ? 'Disponible' : 'Agotado' }}
+                    </span>
+                  </td>
+                  <td class="acciones-fila">
+                    <button type="button" class="enlace" [disabled]="ocupado()" (click)="alternarAgotado(f)">
+                      {{ f.opcion.activo ? 'Se acabó' : 'Ya hay' }}<span class="oculto"> {{ f.opcion.nombre }}</span>
+                    </button>
+                    <button type="button" class="enlace" (click)="abrirTopping(f)">
+                      Editar<span class="oculto"> {{ f.opcion.nombre }}</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   }
 }
+
+<dialog #dlgTopping class="un-topping" aria-labelledby="titulo-topping" (close)="topping.set(null)">
+  @if (topping(); as t) {
+    <form (submit)="$event.preventDefault(); guardarTopping()" novalidate>
+      <h2 id="titulo-topping">{{ t.opcionId === null ? 'Nuevo topping' : 'Editar topping' }}</h2>
+
+      <div class="campo">
+        <label for="t-nombre">Nombre</label>
+        <input id="t-nombre" type="text" maxlength="60" placeholder="Huevo frito, Mayonesa…" [value]="t.nombre" (input)="cambiarTopping({ nombre: $any($event.target).value })" />
+      </div>
+
+      <div class="campo">
+        <label for="t-grupo">Grupo</label>
+        <select id="t-grupo" [disabled]="t.opcionId !== null" (change)="cambiarTopping({ grupoId: +$any($event.target).value })">
+          @for (g of grupos(); track g.id) {
+            <option [value]="g.id" [selected]="g.id === t.grupoId">{{ g.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="t-precio">Precio que se suma (S/)</label>
+        <input id="t-precio" type="text" inputmode="decimal" placeholder="Vacío si no cuesta más" [value]="t.precio" (input)="cambiarTopping({ precio: $any($event.target).value })" />
+      </div>
+
+      <label class="disponible">
+        <input type="checkbox" [checked]="t.activo" (change)="cambiarTopping({ activo: $any($event.target).checked })" />
+        Disponible (desmárcalo si se acabó)
+      </label>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (t.opcionId !== null && esElUnico(t.grupoId)) {
+        <p class="ayuda">Es el único de su grupo: para quitarlo, elimina el grupo.</p>
+      }
+
+      <div class="botones">
+        @if (t.opcionId !== null && !esElUnico(t.grupoId)) {
+          <button type="button" class="enlace peligro quitar-topping" [disabled]="ocupado()" (click)="quitarTopping()">Quitar</button>
+        }
+        <button type="button" class="secundario" (click)="cerrarTopping()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </form>
+  }
+</dialog>
 
 <dialog #dlg class="editar-grupo" aria-labelledby="titulo-grupo" (close)="borrador.set(null)">
   @if (borrador(); as b) {

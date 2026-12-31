@@ -12,11 +12,13 @@ public record InsumoDto(
         /** OK, BAJO, AGOTADO o INACTIVO. */
         String estado,
         /** Si ya tiene movimientos, su unidad de medida no se puede cambiar. */
-        boolean unidadFija) {
+        boolean unidadFija,
+        /** null = sin categoría. */
+        Long categoriaId) {
 
     public static InsumoDto desde(Insumo i, boolean unidadFija) {
         return new InsumoDto(i.getId(), i.getNombre(), i.getUnidad(), i.getStockActual(), i.getStockMinimo(),
-                i.isActivo(), estado(i), unidadFija);
+                i.isActivo(), estado(i), unidadFija, i.getCategoriaId());
     }
 
     /** Agotado si no queda nada; bajo si llegó (o bajó de) su mínimo, cuando se configuró uno. */

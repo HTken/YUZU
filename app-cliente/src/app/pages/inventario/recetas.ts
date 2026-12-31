@@ -2,9 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { CatalogoApi, Producto } from '../../core/catalogo.api';
+import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
 import { aNumero, normalizar } from '../../core/formato';
 import {
+  CategoriaInsumo,
   Insumo,
   InventarioApi,
   LineaRecetaDatos,
@@ -12,6 +13,7 @@ import {
   PATRON_RECETA,
   abreviatura,
 } from '../../core/inventario.api';
+import { ClaveCategoria, ItemPanel, PanelCategorias } from '../configuracion/catalogo/panel-categorias';
 
 type Filtro = 'TODOS' | 'SIN' | 'CON';
 
@@ -27,9 +29,9 @@ interface LineaEditable {
  */
 @Component({
   selector: 'app-recetas',
-  imports: [RouterLink],
+  imports: [RouterLink, PanelCategorias],
   templateUrl: './recetas.html',
-  styleUrls: ['./recetas.css', './tabla-celular.css'],
+  styleUrls: ['./recetas.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css'],
 })
 export class Recetas implements OnInit {
   /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
@@ -57,9 +59,30 @@ export class Recetas implements OnInit {
   /** Solo los productos que se venden; los desactivados no necesitan receta. */
   private readonly activos = computed(() => this.productos().filter((p) => p.activo));
 
+  // Las categorías de la carta, para ver las recetas por partes.
+  private readonly categorias = signal<Categoria[]>([]);
+  protected readonly categoria = signal<ClaveCategoria>('TODAS');
+  /** Las categorías de los insumos: agrupan la lista al armar una receta. */
+  private readonly categoriasInsumo = signal<CategoriaInsumo[]>([]);
+
+  protected readonly itemsPanel = computed<ItemPanel[]>(() => {
+    const activos = this.activos();
+    return [
+      { clave: 'TODAS', nombre: 'Todas', cuenta: activos.length },
+      ...this.categorias()
+        .map((c) => ({ clave: c.id, nombre: c.nombre, cuenta: activos.filter((p) => p.categoriaId === c.id).length }))
+        .filter((c) => c.cuenta > 0),
+    ];
+  });
+
+  private readonly deLaCategoria = computed(() => {
+    const c = this.categoria();
+    return this.activos().filter((p) => c === 'TODAS' || p.categoriaId === c);
+  });
+
   protected readonly conteo = computed(() => {
     const lineas = this.lineasPorProducto();
-    const lista = this.activos();
+    const lista = this.deLaCategoria();
     const con = lista.filter((p) => (lineas[p.id] ?? 0) > 0).length;
     return { todos: lista.length, con, sin: lista.length - con };
   });
@@ -69,7 +92,7 @@ export class Recetas implements OnInit {
     const texto = normalizar(this.busqueda());
     const lineas = this.lineasPorProducto();
 
-    return this.activos().filter((p) => {
+    return this.deLaCategoria().filter((p) => {
       const tiene = (lineas[p.id] ?? 0) > 0;
       const coincideFiltro = filtro === 'TODOS' || (filtro === 'CON' ? tiene : !tiene);
       return (
@@ -105,7 +128,8 @@ export class Recetas implements OnInit {
     this.cargando.set(true);
     this.errorLista.set('');
 
-    let pendientes = 3;
+    this.api.categorias().subscribe({ next: (c) => this.categoriasInsumo.set(c), error: () => {} });
+    let pendientes = 4;
     let fallo = false;
     const listo = (): void => {
       pendientes -= 1;
@@ -124,6 +148,13 @@ export class Recetas implements OnInit {
       );
     };
 
+    this.catalogo.categorias().subscribe({
+      next: (lista) => {
+        this.categorias.set(lista);
+        listo();
+      },
+      error,
+    });
     this.catalogo.productos().subscribe({
       next: (lista) => {
         this.productos.set(lista);
@@ -229,6 +260,18 @@ export class Recetas implements OnInit {
         .map((l) => l.insumoId),
     );
     return this.opciones().filter((i) => !enOtras.has(i.id));
+  }
+
+  /** Lo mismo, agrupado por la categoría del insumo (nombre vacío = todo junto, si no hay categorías). */
+  protected gruposPara(indice: number): { nombre: string; insumos: Insumo[] }[] {
+    const opciones = this.opcionesPara(indice);
+    if (this.categoriasInsumo().length === 0) {
+      return [{ nombre: '', insumos: opciones }];
+    }
+    return [
+      ...this.categoriasInsumo().map((c) => ({ nombre: c.nombre, insumos: opciones.filter((i) => i.categoriaId === c.id) })),
+      { nombre: 'Sin categoría', insumos: opciones.filter((i) => i.categoriaId === null) },
+    ].filter((g) => g.insumos.length > 0);
   }
 
   protected unidadDe(insumoId: number | null): string {

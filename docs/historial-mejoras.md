@@ -4,6 +4,36 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Categorías en Insumos, Recetas y Toppings (31 dic 2026)**
+
+Pedido del dueño, con capturas de las tres pestañas: que tengan categorías, "como el de los productos", para que no
+esté todo suelto.
+
+- **Insumos:** categorías propias (Verduras, Carnes…), con "Nueva categoría". En la ventana se marcan de una vez los
+  insumos que van ahí; también se elige en la ficha de cada insumo (si hay una categoría abierta, el insumo nuevo sale
+  ya con esa). Al eliminar una categoría sus insumos no se borran: quedan "Sin categoría". La ven administrador, caja y
+  cocina; solo el administrador la cambia. Vale igual para el menú **Inventario**.
+- **Recetas:** no lleva categorías nuevas; la lista de la izquierda son las de la carta. Al armar una receta, los
+  insumos salen agrupados por su categoría.
+- **Toppings:** no se agregó un nivel encima de los grupos: **el grupo es la categoría**. A la izquierda los grupos y a
+  la derecha sus toppings en tabla, con "Nuevo topping", precio, "Se acabó / Ya hay" y Editar. "Cambiar platos y
+  reglas" abre la ventana del grupo de siempre.
+- Al copiar la carta con insumos a otra sucursal, se copian también sus categorías.
+
+**Verificado de verdad:** `mvn clean test` (356, incluida `CategoriasInsumoTest`: permisos, aislamiento entre
+restaurantes, copiar a sucursal y eliminar sin perder insumos), `ng build` de los 2 frontends y un recorrido en
+navegador (Playwright) en computadora, celular y con el rol cocina, en modo oscuro. **No probado:** en la PC del dueño;
+el modo claro no se revisó con capturas.
+
+**Archivos:**
+- `backend/`: `V39__categorias_insumo.sql`; en `inventario/`: `CategoriaInsumo`, `CategoriaInsumoDto`,
+  `CategoriaInsumoRepository`, `CategoriaInsumoRequest`, `CategoriasInsumoController`, `CategoriasInsumoService`
+  (nuevos), `Insumo`, `InsumoDto`, `InsumoRequest`, `InventarioService`; `catalogo/CopiaCartaService`;
+  `CategoriasInsumoTest`.
+- `app-cliente/`: `configuracion/catalogo/panel-categorias.{ts,css}` y `con-categorias.css` (nuevos),
+  `core/inventario.api.ts`, `inventario.{ts,html}` e `inventario-categorias.css`, `recetas.{ts,html}`,
+  `toppings.{ts,html}` y `toppings-tabla.css`.
+
 **Productos en pestañas: platos, insumos, recetas y toppings (31 dic 2026)**
 
 Pedido del dueño, con la captura de otro sistema (pestañas "Platos y bebidas, Combos, Insumos, Toppings"): no estar

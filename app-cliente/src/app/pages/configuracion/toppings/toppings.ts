@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 
 import { CatalogoApi, Categoria, Producto } from '../../../core/catalogo.api';
 import { PATRON_MONTO, aNumero, soles } from '../../../core/formato';
-import { GrupoOpciones, GrupoRequest, OpcionesApi, reglaDeGrupo } from '../../../core/opciones.api';
+import { GrupoOpciones, GrupoRequest, Opcion, OpcionesApi, reglaDeGrupo } from '../../../core/opciones.api';
+import { ClaveCategoria, ItemPanel, PanelCategorias } from '../catalogo/panel-categorias';
 
 /** Una opción mientras se edita: el precio es lo que se escribe. */
 interface Fila {
@@ -30,15 +30,16 @@ interface Borrador {
 /** Configuración > Toppings y opciones: los grupos, sus opciones con precio y en qué platos se ofrecen. */
 @Component({
   selector: 'app-toppings',
-  imports: [RouterLink],
+  imports: [PanelCategorias],
   templateUrl: './toppings.html',
-  styleUrls: ['./toppings.css', './toppings-formulario.css'],
+  styleUrls: ['./toppings.css', './toppings-formulario.css', './toppings-tabla.css', '../catalogo/con-categorias.css'],
 })
 export class Toppings implements OnInit {
   private readonly api = inject(OpcionesApi);
   private readonly catalogo = inject(CatalogoApi);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   private readonly dialogoBorrar = viewChild.required<ElementRef<HTMLDialogElement>>('dlgBorrar');
+  private readonly dialogoTopping = viewChild.required<ElementRef<HTMLDialogElement>>('dlgTopping');
 
   protected readonly soles = soles;
   protected readonly regla = reglaDeGrupo;
@@ -60,6 +61,142 @@ export class Toppings implements OnInit {
       .map((c) => ({ ...c, productos: this.productos().filter((p) => p.categoriaId === c.id && p.activo) }))
       .filter((c) => c.productos.length > 0),
   );
+
+  // Los grupos hacen de categorías: a la izquierda se elige uno y a la derecha se ven sus toppings.
+  protected readonly elegido = signal<ClaveCategoria>('TODAS');
+
+  protected readonly itemsPanel = computed<ItemPanel[]>(() => {
+    const grupos = this.grupos();
+    if (grupos.length === 0) {
+      return [];
+    }
+    return [
+      { clave: 'TODAS', nombre: 'Todos', cuenta: grupos.reduce((s, g) => s + g.opciones.length, 0) },
+      ...grupos.map((g) => ({ clave: g.id, nombre: g.nombre, cuenta: g.opciones.length, editable: true })),
+    ];
+  });
+
+  protected readonly grupoElegido = computed(() => this.grupos().find((g) => g.id === this.elegido()) ?? null);
+
+  /** Las filas de la tabla: los toppings del grupo elegido, o todos. */
+  protected readonly filas = computed(() => {
+    const grupo = this.grupoElegido();
+    return (grupo ? [grupo] : this.grupos()).flatMap((g) => g.opciones.map((o) => ({ grupo: g, opcion: o })));
+  });
+
+  /** Los nombres de los platos donde se ofrece el grupo. */
+  protected platosDe(g: GrupoOpciones): string {
+    return this.productos()
+      .filter((p) => p.activo && g.productoIds.includes(p.id))
+      .map((p) => p.nombre)
+      .join(', ');
+  }
+
+  protected editarGrupo(id: number): void {
+    this.abrir(this.grupos().find((g) => g.id === id) ?? null);
+  }
+
+  // ---------------------------------------------------------------------- un topping
+
+  /** La ventana de un topping: null = cerrada; opcionId null = nuevo. */
+  protected readonly topping = signal<{
+    opcionId: number | null;
+    grupoId: number;
+    nombre: string;
+    precio: string;
+    activo: boolean;
+  } | null>(null);
+
+  protected abrirTopping(fila: { grupo: GrupoOpciones; opcion: Opcion } | null): void {
+    const grupo = fila?.grupo ?? this.grupoElegido() ?? this.grupos()[0];
+    if (!grupo) {
+      return;
+    }
+    this.error.set('');
+    const o = fila?.opcion;
+    this.topping.set({
+      opcionId: o?.id ?? null,
+      grupoId: grupo.id,
+      nombre: o?.nombre ?? '',
+      precio: o && o.precio > 0 ? o.precio.toFixed(2) : '',
+      activo: o?.activo ?? true,
+    });
+    this.dialogoTopping().nativeElement.showModal();
+  }
+
+  protected cambiarTopping(cambio: { grupoId?: number; nombre?: string; precio?: string; activo?: boolean }): void {
+    this.topping.update((t) => (t ? { ...t, ...cambio } : t));
+  }
+
+  protected cerrarTopping(): void {
+    this.dialogoTopping().nativeElement.close();
+  }
+
+  protected esElUnico(grupoId: number): boolean {
+    return (this.grupos().find((g) => g.id === grupoId)?.opciones.length ?? 0) <= 1;
+  }
+
+  protected guardarTopping(): void {
+    const t = this.topping();
+    const grupo = this.grupos().find((g) => g.id === t?.grupoId);
+    if (!t || !grupo || this.ocupado()) {
+      return;
+    }
+    if (!t.nombre.trim()) {
+      this.error.set('Escribe el nombre del topping.');
+      return;
+    }
+    if (t.precio.trim() !== '' && !PATRON_MONTO.test(t.precio.trim())) {
+      this.error.set('Revisa el precio: un número como 2.50, o vacío si no cuesta más.');
+      return;
+    }
+    const nuevo = {
+      id: t.opcionId,
+      nombre: t.nombre.trim(),
+      precio: t.precio.trim() === '' ? 0 : aNumero(t.precio),
+      activo: t.activo,
+    };
+    const opciones = grupo.opciones.map((o) => (o.id === t.opcionId ? nuevo : { ...o }));
+    if (t.opcionId === null) {
+      opciones.push(nuevo as (typeof opciones)[number]);
+    }
+    this.guardarOpciones(grupo, opciones, () => this.cerrarTopping());
+  }
+
+  protected quitarTopping(): void {
+    const t = this.topping();
+    const grupo = this.grupos().find((g) => g.id === t?.grupoId);
+    if (t && grupo && t.opcionId !== null && !this.ocupado()) {
+      this.guardarOpciones(
+        grupo,
+        grupo.opciones.filter((o) => o.id !== t.opcionId),
+        () => this.cerrarTopping(),
+      );
+    }
+  }
+
+  /** "Se acabó" o "ya hay" sin abrir nada. */
+  protected alternarAgotado(fila: { grupo: GrupoOpciones; opcion: Opcion }): void {
+    if (!this.ocupado()) {
+      const opciones = fila.grupo.opciones.map((o) => (o.id === fila.opcion.id ? { ...o, activo: !o.activo } : { ...o }));
+      this.guardarOpciones(fila.grupo, opciones, () => {});
+    }
+  }
+
+  private guardarOpciones(grupo: GrupoOpciones, opciones: GrupoRequest['opciones'], alTerminar: () => void): void {
+    // Si se podían elegir todas, al agregar una se sigue pudiendo elegir todas.
+    const todas = grupo.maximo > 1 && grupo.maximo >= grupo.opciones.length;
+    this.enviar(
+      this.api.actualizar(grupo.id, {
+        nombre: grupo.nombre,
+        minimo: grupo.minimo,
+        maximo: todas ? Math.min(20, Math.max(grupo.maximo, opciones.length)) : grupo.maximo,
+        opciones,
+        productoIds: grupo.productoIds,
+      }),
+      alTerminar,
+    );
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -176,7 +313,13 @@ export class Toppings implements OnInit {
       this.error.set(pedido);
       return;
     }
-    this.enviar(b.id === null ? this.api.crear(pedido) : this.api.actualizar(b.id, pedido), () => this.cerrar());
+    this.enviar(b.id === null ? this.api.crear(pedido) : this.api.actualizar(b.id, pedido), () => {
+      // Un grupo recién creado queda a la vista.
+      if (b.id === null) {
+        this.elegido.set(this.grupos().find((g) => g.nombre === pedido.nombre)?.id ?? 'TODAS');
+      }
+      this.cerrar();
+    });
   }
 
   /** Lo escrito convertido en lo que se guarda, o el problema que hay que corregir. */
@@ -221,7 +364,10 @@ export class Toppings implements OnInit {
   protected borrar(): void {
     const g = this.aBorrar();
     if (g && !this.ocupado()) {
-      this.enviar(this.api.eliminar(g.id), () => this.cerrarBorrar());
+      this.enviar(this.api.eliminar(g.id), () => {
+        this.elegido.set('TODAS');
+        this.cerrarBorrar();
+      });
     }
   }
 

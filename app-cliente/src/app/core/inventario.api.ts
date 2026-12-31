@@ -42,6 +42,14 @@ export interface Insumo {
   estado: EstadoInsumo;
   /** Si ya tiene movimientos, su unidad de medida no se puede cambiar. */
   unidadFija: boolean;
+  /** null = sin categoría. */
+  categoriaId: number | null;
+}
+
+/** "Verduras", "Carnes"… */
+export interface CategoriaInsumo {
+  id: number;
+  nombre: string;
 }
 
 export interface InsumoDatos {
@@ -51,6 +59,7 @@ export interface InsumoDatos {
   activo: boolean;
   /** Solo se usa al crear. */
   stockInicial?: number;
+  categoriaId: number | null;
 }
 
 export type TipoMovimiento = 'ENTRADA' | 'SALIDA' | 'MERMA' | 'AJUSTE';
@@ -216,6 +225,22 @@ export const MAXIMO_LINEAS_RECETA = 30;
 export class InventarioApi {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_URL}/api/inventario`;
+
+  categorias(): Observable<CategoriaInsumo[]> {
+    return this.http.get<CategoriaInsumo[]>(`${this.base}/categorias`);
+  }
+
+  /** insumoIds: los que van en esa categoría; los demás que estaban quedan sin categoría. */
+  guardarCategoria(id: number | null, nombre: string, insumoIds: number[]): Observable<CategoriaInsumo[]> {
+    const datos = { nombre, insumoIds };
+    return id === null
+      ? this.http.post<CategoriaInsumo[]>(`${this.base}/categorias`, datos)
+      : this.http.put<CategoriaInsumo[]>(`${this.base}/categorias/${id}`, datos);
+  }
+
+  eliminarCategoria(id: number): Observable<CategoriaInsumo[]> {
+    return this.http.delete<CategoriaInsumo[]>(`${this.base}/categorias/${id}`);
+  }
 
   insumos(): Observable<Insumo[]> {
     return this.http.get<Insumo[]>(`${this.base}/insumos`);

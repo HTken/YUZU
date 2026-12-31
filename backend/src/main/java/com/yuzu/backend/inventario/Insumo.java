@@ -51,6 +51,10 @@ public class Insumo {
     @Column(nullable = false)
     private boolean activo = true;
 
+    /** La categoría del insumo (V39); null = sin categoría. */
+    @Column(name = "categoria_id")
+    private Long categoriaId;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

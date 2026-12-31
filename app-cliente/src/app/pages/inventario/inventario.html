@@ -11,6 +11,7 @@
       @if (!enProductos) {
         <a routerLink="/inventario/recetas" class="secundario como-boton">Recetas</a>
       }
+      <button type="button" class="secundario" (click)="abrirCategoria(null)">Nueva categoría</button>
       <button type="button" class="primario" (click)="nuevoInsumo()">Nuevo insumo</button>
     }
   </div>
@@ -41,7 +42,7 @@
     <p>{{ errorLista() }}</p>
     <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
   </div>
-} @else if (insumos().length === 0) {
+} @else if (insumos().length === 0 && categorias().length === 0) {
   <p class="aviso-estado">
     @if (esAdmin()) {
       Aún no tienes insumos. Crea el primero, por ejemplo "Arroz" o "Pollo", e indica cuánto hay hoy en el local.
@@ -50,124 +51,194 @@
     }
   </p>
 } @else {
-  <div class="herramientas">
-    <div class="filtros" role="group" aria-label="Mostrar">
-      <button
-        type="button"
-        class="chip"
-        [class.seleccionado]="filtro() === 'TODOS'"
-        [attr.aria-pressed]="filtro() === 'TODOS'"
-        (click)="elegirFiltro('TODOS')"
-      >
-        Todos <span class="cuenta">{{ conteo().todos }}</span>
-      </button>
-      <button
-        type="button"
-        class="chip bajo"
-        [class.seleccionado]="filtro() === 'BAJO'"
-        [attr.aria-pressed]="filtro() === 'BAJO'"
-        (click)="elegirFiltro('BAJO')"
-      >
-        Stock bajo <span class="cuenta" [class.alerta]="conteo().bajo > 0">{{ conteo().bajo }}</span>
-      </button>
-      <button
-        type="button"
-        class="chip agotado"
-        [class.seleccionado]="filtro() === 'AGOTADO'"
-        [attr.aria-pressed]="filtro() === 'AGOTADO'"
-        (click)="elegirFiltro('AGOTADO')"
-      >
-        Agotados <span class="cuenta" [class.alerta]="conteo().agotado > 0">{{ conteo().agotado }}</span>
-      </button>
-      @if (conteo().inactivo > 0) {
-        <button
-          type="button"
-          class="chip"
-          [class.seleccionado]="filtro() === 'INACTIVO'"
-          [attr.aria-pressed]="filtro() === 'INACTIVO'"
-          (click)="elegirFiltro('INACTIVO')"
-        >
-          Inactivos <span class="cuenta">{{ conteo().inactivo }}</span>
-        </button>
-      }
-    </div>
-
-    <div class="buscador">
-      <label for="buscar" class="oculto">Buscar un insumo</label>
-      <input
-        id="buscar"
-        type="search"
-        placeholder="Buscar insumo"
-        autocomplete="off"
-        [value]="busqueda()"
-        (input)="buscar($any($event.target).value)"
-      />
-    </div>
-  </div>
-
-  @if (visibles().length === 0) {
-    <p class="aviso-estado">
-      @if (busqueda().trim() !== '') {
-        Ningún insumo coincide con "{{ busqueda().trim() }}".
-      } @else if (filtro() === 'BAJO') {
-        Ningún insumo tiene el stock bajo. Todo en orden.
-      } @else if (filtro() === 'AGOTADO') {
-        No hay insumos agotados.
-      } @else {
-        No hay insumos para mostrar aquí.
-      }
-    </p>
-  } @else {
-    <div class="tabla-contenedor">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Insumo</th>
-            <th scope="col" class="derecha">Stock</th>
-            <th scope="col" class="derecha">Mínimo</th>
-            <th scope="col">Estado</th>
-            <th scope="col"><span class="oculto">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (i of visibles(); track i.id) {
-            <tr [class.fila-bajo]="i.estado === 'BAJO'" [class.fila-agotado]="i.estado === 'AGOTADO'">
-              <td>
-                <span class="nombre">{{ i.nombre }}</span>
-              </td>
-              <td class="derecha cantidad">{{ conUnidad(i.stockActual, i.unidad) }}</td>
-              <td class="derecha cantidad suave">
-                @if (i.stockMinimo > 0) {
-                  {{ conUnidad(i.stockMinimo, i.unidad) }}
-                } @else {
-                  —
-                }
-              </td>
-              <td>
-                <span class="estado" [attr.data-estado]="i.estado">{{ textoEstado(i) }}</span>
-              </td>
-              <td class="acciones">
-                @if (i.activo) {
-                  <button type="button" class="enlace" (click)="abrirMovimiento(i)">
-                    Movimiento<span class="oculto"> de {{ i.nombre }}</span>
-                  </button>
-                }
-                <button type="button" class="enlace" (click)="verHistorial(i)">
-                  Historial<span class="oculto"> de {{ i.nombre }}</span>
-                </button>
-                @if (esAdmin()) {
-                  <button type="button" class="enlace" (click)="editarInsumo(i)">
-                    Editar<span class="oculto"> {{ i.nombre }}</span>
-                  </button>
-                }
-              </td>
-            </tr>
+  <div class="con-categorias">
+    <app-panel-categorias
+      [items]="itemsPanel()"
+      [elegida]="categoria()"
+      [vacio]="
+        esAdmin()
+          ? 'Aún no tienes categorías. Crea la primera con «Nueva categoría», por ejemplo «Verduras» o «Carnes».'
+          : 'Todavía no hay categorías.'
+      "
+      (elegir)="elegirCategoria($event)"
+      (editar)="abrirCategoria($event)"
+    />
+    <section aria-label="Insumos">
+      <div class="herramientas">
+        <div class="filtros" role="group" aria-label="Mostrar">
+          <button
+            type="button"
+            class="chip"
+            [class.seleccionado]="filtro() === 'TODOS'"
+            [attr.aria-pressed]="filtro() === 'TODOS'"
+            (click)="elegirFiltro('TODOS')"
+          >
+            Todos <span class="cuenta">{{ conteo().todos }}</span>
+          </button>
+          <button
+            type="button"
+            class="chip bajo"
+            [class.seleccionado]="filtro() === 'BAJO'"
+            [attr.aria-pressed]="filtro() === 'BAJO'"
+            (click)="elegirFiltro('BAJO')"
+          >
+            Stock bajo <span class="cuenta" [class.alerta]="conteo().bajo > 0">{{ conteo().bajo }}</span>
+          </button>
+          <button
+            type="button"
+            class="chip agotado"
+            [class.seleccionado]="filtro() === 'AGOTADO'"
+            [attr.aria-pressed]="filtro() === 'AGOTADO'"
+            (click)="elegirFiltro('AGOTADO')"
+          >
+            Agotados <span class="cuenta" [class.alerta]="conteo().agotado > 0">{{ conteo().agotado }}</span>
+          </button>
+          @if (conteo().inactivo > 0) {
+            <button
+              type="button"
+              class="chip"
+              [class.seleccionado]="filtro() === 'INACTIVO'"
+              [attr.aria-pressed]="filtro() === 'INACTIVO'"
+              (click)="elegirFiltro('INACTIVO')"
+            >
+              Inactivos <span class="cuenta">{{ conteo().inactivo }}</span>
+            </button>
           }
-        </tbody>
-      </table>
-    </div>
-  }
+        </div>
+
+        <div class="buscador">
+          <label for="buscar" class="oculto">Buscar un insumo</label>
+          <input
+            id="buscar"
+            type="search"
+            placeholder="Buscar insumo"
+            autocomplete="off"
+            [value]="busqueda()"
+            (input)="buscar($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      @if (visibles().length === 0) {
+        <p class="aviso-estado">
+          @if (busqueda().trim() !== '') {
+            Ningún insumo coincide con "{{ busqueda().trim() }}".
+          } @else if (filtro() === 'BAJO') {
+            Ningún insumo tiene el stock bajo. Todo en orden.
+          } @else if (filtro() === 'AGOTADO') {
+            No hay insumos agotados.
+          } @else if (categoria() !== 'TODAS' && esAdmin()) {
+            Esta categoría todavía no tiene insumos. Créalos con «Nuevo insumo», o márcalos con «Editar» en la lista
+            de categorías.
+          } @else {
+            No hay insumos para mostrar aquí.
+          }
+        </p>
+      } @else {
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Insumo</th>
+                <th scope="col" class="derecha">Stock</th>
+                <th scope="col" class="derecha">Mínimo</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of visibles(); track i.id) {
+                <tr [class.fila-bajo]="i.estado === 'BAJO'" [class.fila-agotado]="i.estado === 'AGOTADO'">
+                  <td>
+                    <span class="nombre">{{ i.nombre }}</span>
+                    @if (categoria() === 'TODAS' && i.categoriaId !== null) {
+                      <small class="categoria-insumo">{{ nombreCategoria(i.categoriaId) }}</small>
+                    }
+                  </td>
+                  <td class="derecha cantidad">{{ conUnidad(i.stockActual, i.unidad) }}</td>
+                  <td class="derecha cantidad suave">
+                    @if (i.stockMinimo > 0) {
+                      {{ conUnidad(i.stockMinimo, i.unidad) }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    <span class="estado" [attr.data-estado]="i.estado">{{ textoEstado(i) }}</span>
+                  </td>
+                  <td class="acciones">
+                    @if (i.activo) {
+                      <button type="button" class="enlace" (click)="abrirMovimiento(i)">
+                        Movimiento<span class="oculto"> de {{ i.nombre }}</span>
+                      </button>
+                    }
+                    <button type="button" class="enlace" (click)="verHistorial(i)">
+                      Historial<span class="oculto"> de {{ i.nombre }}</span>
+                    </button>
+                    @if (esAdmin()) {
+                      <button type="button" class="enlace" (click)="editarInsumo(i)">
+                        Editar<span class="oculto"> {{ i.nombre }}</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
 }
+
+<!-- ===================== Crear o editar una categoría ===================== -->
+<dialog #dlgCategoria class="dialogo-categoria" aria-labelledby="titulo-categoria" (close)="editandoCategoria.set(null)">
+  @if (editandoCategoria(); as c) {
+    <form (submit)="$event.preventDefault(); guardarCategoria()" novalidate>
+      <h2 id="titulo-categoria">{{ c.id === null ? 'Nueva categoría' : 'Editar categoría' }}</h2>
+      <div class="campo">
+        <label for="c-nombre">Nombre</label>
+        <input id="c-nombre" type="text" maxlength="40" placeholder="Verduras, Carnes, Abarrotes…" [value]="c.nombre" (input)="escribirCategoria($any($event.target).value)" />
+      </div>
+
+      <fieldset class="en-categoria">
+        <legend>¿Qué insumos van aquí?</legend>
+        @for (i of insumos(); track i.id) {
+          @if (i.activo) {
+            <label>
+              <input type="checkbox" [checked]="c.insumos.has(i.id)" (change)="marcarEnCategoria(i.id, $any($event.target).checked)" />
+              {{ i.nombre }}
+              @if (i.categoriaId !== null && i.categoriaId !== c.id) {
+                <small>(en {{ nombreCategoria(i.categoriaId) }})</small>
+              }
+            </label>
+          }
+        } @empty {
+          <p class="ayuda">Todavía no tienes insumos. Puedes elegir la categoría al crear cada uno.</p>
+        }
+      </fieldset>
+
+      @if (errorCategoria()) {
+        <p class="error" role="alert">{{ errorCategoria() }}</p>
+      }
+      @if (confirmaBorrar()) {
+        <p class="aviso-borrar">¿Eliminar la categoría? Sus insumos no se borran: quedan sin categoría.</p>
+      }
+
+      <div class="botones">
+        @if (c.id !== null) {
+          @if (confirmaBorrar()) {
+            <button type="button" class="enlace eliminar-categoria" [disabled]="guardando()" (click)="borrarCategoria()">Sí, eliminar</button>
+          } @else {
+            <button type="button" class="enlace eliminar-categoria" (click)="confirmaBorrar.set(true)">Eliminar categoría</button>
+          }
+        }
+        <button type="button" class="secundario" (click)="cerrar(dlgCategoria)">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </form>
+  }
+</dialog>
 
 <!-- ===================== Crear o editar un insumo ===================== -->
 <dialog #dlgInsumo aria-labelledby="titulo-insumo">
@@ -180,6 +251,16 @@
       @if (formInsumo.controls.nombre.touched && formInsumo.controls.nombre.invalid) {
         <small class="aviso">Escribe el nombre del insumo (máximo 80 caracteres)</small>
       }
+    </div>
+
+    <div class="campo">
+      <label for="i-categoria">Categoría</label>
+      <select id="i-categoria" formControlName="categoriaId">
+        <option [ngValue]="0">Sin categoría</option>
+        @for (c of categorias(); track c.id) {
+          <option [ngValue]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
     </div>
 
     <div class="campo">

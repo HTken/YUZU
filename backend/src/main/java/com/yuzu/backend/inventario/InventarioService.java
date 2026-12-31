@@ -30,17 +30,30 @@ public class InventarioService {
     private final RecetaRepository recetas;
     private final UsuarioRepository usuarios;
     private final SuscripcionService suscripcion;
+    private final CategoriaInsumoRepository categorias;
 
     public InventarioService(InsumoRepository insumos,
                              MovimientoInsumoRepository movimientos,
                              RecetaRepository recetas,
                              UsuarioRepository usuarios,
-                             SuscripcionService suscripcion) {
+                             SuscripcionService suscripcion,
+                             CategoriaInsumoRepository categorias) {
         this.insumos = insumos;
         this.movimientos = movimientos;
         this.recetas = recetas;
         this.usuarios = usuarios;
         this.suscripcion = suscripcion;
+        this.categorias = categorias;
+    }
+
+    /** La categoría elegida, que tiene que ser de este restaurante (o ninguna). */
+    private Long categoria(Long restauranteId, Long id) {
+        if (id == null) {
+            return null;
+        }
+        return categorias.findByIdAndRestauranteId(id, restauranteId)
+                .map(CategoriaInsumo::getId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Categoría no encontrada"));
     }
 
     @Transactional(readOnly = true)
@@ -80,6 +93,7 @@ public class InventarioService {
         insumo.setStockMinimo(minimo);
         insumo.setStockActual(inicial);
         insumo.setActivo(request.activo());
+        insumo.setCategoriaId(categoria(restauranteId, request.categoriaId()));
         insumos.save(insumo);
 
         // Lo que ya había en el local queda como el primer movimiento, para que el historial cuadre desde el inicio.
@@ -123,6 +137,7 @@ public class InventarioService {
         insumo.setUnidad(unidad);
         insumo.setStockMinimo(minimo);
         insumo.setActivo(request.activo());
+        insumo.setCategoriaId(categoria(restauranteId, request.categoriaId()));
         insumos.save(insumo);
         return InsumoDto.desde(insumo, unidadFija);
     }

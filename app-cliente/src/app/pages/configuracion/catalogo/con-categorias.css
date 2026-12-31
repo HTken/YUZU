@@ -1,0 +1,17 @@
+/* Categorías a la izquierda y la lista a la derecha (Insumos, Recetas y Toppings). */
+.con-categorias {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.con-categorias > * {
+  min-width: 0;
+}
+
+@media (max-width: 880px) {
+  .con-categorias {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

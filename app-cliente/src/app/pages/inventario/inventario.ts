@@ -7,6 +7,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { PATRON_MONTO, aNumero, fechaHora, normalizar, soles } from '../../core/formato';
 import {
+  CategoriaInsumo,
   Insumo,
   InsumoDatos,
   InventarioApi,
@@ -25,6 +26,7 @@ import {
   etiquetaTipo,
 } from '../../core/inventario.api';
 import { PlanService } from '../../core/plan.service';
+import { ClaveCategoria, ItemPanel, PanelCategorias } from '../configuracion/catalogo/panel-categorias';
 
 type Filtro = 'TODOS' | 'BAJO' | 'AGOTADO' | 'INACTIVO';
 
@@ -39,9 +41,9 @@ interface VistaCalculo {
 /** Inventario: insumos con su stock, entradas, salidas, mermas, ajustes por conteo y alertas de stock bajo. */
 @Component({
   selector: 'app-inventario',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PanelCategorias],
   templateUrl: './inventario.html',
-  styleUrls: ['./inventario.css', './tabla-celular.css'],
+  styleUrls: ['./inventario.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css', './inventario-categorias.css'],
 })
 export class Inventario implements OnInit {
   /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
@@ -53,6 +55,7 @@ export class Inventario implements OnInit {
   private readonly dialogoInsumo = viewChild.required<ElementRef<HTMLDialogElement>>('dlgInsumo');
   private readonly dialogoMovimiento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgMovimiento');
   private readonly dialogoHistorial = viewChild.required<ElementRef<HTMLDialogElement>>('dlgHistorial');
+  private readonly dialogoCategoria = viewChild.required<ElementRef<HTMLDialogElement>>('dlgCategoria');
 
   protected readonly planes = inject(PlanService);
 
@@ -75,8 +78,128 @@ export class Inventario implements OnInit {
   protected readonly filtro = signal<Filtro>('TODOS');
   protected readonly busqueda = signal('');
 
+  // ------------------------------------------------------------------ categorías
+
+  protected readonly categorias = signal<CategoriaInsumo[]>([]);
+  protected readonly categoria = signal<ClaveCategoria>('TODAS');
+
+  /** La lista de la izquierda: todas, cada categoría y, si hay, los que no tienen. */
+  protected readonly itemsPanel = computed<ItemPanel[]>(() => {
+    const activos = this.insumos().filter((i) => i.activo);
+    if (this.categorias().length === 0) {
+      return [];
+    }
+    const sin = activos.filter((i) => i.categoriaId === null).length;
+    return [
+      { clave: 'TODAS', nombre: 'Todas', cuenta: activos.length },
+      ...this.categorias().map((c) => ({
+        clave: c.id,
+        nombre: c.nombre,
+        cuenta: activos.filter((i) => i.categoriaId === c.id).length,
+        editable: this.esAdmin(),
+      })),
+      ...(sin > 0 ? [{ clave: 'SIN' as const, nombre: 'Sin categoría', cuenta: sin }] : []),
+    ];
+  });
+
+  /** Los insumos de la categoría elegida (los filtros y el buscador van sobre estos). */
+  private readonly deLaCategoria = computed(() => {
+    const c = this.categoria();
+    return this.insumos().filter(
+      (i) => c === 'TODAS' || (c === 'SIN' ? i.categoriaId === null : i.categoriaId === c),
+    );
+  });
+
+  protected elegirCategoria(c: ClaveCategoria): void {
+    this.categoria.set(c);
+    if (this.filtro() === 'INACTIVO') {
+      this.filtro.set('TODOS');
+    }
+  }
+
+  protected nombreCategoria(id: number | null): string {
+    return this.categorias().find((c) => c.id === id)?.nombre ?? '';
+  }
+
+  /** La ventana de una categoría: null = cerrada; id null = nueva. */
+  protected readonly editandoCategoria = signal<{ id: number | null; nombre: string; insumos: ReadonlySet<number> } | null>(
+    null,
+  );
+  protected readonly errorCategoria = signal('');
+  protected readonly confirmaBorrar = signal(false);
+
+  protected abrirCategoria(id: number | null): void {
+    const actual = this.categorias().find((c) => c.id === id);
+    this.errorCategoria.set('');
+    this.confirmaBorrar.set(false);
+    this.editandoCategoria.set({
+      id: actual?.id ?? null,
+      nombre: actual?.nombre ?? '',
+      insumos: new Set(actual ? this.insumos().filter((i) => i.categoriaId === actual.id).map((i) => i.id) : []),
+    });
+    this.dialogoCategoria().nativeElement.showModal();
+  }
+
+  protected escribirCategoria(nombre: string): void {
+    this.editandoCategoria.update((c) => (c ? { ...c, nombre } : c));
+  }
+
+  protected marcarEnCategoria(id: number, marcado: boolean): void {
+    this.editandoCategoria.update((c) => {
+      if (!c) {
+        return c;
+      }
+      const insumos = new Set(c.insumos);
+      if (marcado) {
+        insumos.add(id);
+      } else {
+        insumos.delete(id);
+      }
+      return { ...c, insumos };
+    });
+  }
+
+  protected guardarCategoria(): void {
+    const c = this.editandoCategoria();
+    if (!c || this.guardando()) {
+      return;
+    }
+    if (!c.nombre.trim()) {
+      this.errorCategoria.set('Escribe el nombre de la categoría, por ejemplo «Verduras».');
+      return;
+    }
+    this.enviarCategoria(this.api.guardarCategoria(c.id, c.nombre.trim(), [...c.insumos]), `Categoría guardada: ${c.nombre.trim()}.`);
+  }
+
+  protected borrarCategoria(): void {
+    const c = this.editandoCategoria();
+    if (!c || c.id === null || this.guardando()) {
+      return;
+    }
+    this.categoria.set('TODAS');
+    this.enviarCategoria(this.api.eliminarCategoria(c.id), 'Categoría eliminada. Sus insumos quedaron sin categoría.');
+  }
+
+  private enviarCategoria(peticion: Observable<CategoriaInsumo[]>, aviso: string): void {
+    this.guardando.set(true);
+    this.errorCategoria.set('');
+    peticion.subscribe({
+      next: (categorias) => {
+        this.guardando.set(false);
+        this.categorias.set(categorias);
+        this.dialogoCategoria().nativeElement.close();
+        this.aviso.set(aviso);
+        this.cargar(true);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.guardando.set(false);
+        this.errorCategoria.set(e.error?.mensaje ?? 'No se pudo guardar. Inténtalo de nuevo.');
+      },
+    });
+  }
+
   protected readonly conteo = computed(() => {
-    const lista = this.insumos();
+    const lista = this.deLaCategoria();
     return {
       todos: lista.filter((i) => i.activo).length,
       bajo: lista.filter((i) => i.estado === 'BAJO').length,
@@ -89,7 +212,7 @@ export class Inventario implements OnInit {
     const filtro = this.filtro();
     const texto = normalizar(this.busqueda());
 
-    return this.insumos().filter((i) => {
+    return this.deLaCategoria().filter((i) => {
       const coincideFiltro = filtro === 'TODOS' ? i.activo : i.estado === filtro;
       return coincideFiltro && (texto === '' || normalizar(i.nombre).includes(texto));
     });
@@ -109,6 +232,8 @@ export class Inventario implements OnInit {
     stockMinimo: ['0', [Validators.required, Validators.pattern(PATRON_CANTIDAD)]],
     stockInicial: ['', Validators.pattern(PATRON_CANTIDAD)],
     activo: [true],
+    /** 0 = sin categoría. */
+    categoriaId: [0],
   });
 
   // ------------------------------------------------------------------ movimiento
@@ -186,6 +311,7 @@ export class Inventario implements OnInit {
     }
     this.errorLista.set('');
 
+    this.api.categorias().subscribe({ next: (c) => this.categorias.set(c), error: () => {} });
     this.api.insumos().subscribe({
       next: (lista) => {
         this.insumos.set(lista);
@@ -217,7 +343,15 @@ export class Inventario implements OnInit {
   protected nuevoInsumo(): void {
     this.editando.set(null);
     this.errorForm.set('');
-    this.formInsumo.reset({ nombre: '', unidad: 'KG', stockMinimo: '0', stockInicial: '', activo: true });
+    const c = this.categoria();
+    this.formInsumo.reset({
+      nombre: '',
+      unidad: 'KG',
+      stockMinimo: '0',
+      stockInicial: '',
+      activo: true,
+      categoriaId: typeof c === 'number' ? c : 0,
+    });
     this.formInsumo.controls.unidad.enable();
     this.dialogoInsumo().nativeElement.showModal();
   }
@@ -231,6 +365,7 @@ export class Inventario implements OnInit {
       stockMinimo: String(insumo.stockMinimo),
       stockInicial: '',
       activo: insumo.activo,
+      categoriaId: insumo.categoriaId ?? 0,
     });
     // Con movimientos, la unidad ya no se cambia: el stock guardado dejaría de tener sentido.
     if (insumo.unidadFija) {
@@ -267,6 +402,7 @@ export class Inventario implements OnInit {
       unidad: v.unidad,
       stockMinimo: aNumero(v.stockMinimo),
       activo: v.activo,
+      categoriaId: v.categoriaId || null,
     };
     if (!editando) {
       datos.stockInicial = inicial === '' ? 0 : aNumero(inicial);
