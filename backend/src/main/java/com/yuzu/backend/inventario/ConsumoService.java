@@ -10,6 +10,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.Tiempo;
 
 /**
@@ -26,7 +27,11 @@ public class ConsumoService {
     private final InsumoRepository insumos;
     private final MovimientoInsumoRepository movimientos;
 
-    public ConsumoService(RecetaRepository recetas, InsumoRepository insumos, MovimientoInsumoRepository movimientos) {
+    private final ProductoRepository productos;
+
+    public ConsumoService(RecetaRepository recetas, InsumoRepository insumos, MovimientoInsumoRepository movimientos,
+                          ProductoRepository productos) {
+        this.productos = productos;
         this.recetas = recetas;
         this.insumos = insumos;
         this.movimientos = movimientos;
@@ -43,6 +48,11 @@ public class ConsumoService {
         for (ConsumoProducto v : vendidos) {
             porProducto.merge(v.productoId(), v.cantidad(), Integer::sum);
         }
+        if (porProducto.isEmpty()) {
+            return;
+        }
+        // Con "Descontar inventario al vender" apagado, la receta de ese producto no mueve el stock.
+        productos.idsSinDescuento(restauranteId, porProducto.keySet()).forEach(porProducto::remove);
         if (porProducto.isEmpty()) {
             return;
         }

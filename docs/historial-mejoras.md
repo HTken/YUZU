@@ -4,6 +4,34 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**La receta dentro del producto (31 dic 2026)**
+
+Pedido del dueño, con un ejemplo de la ventana que quería: que la receta esté en Platos y bebidas, al editar el plato,
+"todo ordenado".
+
+- La ventana **Editar / Nuevo producto** tiene dos columnas (en celular, una debajo de la otra): "Datos generales" y
+  "Receta e insumos", con **costo de receta**, **margen bruto**, cada insumo con su costo, y la fila "Elige un insumo /
+  cantidad / + Agregar". Se guarda todo con un solo botón.
+- El costo de cada insumo es el de su **última compra o entrada con precio** (igual que el informe de margen). Si a
+  alguno le falta, el costo y el margen salen "—" y dice cuál es. El margen es sobre el precio de venta, sin separar
+  IGV. Los costos solo los ve el administrador.
+- **"Descontar inventario al vender"** (nuevo): apagado, al cobrar no se descuenta el stock de ese plato; la receta se
+  queda para ver su costo. Encendido por defecto.
+- Se quitó la pestaña **Recetas** de Productos (la lista tiene la columna "Receta"). La página **Inventario > Recetas**
+  sigue como estaba.
+- Si el producto se guarda pero la receta falla, la ventana lo dice y queda editando ese producto (no crea otro).
+
+**Verificado de verdad:** `mvn clean test` (357, incluida `RecetaDelProductoTest`: costos, permisos, aislamiento y que
+con el interruptor apagado vender no mueve el stock), `ng build` de los 2 frontends y un recorrido en navegador
+(Playwright) en computadora (oscuro y claro), celular y rol cocina. **No probado:** en la PC del dueño.
+
+**Archivos:**
+- `backend/`: `V40__productos_descuenta_inventario.sql`; `inventario/CostoInsumoDto` (nuevo), `RecetaDto`,
+  `RecetaRequest`, `RecetasService`, `RecetasController`, `ConsumoService`; `catalogo/Producto`, `ProductoRepository`,
+  `CopiaCartaService`; `RecetaDelProductoTest`.
+- `app-cliente/`: `configuracion/productos/receta-producto.{ts,html,css}` y `productos-editar.css` (nuevos),
+  `productos.{ts,html}`, `core/inventario.api.ts`, `catalogo/catalogo.ts`, `app.routes.ts`, `inventario/recetas.{ts,html}`.
+
 **Categorías en Insumos, Recetas y Toppings (31 dic 2026)**
 
 Pedido del dueño, con capturas de las tres pestañas: que tengan categorías, "como el de los productos", para que no

@@ -1,0 +1,248 @@
+/* La receta dentro de la ventana del producto. */
+.receta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+h3 {
+  margin: 0;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-size: 1.05rem;
+}
+
+.descontar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.descontar input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--noche-acento, var(--hoja));
+}
+
+.explicacion,
+.nota,
+.vacio {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.vacio a {
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 700;
+}
+
+.totales {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 10px;
+}
+
+.total span {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.total strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.total.margen {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--hoja-suave);
+}
+
+.total.margen strong,
+.total.margen span {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.total.margen.negativo strong {
+  color: var(--error);
+}
+
+.lineas {
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 10px;
+}
+
+.linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 36px 76px 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.que strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.que small {
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+input.cantidad,
+select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--borde);
+  border-radius: 9px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+}
+
+input.cantidad {
+  text-align: right;
+}
+
+input.cantidad:focus-visible,
+select:focus-visible,
+.quitar:focus-visible,
+.boton-agregar:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 1px;
+}
+
+.unidad {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.costo-linea {
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quitar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.quitar:hover {
+  background: var(--noche-rojo-suave, #fdecea);
+  color: var(--error);
+}
+
+.quitar svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sin-lineas {
+  margin: 0;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.fila-agregar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 28px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.boton-agregar {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.error {
+  margin: 10px 0 0;
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* En celular, cada insumo en dos renglones. */
+@media (max-width: 560px) {
+  .linea {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px;
+    grid-template-areas:
+      'que que que quitar'
+      'cantidad unidad costo costo';
+  }
+
+  .que {
+    grid-area: que;
+  }
+
+  input.cantidad {
+    grid-area: cantidad;
+  }
+
+  .linea .unidad {
+    grid-area: unidad;
+  }
+
+  .costo-linea {
+    grid-area: costo;
+  }
+
+  .quitar {
+    grid-area: quitar;
+  }
+
+  .fila-agregar {
+    grid-template-columns: minmax(0, 1fr) 40px auto;
+  }
+
+  .fila-agregar select {
+    grid-column: 1 / -1;
+  }
+
+  .fila-agregar input.cantidad {
+    grid-area: auto;
+  }
+}

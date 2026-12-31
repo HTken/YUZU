@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta, datos
 del negocio y toppings u opciones de los platos.
-Migraciones Flyway: `V2` a `V39` (la última es `V39__categorias_insumo.sql`; la próxima será `V40__...`).
+Migraciones Flyway: `V2` a `V40` (la última es `V40__productos_descuenta_inventario.sql`; la próxima será `V41__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,11 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 31 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V39` (la próxima, `V40`). `mvn clean test`: 356 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V40` (la próxima, `V41`). `mvn clean test`: 357 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **31 dic 2026: la receta está dentro de cada plato** (Productos > Editar: datos a la izquierda, receta a la derecha
+    con costo, margen y "Descontar inventario al vender"). Ya no hay pestaña Recetas; Inventario > Recetas sigue. Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **31 dic 2026: categorías en Insumos, Recetas y Toppings**, con la misma lista a la izquierda que los platos
     (Insumos tiene categorías propias; Recetas usa las de la carta; en Toppings cada grupo es una categoría). Ver
     `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
@@ -164,7 +167,7 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V40__...`). Nunca se edita una migración ya aplicada.
+  (`V41__...`). Nunca se edita una migración ya aplicada.
 - Toppings: `pedido_items.precio_unitario` **ya incluye** las opciones elegidas y `pedido_items.opciones` es la copia de
   lo elegido; no se recalcula desde la carta (solo al cambiar opciones de algo sin enviar).
 - Soporte: cada restaurante puede tener una cuenta escondida (`usuarios.soporte`). Toda consulta que **liste o cuente

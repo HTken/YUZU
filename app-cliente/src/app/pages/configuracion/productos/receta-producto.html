@@ -1,0 +1,128 @@
+<section class="receta" aria-labelledby="titulo-receta-producto">
+  <div class="receta-cabecera">
+    <h3 id="titulo-receta-producto">Receta e insumos</h3>
+    @if (estado() === 'LISTA') {
+      <label class="descontar">
+        <input type="checkbox" [checked]="descontar()" (change)="cambiarDescontar($any($event.target).checked)" />
+        Descontar inventario al vender
+      </label>
+    }
+  </div>
+
+  @if (estado() === 'CARGANDO') {
+    <p class="vacio">Cargando la receta…</p>
+  } @else if (estado() === 'ERROR') {
+    <p class="error" role="alert">{{ mensajeCarga() }} Si guardas ahora, la receta queda como estaba.</p>
+    <button type="button" class="boton-agregar" (click)="cargar()">Reintentar</button>
+  } @else {
+    <p class="explicacion">
+      @if (descontar()) {
+        Al cobrar una cuenta, el sistema descuenta estos insumos del inventario.
+      } @else {
+        Apagado: al vender no se descuenta nada. La receta solo sirve para ver su costo.
+      }
+      Las cantidades son para <strong>una unidad</strong> del producto.
+    </p>
+
+    @if (insumos().length === 0) {
+      <p class="vacio">
+        Para armar la receta primero crea tus insumos en
+        <a routerLink="/configuracion/productos/insumos">la pestaña Insumos</a>.
+      </p>
+    } @else {
+      <div class="totales">
+        <div class="total">
+          <span>Costo de receta</span>
+          <strong>{{ costo() === null ? '—' : soles(costo()!) }}</strong>
+        </div>
+        <div class="total margen" [class.negativo]="(margen() ?? 0) < 0">
+          <span>Margen bruto</span>
+          <strong>{{ margen() === null ? '—' : margen()!.toFixed(1) + ' %' }}</strong>
+        </div>
+      </div>
+      @if (sinPrecio()) {
+        <p class="nota">
+          Falta el precio de: {{ sinPrecio() }}. Sale de su última compra o entrada con costo.
+        </p>
+      }
+
+      <div class="lineas">
+        @for (l of lineas(); track l.insumoId) {
+          <div class="linea">
+            <div class="que">
+              <strong>{{ insumo(l.insumoId)?.nombre }}{{ insumo(l.insumoId)?.activo === false ? ' (inactivo)' : '' }}</strong>
+              <small>
+                @if (costoUnitario(l.insumoId) !== null) {
+                  Costo unit.: {{ soles(costoUnitario(l.insumoId)!, true) }} / {{ unidad(l.insumoId) }}
+                } @else {
+                  Sin precio de compra
+                }
+              </small>
+            </div>
+            <input
+              class="cantidad"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [attr.aria-label]="'Cantidad de ' + insumo(l.insumoId)?.nombre"
+              [value]="l.cantidad"
+              (input)="escribirCantidad(l.insumoId, $any($event.target).value)"
+              (keydown.enter)="$event.preventDefault()"
+            />
+            <span class="unidad">{{ unidad(l.insumoId) }}</span>
+            <span class="costo-linea">{{ costoLinea(l) === null ? '—' : soles(costoLinea(l)!) }}</span>
+            <button
+              type="button"
+              class="quitar"
+              [attr.aria-label]="'Quitar ' + insumo(l.insumoId)?.nombre"
+              title="Quitar"
+              (click)="quitar(l.insumoId)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+              </svg>
+            </button>
+          </div>
+        } @empty {
+          <p class="vacio sin-lineas">Este producto todavía no tiene insumos.</p>
+        }
+
+        <div class="fila-agregar">
+          <select aria-label="Insumo para agregar" (change)="elegirNuevo($any($event.target).value)">
+            <option value="" [selected]="nuevoInsumo() === null">Elige un insumo</option>
+            @for (g of grupos(); track g.nombre) {
+              @if (g.nombre) {
+                <optgroup [label]="g.nombre">
+                  @for (i of g.insumos; track i.id) {
+                    <option [value]="i.id" [selected]="i.id === nuevoInsumo()">{{ textoOpcion(i) }}</option>
+                  }
+                </optgroup>
+              } @else {
+                @for (i of g.insumos; track i.id) {
+                  <option [value]="i.id" [selected]="i.id === nuevoInsumo()">{{ textoOpcion(i) }}</option>
+                }
+              }
+            }
+          </select>
+          <input
+            class="cantidad"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Cantidad"
+            aria-label="Cantidad del insumo para agregar"
+            [value]="nuevaCantidad()"
+            (input)="escribirNueva($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); agregar()"
+          />
+          <span class="unidad">{{ unidad(nuevoInsumo()) }}</span>
+          <button type="button" class="boton-agregar" (click)="agregar()">+ Agregar</button>
+        </div>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  }
+</section>

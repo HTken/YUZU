@@ -156,12 +156,8 @@ export const routes: Routes = [
                 data: { enProductos: true },
                 loadComponent: () => import('./pages/inventario/inventario').then((m) => m.Inventario),
               },
-              {
-                path: 'recetas',
-                canActivate: [soloRoles('ADMIN')],
-                data: { enProductos: true },
-                loadComponent: () => import('./pages/inventario/recetas').then((m) => m.Recetas),
-              },
+              // La receta ahora está dentro de cada plato.
+              { path: 'recetas', redirectTo: '' },
               {
                 path: 'toppings',
                 canActivate: [soloRoles('ADMIN')],

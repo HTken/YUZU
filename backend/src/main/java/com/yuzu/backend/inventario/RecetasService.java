@@ -14,8 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.informes.CalculosDetalle;
+import com.yuzu.backend.informes.InformesRepositorio;
 
 /**
  * Recetas: qué insumos gasta cada producto. El restaurante sale siempre del token (SesionActual) y el producto y
@@ -28,7 +31,11 @@ public class RecetasService {
     private final InsumoRepository insumos;
     private final ProductoRepository productos;
 
-    public RecetasService(RecetaRepository recetas, InsumoRepository insumos, ProductoRepository productos) {
+    private final InformesRepositorio informes;
+
+    public RecetasService(RecetaRepository recetas, InsumoRepository insumos, ProductoRepository productos,
+                          InformesRepositorio informes) {
+        this.informes = informes;
         this.recetas = recetas;
         this.insumos = insumos;
         this.productos = productos;
@@ -43,7 +50,7 @@ public class RecetasService {
     @Transactional(readOnly = true)
     public RecetaDto obtener(Long productoId) {
         Long restauranteId = SesionActual.restauranteId();
-        exigirProducto(productoId, restauranteId);
+        Producto producto = exigirProducto(productoId, restauranteId);
 
         List<RecetaLinea> lineas = recetas.findByRestauranteIdAndProductoIdOrderByIdAsc(restauranteId, productoId);
         Set<Long> ids = new HashSet<>();
@@ -58,14 +65,22 @@ public class RecetasService {
             resultado.add(new RecetaDto.Linea(l.getInsumoId(), insumo.getNombre(), insumo.getUnidad(),
                     l.getCantidad()));
         }
-        return new RecetaDto(productoId, resultado);
+        return new RecetaDto(productoId, producto.isDescuentaInventario(), resultado);
+    }
+
+    /** Lo que cuesta una unidad de cada insumo (el mismo precio que usa el informe de margen). */
+    @Transactional(readOnly = true)
+    public List<CostoInsumoDto> costos() {
+        return CalculosDetalle.costoPorUnidad(informes.ultimosCostos(SesionActual.restauranteId())).entrySet().stream()
+                .map(e -> new CostoInsumoDto(e.getKey(), e.getValue()))
+                .toList();
     }
 
     /** Reemplaza la receta completa del producto. Una lista vacía la quita. */
     @Transactional
     public RecetaDto guardar(Long productoId, RecetaRequest request) {
         Long restauranteId = SesionActual.restauranteId();
-        exigirProducto(productoId, restauranteId);
+        Producto producto = exigirProducto(productoId, restauranteId);
 
         Set<Long> ids = new HashSet<>();
         for (RecetaRequest.Linea linea : request.lineas()) {
@@ -99,13 +114,19 @@ public class RecetasService {
             resultado.add(new RecetaDto.Linea(insumo.getId(), insumo.getNombre(), insumo.getUnidad(), cantidad));
         }
 
+        if (request.descuentaInventario() != null) {
+            producto.setDescuentaInventario(request.descuentaInventario());
+        }
+        boolean descuenta = producto.isDescuentaInventario();
+
+        // El borrado guarda antes lo pendiente (el interruptor del producto).
         recetas.borrarDeProducto(restauranteId, productoId);
         recetas.saveAll(nuevas);
-        return new RecetaDto(productoId, resultado);
+        return new RecetaDto(productoId, descuenta, resultado);
     }
 
-    private void exigirProducto(Long productoId, Long restauranteId) {
-        productos.findByIdAndRestauranteId(productoId, restauranteId)
+    private Producto exigirProducto(Long productoId, Long restauranteId) {
+        return productos.findByIdAndRestauranteId(productoId, restauranteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
     }
 

@@ -1,5 +1,8 @@
 package com.yuzu.backend.catalogo;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +22,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     long countByRestauranteIdAndActivoTrue(Long restauranteId);
 
     long countByRestauranteIdAndCategoriaIdAndActivoTrue(Long restauranteId, Long categoriaId);
+
+    /** De esos productos, los que tienen apagado "Descontar inventario al vender". */
+    @Query("select p.id from Producto p "
+            + "where p.restauranteId = :restauranteId and p.id in :ids and p.descuentaInventario = false")
+    List<Long> idsSinDescuento(@Param("restauranteId") Long restauranteId, @Param("ids") Collection<Long> ids);
 }

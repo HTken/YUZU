@@ -201,6 +201,8 @@ export interface LineaReceta {
 
 export interface Receta {
   productoId: number;
+  /** "Descontar inventario al vender". */
+  descuentaInventario: boolean;
   lineas: LineaReceta[];
 }
 
@@ -216,6 +218,12 @@ export interface LineaRecetaDatos {
 }
 
 /** Cantidad de una receta: hasta 5 enteros y 3 decimales, con punto o coma. */
+/** Según su última compra o entrada con precio. */
+export interface CostoInsumo {
+  insumoId: number;
+  costoUnitario: number;
+}
+
 export const PATRON_RECETA = /^\d{1,5}([.,]\d{1,3})?$/;
 
 /** Una receta puede tener hasta 30 insumos. */
@@ -263,6 +271,11 @@ export class InventarioApi {
     return this.http.get<MovimientoInsumo[]>(`${this.base}/insumos/${id}/movimientos`);
   }
 
+  /** Lo que cuesta una unidad de cada insumo (solo el administrador). */
+  costos(): Observable<CostoInsumo[]> {
+    return this.http.get<CostoInsumo[]>(`${this.base}/recetas/costos`);
+  }
+
   resumenRecetas(): Observable<ResumenReceta[]> {
     return this.http.get<ResumenReceta[]>(`${this.base}/recetas`);
   }
@@ -272,7 +285,12 @@ export class InventarioApi {
   }
 
   /** Reemplaza la receta completa. Una lista vacía la quita. */
-  guardarReceta(productoId: number, lineas: LineaRecetaDatos[]): Observable<Receta> {
-    return this.http.put<Receta>(`${this.base}/recetas/${productoId}`, { lineas });
+  /** descuentaInventario: si no se manda, se queda como estaba. */
+  guardarReceta(
+    productoId: number,
+    lineas: LineaRecetaDatos[],
+    descuentaInventario?: boolean,
+  ): Observable<Receta> {
+    return this.http.put<Receta>(`${this.base}/recetas/${productoId}`, { lineas, descuentaInventario });
   }
 }

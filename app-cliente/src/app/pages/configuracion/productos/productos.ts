@@ -7,25 +7,29 @@ import { Observable, catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { urlFoto } from '../../../core/carta.api';
 import { CatalogoApi, Categoria, CopiaCarta, Producto } from '../../../core/catalogo.api';
+import { InventarioApi, ResumenReceta } from '../../../core/inventario.api';
 import { Area, ImpresionApi } from '../../../core/impresion.api';
 import { PlanService } from '../../../core/plan.service';
 import { CopiarCarta, textoCopia } from './copiar-carta';
 import { FotoProducto } from './foto-producto';
+import { RecetaProducto } from './receta-producto';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta],
+  imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta, RecetaProducto],
   templateUrl: './productos.html',
-  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css'],
+  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css', './productos-editar.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);
   private readonly impresionApi = inject(ImpresionApi);
+  private readonly inventarioApi = inject(InventarioApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);
   private readonly dialogoCategoria = viewChild.required<ElementRef<HTMLDialogElement>>('dlgCategoria');
   private readonly dialogoProducto = viewChild.required<ElementRef<HTMLDialogElement>>('dlgProducto');
   private readonly ventanaFoto = viewChild.required(FotoProducto);
+  protected readonly receta = viewChild(RecetaProducto);
 
   protected readonly urlFoto = urlFoto;
 
@@ -43,6 +47,8 @@ export class Productos implements OnInit {
   /** La Cocina (0) y las áreas que se hayan creado. */
   protected readonly areas = signal<Area[]>([]);
   protected readonly productos = signal<Producto[]>([]);
+  /** Cuántos insumos tiene la receta de cada producto (solo para el administrador). */
+  private readonly lineasReceta = signal<Record<number, number>>({});
   protected readonly cargando = signal(true);
   protected readonly errorLista = signal('');
 
@@ -121,6 +127,11 @@ export class Productos implements OnInit {
     return `S/ ${monto.toFixed(2)}`;
   }
 
+  protected textoReceta(productoId: number): string {
+    const n = this.lineasReceta()[productoId] ?? 0;
+    return n === 0 ? 'Sin receta' : n === 1 ? '1 insumo' : `${n} insumos`;
+  }
+
   protected filtrar(categoriaId: number | null): void {
     this.filtro.set(categoriaId);
   }
@@ -136,8 +147,12 @@ export class Productos implements OnInit {
       categorias: this.api.categorias(),
       productos: this.api.productos(),
       areas: this.impresionApi.areas().pipe(catchError(() => of([] as Area[]))),
+      recetas: this.esAdmin()
+        ? this.inventarioApi.resumenRecetas().pipe(catchError(() => of([] as ResumenReceta[])))
+        : of([] as ResumenReceta[]),
     }).subscribe({
-      next: ({ categorias, productos, areas }) => {
+      next: ({ categorias, productos, areas, recetas }) => {
+        this.lineasReceta.set(Object.fromEntries(recetas.map((r) => [r.productoId, r.lineas])));
         this.areas.set(areas);
         this.categorias.set(categorias);
         this.productos.set(productos);
@@ -214,6 +229,7 @@ export class Productos implements OnInit {
       precio: null,
       activo: true,
     });
+    this.receta()?.abrir(null);
     this.dialogoProducto().nativeElement.showModal();
   }
 
@@ -227,6 +243,7 @@ export class Productos implements OnInit {
       precio: p.precio,
       activo: p.activo,
     });
+    this.receta()?.abrir(p.id);
     this.dialogoProducto().nativeElement.showModal();
   }
 
@@ -249,10 +266,38 @@ export class Productos implements OnInit {
     };
     const editando = this.editandoProducto();
 
-    this.enviar(
-      editando ? this.api.actualizarProducto(editando.id, datos) : this.api.crearProducto(datos),
-      this.dialogoProducto().nativeElement,
-    );
+    // La receta se revisa antes de guardar nada: si tiene un error, se corrige primero.
+    const receta = this.receta()?.paraGuardar();
+    if (receta === null) {
+      return;
+    }
+
+    const producto$ = editando ? this.api.actualizarProducto(editando.id, datos) : this.api.crearProducto(datos);
+    const dialogo = this.dialogoProducto().nativeElement;
+    if (receta === undefined) {
+      this.enviar(producto$, dialogo);
+      return;
+    }
+
+    this.guardando.set(true);
+    this.errorForm.set('');
+    producto$.subscribe({
+      next: (guardado) => {
+        this.inventarioApi.guardarReceta(guardado.id, receta.lineas, receta.descuentaInventario).subscribe({
+          next: () => this.enviar(of(guardado), dialogo),
+          error: (e: HttpErrorResponse) => {
+            // El producto ya existe: si vuelve a guardar, se edita ese (no se crea otro).
+            this.guardando.set(false);
+            this.editandoProducto.set(guardado);
+            this.errorForm.set(
+              `El producto se guardó, pero la receta no: ${e.error?.mensaje ?? 'revisa tu conexión e inténtalo de nuevo.'}`,
+            );
+            this.cargar(true);
+          },
+        });
+      },
+      error: (e: HttpErrorResponse) => this.fallo(e),
+    });
   }
 
   protected cerrar(dialogo: HTMLDialogElement): void {
@@ -273,13 +318,13 @@ export class Productos implements OnInit {
         // El contador "Productos activos: X de Y" cambia con cada guardado.
         this.planes.cargar();
       },
-      error: (e: HttpErrorResponse) => {
-        this.guardando.set(false);
-        this.errorForm.set(
-          e.error?.mensaje ?? 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.',
-        );
-      },
+      error: (e: HttpErrorResponse) => this.fallo(e),
     });
+  }
+
+  private fallo(e: HttpErrorResponse): void {
+    this.guardando.set(false);
+    this.errorForm.set(e.error?.mensaje ?? 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
   }
 
   // ---------------------------------------------------------- fotos (carta QR)

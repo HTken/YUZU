@@ -123,6 +123,9 @@
                 <th scope="col">Producto</th>
                 <th scope="col">Categoría</th>
                 <th scope="col" class="derecha">Precio</th>
+                @if (esAdmin()) {
+                  <th scope="col">Receta</th>
+                }
                 <th scope="col">Estado</th>
                 @if (esAdmin()) {
                   <th scope="col"><span class="oculto">Acciones</span></th>
@@ -147,6 +150,9 @@
                   </td>
                   <td>{{ p.categoria }}</td>
                   <td class="derecha precio">{{ soles(p.precio) }}</td>
+                  @if (esAdmin()) {
+                    <td class="receta-resumen">{{ textoReceta(p.id) }}</td>
+                  }
                   <td>
                     <span class="estado" [class.inactivo]="!p.activo">
                       {{ p.activo ? 'Activo' : 'Inactivo' }}
@@ -227,69 +233,87 @@
   </form>
 </dialog>
 
-<dialog #dlgProducto aria-labelledby="titulo-producto">
+<dialog #dlgProducto class="editar-producto" aria-labelledby="titulo-producto">
   <form [formGroup]="formProducto" (ngSubmit)="guardarProducto()" novalidate>
-    <h2 id="titulo-producto">{{ editandoProducto() ? 'Editar producto' : 'Nuevo producto' }}</h2>
-
-    <div class="campo">
-      <label for="p-categoria">Categoría</label>
-      <select id="p-categoria" formControlName="categoriaId">
-        <option [ngValue]="null" disabled>Elige una categoría</option>
-        @for (c of opcionesCategoria(); track c.id) {
-          <option [ngValue]="c.id">{{ c.nombre }}{{ c.activo ? '' : ' (inactiva)' }}</option>
-        }
-      </select>
-      @if (formProducto.controls.categoriaId.touched && formProducto.controls.categoriaId.invalid) {
-        <small class="aviso">Elige una categoría</small>
+    <div class="editar-cabecera">
+      <h2 id="titulo-producto">{{ editandoProducto() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+      @if (editandoProducto(); as p) {
+        <span class="etiqueta-producto">{{ p.categoria }} · {{ p.nombre }}</span>
       }
+      <button type="button" class="cerrar-ventana" aria-label="Cerrar" (click)="cerrar(dlgProducto)">×</button>
     </div>
 
-    <div class="campo">
-      <label for="p-nombre">Nombre</label>
-      <input id="p-nombre" type="text" formControlName="nombre" autocomplete="off" />
-      @if (formProducto.controls.nombre.touched && formProducto.controls.nombre.invalid) {
-        <small class="aviso">Escribe el nombre del producto (máximo 120 caracteres)</small>
-      }
+    <div class="editar-cuerpo">
+      <div class="editar-datos">
+        <h3 class="titulo-datos">Datos generales</h3>
+
+        <div class="campo">
+          <label for="p-categoria">Categoría</label>
+          <select id="p-categoria" formControlName="categoriaId">
+            <option [ngValue]="null" disabled>Elige una categoría</option>
+            @for (c of opcionesCategoria(); track c.id) {
+              <option [ngValue]="c.id">{{ c.nombre }}{{ c.activo ? '' : ' (inactiva)' }}</option>
+            }
+          </select>
+          @if (formProducto.controls.categoriaId.touched && formProducto.controls.categoriaId.invalid) {
+            <small class="aviso">Elige una categoría</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="p-nombre">Nombre</label>
+          <input id="p-nombre" type="text" formControlName="nombre" autocomplete="off" />
+          @if (formProducto.controls.nombre.touched && formProducto.controls.nombre.invalid) {
+            <small class="aviso">Escribe el nombre del producto (máximo 120 caracteres)</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="p-descripcion">Descripción (opcional)</label>
+          <textarea id="p-descripcion" rows="3" formControlName="descripcion"></textarea>
+          @if (formProducto.controls.descripcion.invalid) {
+            <small class="aviso">La descripción no puede pasar de 300 caracteres</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="p-precio">Precio (S/)</label>
+          <input
+            id="p-precio"
+            type="number"
+            inputmode="decimal"
+            min="0.01"
+            step="0.01"
+            formControlName="precio"
+            autocomplete="off"
+          />
+          @if (formProducto.controls.precio.touched && formProducto.controls.precio.invalid) {
+            <small class="aviso">Escribe un precio mayor que cero, con hasta 2 decimales</small>
+          }
+        </div>
+
+        <label class="marca-check">
+          <input type="checkbox" formControlName="activo" />
+          Disponible en la carta
+        </label>
+        <p class="ayuda aparte">Los productos activos cuentan para el límite de tu plan.</p>
+      </div>
+
+      <div class="editar-receta">
+        <app-receta-producto [precio]="formProducto.controls.precio.value" />
+      </div>
     </div>
 
-    <div class="campo">
-      <label for="p-descripcion">Descripción (opcional)</label>
-      <textarea id="p-descripcion" rows="3" formControlName="descripcion"></textarea>
-      @if (formProducto.controls.descripcion.invalid) {
-        <small class="aviso">La descripción no puede pasar de 300 caracteres</small>
+    <div class="editar-pie">
+      @if (errorForm()) {
+        <p class="error" role="alert">{{ errorForm() }}</p>
       }
-    </div>
-
-    <div class="campo">
-      <label for="p-precio">Precio (S/)</label>
-      <input
-        id="p-precio"
-        type="number"
-        inputmode="decimal"
-        min="0.01"
-        step="0.01"
-        formControlName="precio"
-        autocomplete="off"
-      />
-      @if (formProducto.controls.precio.touched && formProducto.controls.precio.invalid) {
-        <small class="aviso">Escribe un precio mayor que cero, con hasta 2 decimales</small>
+      @if (receta()?.lineas()?.length; as n) {
+        <span class="cuenta-insumos">{{ n }} {{ n === 1 ? 'insumo vinculado' : 'insumos vinculados' }} a este producto</span>
       }
-    </div>
-
-    <label class="marca-check">
-      <input type="checkbox" formControlName="activo" />
-      Disponible en la carta
-    </label>
-    <p class="ayuda aparte">Los productos activos cuentan para el límite de tu plan.</p>
-
-    @if (errorForm()) {
-      <p class="error" role="alert">{{ errorForm() }}</p>
-    }
-
-    <div class="botones">
       <button type="button" class="secundario" (click)="cerrar(dlgProducto)">Cancelar</button>
       <button type="submit" class="primario" [disabled]="guardando()">
-        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        {{ guardando() ? 'Guardando…' : editandoProducto() ? 'Guardar cambios' : 'Guardar' }}
       </button>
     </div>
   </form>

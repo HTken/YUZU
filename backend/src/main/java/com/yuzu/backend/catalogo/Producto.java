@@ -40,6 +40,10 @@ public class Producto {
     @Column(nullable = false)
     private boolean activo = true;
 
+    /** "Descontar inventario al vender" (V40). Apagado, la receta solo sirve para ver su costo. */
+    @Column(name = "descuenta_inventario", nullable = false)
+    private boolean descuentaInventario = true;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 }

@@ -13,7 +13,10 @@ import jakarta.validation.constraints.Size;
 public record RecetaRequest(
         @NotNull(message = "Falta la lista de insumos de la receta")
         @Size(max = 30, message = "Una receta puede tener hasta 30 insumos")
-        List<@Valid Linea> lineas) {
+        List<@Valid Linea> lineas,
+
+        /** "Descontar inventario al vender". Nada = se queda como estaba. */
+        Boolean descuentaInventario) {
 
     public record Linea(
             @NotNull(message = "Elige el insumo en cada línea de la receta")

@@ -27,6 +27,11 @@ public class RecetasController {
         return recetas.resumen();
     }
 
+    @GetMapping("/costos")
+    public List<CostoInsumoDto> costos() {
+        return recetas.costos();
+    }
+
     @GetMapping("/{productoId}")
     public RecetaDto obtener(@PathVariable Long productoId) {
         return recetas.obtener(productoId);

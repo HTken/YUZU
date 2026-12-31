@@ -190,6 +190,7 @@ public class CopiaCartaService {
             nuevo.setDescripcion(p.getDescripcion());
             nuevo.setPrecio(p.getPrecio());
             nuevo.setActivo(p.isActivo());
+            nuevo.setDescuentaInventario(p.isDescuentaInventario());
             nuevo = productos.save(nuevo);
             productoPorOrigen.put(p.getId(), nuevo.getId());
             productosNuevos++;

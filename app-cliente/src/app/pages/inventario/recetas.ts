@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
 import { aNumero, normalizar } from '../../core/formato';
@@ -34,9 +34,6 @@ interface LineaEditable {
   styleUrls: ['./recetas.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css'],
 })
 export class Recetas implements OnInit {
-  /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
-  protected readonly enProductos = inject(ActivatedRoute).snapshot.data['enProductos'] === true;
-
   private readonly api = inject(InventarioApi);
   private readonly catalogo = inject(CatalogoApi);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dlgReceta');
@@ -325,7 +322,11 @@ export class Recetas implements OnInit {
         this.aviso.set(
           receta.lineas.length === 0
             ? `Se quitó la receta de ${producto.nombre}. Ya no descuenta insumos al venderse.`
-            : `Receta guardada: ${producto.nombre} (${this.textoReceta(producto)}). Se descontará al cobrar.`,
+            : `Receta guardada: ${producto.nombre} (${this.textoReceta(producto)}). ${
+                receta.descuentaInventario
+                  ? 'Se descontará al cobrar.'
+                  : 'Este plato tiene apagado «Descontar inventario al vender».'
+              }`,
         );
         // Los insumos usados en una receta ya no pueden cambiar de unidad: se refresca la lista.
         this.api.insumos().subscribe({ next: (lista) => this.insumos.set(lista) });
