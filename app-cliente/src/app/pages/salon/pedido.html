@@ -137,6 +137,9 @@
               <button type="button" class="producto" [disabled]="ocupado()" (click)="agregar(p)">
                 <span class="producto-nombre">{{ p.nombre }}</span>
                 <span class="producto-precio">{{ soles(p.precio) }}</span>
+                @if (conOpciones().has(p.id)) {
+                  <span class="producto-extra">Elige opciones</span>
+                }
               </button>
             </li>
           }
@@ -222,6 +225,9 @@
                 <span class="linea-nombre">{{ i.nombre }}</span>
                 <span class="linea-subtotal">{{ soles(i.subtotal) }}</span>
               </div>
+              @if (i.opciones.length > 0) {
+                <small class="linea-opciones">{{ nombresDeOpciones(i) }}</small>
+              }
               @if (i.nota) {
                 <small class="linea-nota">{{ i.nota }}</small>
               }
@@ -267,6 +273,11 @@
                       +
                     </button>
                   </div>
+                  @if (puedeCambiarOpciones(i)) {
+                    <button type="button" class="enlace" [disabled]="ocupado()" (click)="cambiarOpciones(i)">
+                      Cambiar opciones<span class="oculto"> de {{ i.nombre }}</span>
+                    </button>
+                  }
                   <button type="button" class="enlace" (click)="abrirNota(i)">
                     {{ i.nota ? 'Editar nota' : 'Nota' }}<span class="oculto"> de {{ i.nombre }}</span>
                   </button>
@@ -880,3 +891,5 @@
 <app-datos-entrega (guardado)="alGuardarEntrega($event)" />
 
 <app-impresiones-cuenta />
+
+<app-elegir-opciones (elegido)="alElegirOpciones($event)" />

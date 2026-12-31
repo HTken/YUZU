@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_URL } from './config';
+import { OpcionElegida } from './opciones.api';
 import { Formato } from './impresion.api';
 import { Negocio } from './negocio.api';
 
@@ -82,6 +83,7 @@ export interface LineaTicket {
   nota: string | null;
   /** Lo que se le descontó a este plato (0 si nada). */
   descuento: number;
+  opciones?: OpcionElegida[] | null;
 }
 
 /**

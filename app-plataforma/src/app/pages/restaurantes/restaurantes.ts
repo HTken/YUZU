@@ -250,6 +250,9 @@ export class Restaurantes implements OnInit {
       if (k.recetas > 0) {
         partes.push(n(k.recetas, 'receta', 'recetas'));
       }
+      if (k.gruposDeOpciones > 0) {
+        partes.push(n(k.gruposDeOpciones, 'grupo de toppings', 'grupos de toppings'));
+      }
       texto += ` Se copió la carta: ${partes.join(', ')}.`;
       if (k.aviso) {
         texto += ` ${k.aviso}`;

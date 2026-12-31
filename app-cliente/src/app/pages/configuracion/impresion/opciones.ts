@@ -33,6 +33,8 @@ const PLATOS: Grupo = {
   titulo: 'Platos y total',
   campos: [
     { id: 'NOTAS', nombre: 'Notas de cada plato' },
+    { id: 'OPCIONES', nombre: 'Toppings y opciones' },
+    { id: 'PRECIO_OPCIONES', nombre: 'Precio de cada topping' },
     { id: 'PRECIO_UNITARIO', nombre: 'Precio por unidad' },
     { id: 'EN_LETRAS', nombre: 'Total en letras' },
   ],
@@ -66,6 +68,8 @@ export const GRUPOS: Record<Documento, Grupo[]> = {
       campos: [
         { id: 'CATEGORIAS', nombre: 'Agrupar por categoría' },
         { id: 'NOTAS', nombre: 'Notas de cada plato' },
+        { id: 'OPCIONES', nombre: 'Toppings y opciones' },
+        { id: 'PRECIO_OPCIONES', nombre: 'Precio de cada topping' },
         { id: 'PRECIO_UNITARIO', nombre: 'Precio unitario' },
         { id: 'TOTAL', nombre: 'Total de lo pedido' },
       ],

@@ -22,14 +22,17 @@ public final class ReglasImpresion {
     /** Los datos que se pueden mostrar u ocultar en cada documento. */
     static final Map<String, List<String>> CAMPOS = Map.of(
             COMANDA, List.of("NOMBRE_LOCAL", "NUMERO", "SALON", "MOZO", "HORA", "CLIENTE", "TELEFONO", "DIRECCION",
-                    "OBSERVACION", "CATEGORIAS", "NOTAS", "PRECIO_UNITARIO", "TOTAL", "LINEAS_CABECERA",
+                    "OBSERVACION", "CATEGORIAS", "NOTAS", "OPCIONES", "PRECIO_OPCIONES", "PRECIO_UNITARIO", "TOTAL",
+                    "LINEAS_CABECERA",
                     "LINEAS_FINAL"),
             PRECUENTA, List.of("LOGO", "NOMBRE_COMERCIAL", "RAZON_SOCIAL", "RUC", "DIRECCION", "TELEFONO", "HORA",
                     "ATENCION", "MOZO", "CLIENTE", "CLIENTE_DNI", "CLIENTE_TELEFONO", "CLIENTE_DIRECCION",
-                    "CLIENTE_REFERENCIA", "NOTAS", "PRECIO_UNITARIO", "EN_LETRAS", "LINEAS"),
+                    "CLIENTE_REFERENCIA", "NOTAS", "OPCIONES", "PRECIO_OPCIONES", "PRECIO_UNITARIO", "EN_LETRAS",
+                    "LINEAS"),
             TICKET, List.of("LOGO", "NOMBRE_COMERCIAL", "RAZON_SOCIAL", "RUC", "DIRECCION", "TELEFONO", "HORA",
                     "ATENCION", "MOZO", "CAJERO", "CLIENTE", "CLIENTE_DNI", "CLIENTE_TELEFONO", "CLIENTE_DIRECCION",
-                    "CLIENTE_REFERENCIA", "NOTAS", "PRECIO_UNITARIO", "EN_LETRAS", "PUNTOS", "LINEAS"));
+                    "CLIENTE_REFERENCIA", "NOTAS", "OPCIONES", "PRECIO_OPCIONES", "PRECIO_UNITARIO", "EN_LETRAS",
+                    "PUNTOS", "LINEAS"));
 
     /** Las secciones de cada documento; cada una puede ir grande (_GRANDE) o en negrita (_NEGRITA). */
     static final Map<String, List<String>> SECCIONES = Map.of(

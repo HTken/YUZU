@@ -1,0 +1,6 @@
+/* Tamaños y extras de cada plato en la carta pública. */
+.opciones-carta {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}

@@ -1,0 +1,13 @@
+/* Los toppings en la cuenta y la marca "elige opciones" en la carta. */
+.linea-opciones {
+  display: block;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 600;
+}
+
+.producto-extra {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+}

@@ -13,6 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.yuzu.backend.opciones.GrupoOpciones;
+import com.yuzu.backend.opciones.GrupoOpcionesRepository;
+import com.yuzu.backend.opciones.Opcion;
+import com.yuzu.backend.opciones.OpcionRepository;
+import com.yuzu.backend.opciones.ProductoGrupo;
+import com.yuzu.backend.opciones.ProductoGrupoRepository;
 import com.yuzu.backend.impresion.AreaPreparacion;
 import com.yuzu.backend.impresion.AreaPreparacionRepository;
 import com.yuzu.backend.carta.FotosService;
@@ -51,11 +57,15 @@ public class CopiaCartaService {
     private final UsuarioRepository usuarios;
     private final Sucursales sucursales;
     private final AreaPreparacionRepository areas;
+    private final GrupoOpcionesRepository grupos;
+    private final OpcionRepository opciones;
+    private final ProductoGrupoRepository asignados;
 
     public CopiaCartaService(CategoriaRepository categorias, ProductoRepository productos, ProductoFotoRepository fotos,
                              InsumoRepository insumos, RecetaRepository recetas, RestauranteRepository restaurantes,
                              PlanRepository planes, UsuarioRepository usuarios, Sucursales sucursales,
-                             AreaPreparacionRepository areas) {
+                             AreaPreparacionRepository areas, GrupoOpcionesRepository grupos,
+                             OpcionRepository opciones, ProductoGrupoRepository asignados) {
         this.categorias = categorias;
         this.productos = productos;
         this.fotos = fotos;
@@ -66,6 +76,9 @@ public class CopiaCartaService {
         this.usuarios = usuarios;
         this.sucursales = sucursales;
         this.areas = areas;
+        this.grupos = grupos;
+        this.opciones = opciones;
+        this.asignados = asignados;
     }
 
     /** Desde Configuración > Productos: solo el dueño, que puede entrar a las dos sucursales. */
@@ -252,9 +265,55 @@ public class CopiaCartaService {
             }
         }
 
+        int gruposNuevos = copiarToppings(desdeId, haciaId, productoPorOrigen);
+
         return new CopiaCartaDto(desde.getNombre(), categoriasNuevas, productosNuevos, fotosNuevas, insumosNuevos,
-                recetasNuevas, ReglasCopiaCarta.aviso(repetidos, sinCupo, plan.getMaxProductos(), insumosSinCupo,
+                recetasNuevas, gruposNuevos, ReglasCopiaCarta.aviso(repetidos, sinCupo, plan.getMaxProductos(), insumosSinCupo,
                         plan.getMaxInsumos(), recetasIncompletas));
+    }
+
+    /**
+     * Los grupos de toppings: los que faltan se crean con sus opciones, y los productos recién copiados quedan con los
+     * mismos grupos. Un grupo que ya existe en la sucursal (por nombre) no se toca.
+     */
+    private int copiarToppings(Long desdeId, Long haciaId, Map<Long, Long> productoPorOrigen) {
+        Map<String, Long> grupoDestino = new HashMap<>();
+        grupos.findByRestauranteIdOrderByIdAsc(haciaId)
+                .forEach(g -> grupoDestino.putIfAbsent(ReglasCopiaCarta.clave(g.getNombre()), g.getId()));
+        Map<Long, Long> grupoPorOrigen = new HashMap<>();
+        int nuevos = 0;
+        for (GrupoOpciones g : grupos.findByRestauranteIdOrderByIdAsc(desdeId)) {
+            Long destino = grupoDestino.get(ReglasCopiaCarta.clave(g.getNombre()));
+            if (destino == null) {
+                GrupoOpciones nuevo = new GrupoOpciones();
+                nuevo.setRestauranteId(haciaId);
+                nuevo.setNombre(g.getNombre());
+                nuevo.setMinimo(g.getMinimo());
+                nuevo.setMaximo(g.getMaximo());
+                nuevo.setCreadoEn(Tiempo.ahora());
+                destino = grupos.save(nuevo).getId();
+                for (Opcion o : opciones.findByRestauranteIdAndGrupoIdOrderByOrdenAscIdAsc(desdeId, g.getId())) {
+                    Opcion copia = new Opcion();
+                    copia.setRestauranteId(haciaId);
+                    copia.setGrupoId(destino);
+                    copia.setNombre(o.getNombre());
+                    copia.setPrecio(o.getPrecio());
+                    copia.setOrden(o.getOrden());
+                    copia.setActivo(o.isActivo());
+                    opciones.save(copia);
+                }
+                nuevos++;
+            }
+            grupoPorOrigen.put(g.getId(), destino);
+        }
+        for (ProductoGrupo asignado : asignados.findByRestauranteId(desdeId)) {
+            Long producto = productoPorOrigen.get(asignado.getProductoId());
+            Long grupo = grupoPorOrigen.get(asignado.getGrupoId());
+            if (producto != null && grupo != null) {
+                asignados.save(new ProductoGrupo(producto, grupo, haciaId));
+            }
+        }
+        return nuevos;
     }
 
     private Restaurante restaurante(Long id) {

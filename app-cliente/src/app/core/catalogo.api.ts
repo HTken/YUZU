@@ -55,6 +55,7 @@ export interface CopiaCarta {
   fotos: number;
   insumos: number;
   recetas: number;
+  gruposDeOpciones: number;
   aviso: string | null;
 }
 

@@ -1,0 +1,169 @@
+/* La ventana para elegir toppings y opciones de un plato. */
+.elegir-opciones {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+}
+
+.elegir-opciones::backdrop {
+  background: rgba(10, 20, 14, 0.55);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.base {
+  margin: 2px 0 14px;
+  color: var(--texto-suave);
+}
+
+fieldset {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 6px;
+  font-weight: 800;
+}
+
+legend small {
+  margin-left: 6px;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.opcion.marcada {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--noche-verde-suave, #eef6f0);
+}
+
+.opcion.bloqueada {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.opcion input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--noche-acento, var(--hoja));
+}
+
+.nombre {
+  flex: 1;
+}
+
+.recargo {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cantidad-y-nota {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cantidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cantidad button {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cantidad button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cantidad-y-nota input {
+  flex: 1;
+  min-width: 180px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+}
+
+.error {
+  color: var(--error);
+  font-weight: 700;
+}
+
+/* Los botones quedan a la vista aunque haya muchas opciones. */
+.botones {
+  position: sticky;
+  bottom: -20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--borde);
+  background: var(--noche-superficie, #fff);
+}
+
+.primario,
+.secundario {
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario {
+  flex: 1;
+  border: 0;
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+.secundario {
+  border: 1.5px solid var(--borde);
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}

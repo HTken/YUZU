@@ -2,8 +2,14 @@ package com.yuzu.backend.pedido;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.yuzu.backend.opciones.OpcionElegida;
+import com.yuzu.backend.opciones.OpcionesConverter;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -56,6 +62,10 @@ public class PedidoItem {
 
     @Column(length = 150)
     private String nota;
+
+    /** Los toppings y opciones elegidos (V38). Su precio ya está sumado en precioUnitario. */
+    @Convert(converter = OpcionesConverter.class)
+    private List<OpcionElegida> opciones = new ArrayList<>();
 
     /** PENDIENTE (aún en la mesa), ENVIADO (en cocina), LISTO (listo para servir), SERVIDO o ANULADO. */
     @Column(nullable = false, length = 20)

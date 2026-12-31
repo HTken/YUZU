@@ -1,6 +1,9 @@
 package com.yuzu.backend.pedido;
 
 import java.math.BigDecimal;
+import java.util.List;
+
+import com.yuzu.backend.opciones.OpcionElegida;
 
 /**
  * Un plato de la cuenta. subtotal = precio por cantidad, sin descuento. Si el plato tiene descuento, "descuento" es
@@ -19,11 +22,14 @@ public record ItemDto(
         String descuentoTipo,
         BigDecimal descuentoValor,
         String descuentoMotivo,
-        String descuentoPor) {
+        String descuentoPor,
+        /** Toppings y opciones (su precio ya está en precioUnitario). */
+        List<OpcionElegida> opciones) {
 
     public static ItemDto desde(PedidoItem i) {
         return new ItemDto(i.getId(), i.getProductoId(), i.getNombre(), i.getPrecioUnitario(), i.getCantidad(),
                 i.getNota(), i.getEstado(), CalculosPedido.importe(i), CalculosPedido.descuentoItem(i),
-                i.getDescuentoTipo(), i.getDescuentoValor(), i.getDescuentoMotivo(), i.getDescuentoPor());
+                i.getDescuentoTipo(), i.getDescuentoValor(), i.getDescuentoMotivo(), i.getDescuentoPor(),
+                i.getOpciones());
     }
 }

@@ -47,6 +47,9 @@
             @for (i of c.items; track $index) {
               <li>
                 {{ i.cantidad }}× {{ i.nombre }}
+                @for (o of i.opciones ?? []; track $index) {
+                  + {{ o.nombre }}
+                }
                 @if (i.nota) {
                   <em>({{ i.nota }})</em>
                 }

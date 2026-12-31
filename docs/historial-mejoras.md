@@ -4,6 +4,34 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Toppings y opciones de los platos (31 dic 2026)**
+
+El dueño pidió toppings. **Decidió:** grupos de opciones (sirven para extras, tamaños o presentaciones y término) y que
+por ahora **no** descuenten inventario.
+
+- **Configuración > Toppings y opciones** (solo administrador): cada grupo tiene nombre, si es obligatorio, si se elige
+  una o varias (hasta N), sus opciones con precio (vacío = sin costo), "Hay" (desmarcar = agotada) y en qué platos va
+  (con "todos" por categoría).
+- **Al pedir:** el plato con grupos abre una ventana (opciones, cantidad y nota) con el total en el botón. "Cambiar
+  opciones" en los platos sin enviar. Iguales con las mismas opciones se suman en una línea; distintas van aparte.
+- **El precio:** el recargo va dentro del precio unitario de la línea, así caja, descuentos, división, puntos e informes
+  no cambian. Lo elegido se copia en `pedido_items.opciones`: cambiar la carta no altera lo ya pedido.
+- **Dónde sale:** la cuenta, Cocina, comanda (sin precios de fábrica), precuenta y ticket (con el precio de cada uno),
+  nota de entrega, cobro por separado, reimpresión, la carta del QR y al copiar la carta a otra sucursal. En
+  Configuración de papeles hay dos casillas nuevas: "Toppings y opciones" y "Precio de cada topping".
+
+**No incluido:** descontar insumos (así que el informe de margen suma lo que se cobra por toppings pero no su costo),
+pedir dos veces la misma opción (se crea, por ejemplo, "Doble huevo") y un informe de toppings más vendidos.
+
+**Verificado de verdad:** `mvn clean test` (355 pruebas, 5 nuevas), `ng build` de los 2 frontends y un recorrido en
+navegador (Playwright): crear grupos, pedir desde el celular, cambiar, Cocina, comanda, precuenta, ticket, carta QR y
+modo oscuro. **No probado:** en la PC del dueño ni en una impresora térmica.
+
+**Archivos:** `backend/`: `V38__toppings.sql`, paquete `opciones/` y sus pruebas, `pedido/`, `cocina/`, `caja/`,
+`impresion/`, `carta/`, `catalogo/CopiaCartaService.java`, `config/SecurityConfig.java`. `app-cliente/`:
+`core/opciones.api.ts`, `pages/configuracion/toppings/`, `pages/salon/` (con `elegir-opciones.*`), `cocina`, `carta`,
+`core/ticket.ts`, `core/documentos.ts`. `app-plataforma/`: el mensaje al crear una sucursal.
+
 **Formatos de comanda, precuenta y ticket con más detalle (26 dic 2026)**
 
 Pedido del dueño, con dos capturas de otro sistema (BrainPOS) como ejemplo: "modifícalos y que sea mejor".

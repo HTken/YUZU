@@ -8,5 +8,7 @@ public record CopiaCartaDto(
         int fotos,
         int insumos,
         int recetas,
+        /** Grupos de toppings creados en la sucursal. */
+        int gruposDeOpciones,
         String aviso) {
 }

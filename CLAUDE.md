@@ -19,19 +19,22 @@ descuentos y propinas al cobrar, dividir la cuenta (por platos y en partes igual
 mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y delivery, pantallas en tiempo real,
 reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (los puntos de venta juntos, con un
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
-pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta y datos
-del negocio.
-Migraciones Flyway: `V2` a `V37` (la última es `V37__formatos_detalle.sql`; la próxima será `V38__...`).
+pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta, datos
+del negocio y toppings u opciones de los platos.
+Migraciones Flyway: `V2` a `V38` (la última es `V38__toppings.sql`; la próxima será `V39__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
 ## Estado actual
 
-**Resumen rápido (al 26 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
+**Resumen rápido (al 31 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V37` (la próxima, `V38`). `mvn clean test`: 350 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V38` (la próxima, `V39`). `mvn clean test`: 355 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **31 dic 2026: toppings y opciones** (grupos como Extras o Tamaño, con precio; se eligen al pedir y salen en
+    Cocina, los papeles y la carta QR; sin descontar inventario). Ver `docs/historial-mejoras.md`. **Falta que el dueño
+    lo pruebe.**
   - **26 dic 2026: formatos de comanda, precuenta y ticket con más detalle** (casillas por grupo, grande/negrita por
     sección, vista previa por tipo de pedido, IGV opcional, total en letras). Ver `docs/historial-mejoras.md`. **Falta
     que el dueño lo pruebe.**
@@ -156,7 +159,9 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V38__...`). Nunca se edita una migración ya aplicada.
+  (`V39__...`). Nunca se edita una migración ya aplicada.
+- Toppings: `pedido_items.precio_unitario` **ya incluye** las opciones elegidas y `pedido_items.opciones` es la copia de
+  lo elegido; no se recalcula desde la carta (solo al cambiar opciones de algo sin enviar).
 - Soporte: cada restaurante puede tener una cuenta escondida (`usuarios.soporte`). Toda consulta que **liste o cuente
   usuarios** debe excluirla (`...AndSoporteFalse`).
 - Sesiones: el token (de la consola y de los restaurantes) lleva la versión de la contraseña (`cv`), y

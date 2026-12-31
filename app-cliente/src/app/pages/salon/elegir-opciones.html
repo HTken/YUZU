@@ -1,0 +1,56 @@
+<dialog #dlg class="elegir-opciones" aria-labelledby="titulo-opciones">
+  @if (producto(); as p) {
+    <form (submit)="$event.preventDefault(); confirmar()">
+      <h2 id="titulo-opciones">{{ p.nombre }}</h2>
+      <p class="base">{{ soles(p.precio) }}</p>
+
+      @for (g of grupos(); track g.id) {
+        <fieldset>
+          <legend>{{ g.nombre }} <small>{{ regla(g.minimo, g.maximo) }}</small></legend>
+          @for (o of g.opciones; track o.id) {
+            <label class="opcion" [class.marcada]="marcada(o.id)" [class.bloqueada]="bloqueada(g, o.id)">
+              <input
+                [type]="esDeUna(g) ? 'radio' : 'checkbox'"
+                [name]="'grupo-' + g.id"
+                [checked]="marcada(o.id)"
+                [disabled]="bloqueada(g, o.id)"
+                (change)="marcar(g, o.id, $any($event.target).checked)"
+              />
+              <span class="nombre">{{ o.nombre }}</span>
+              @if (o.precio > 0) {
+                <span class="recargo">+ {{ soles(o.precio) }}</span>
+              }
+            </label>
+          }
+        </fieldset>
+      }
+
+      @if (!item()) {
+        <div class="cantidad-y-nota">
+          <div class="cantidad" role="group" aria-label="Cantidad">
+            <button type="button" aria-label="Una unidad menos" [disabled]="cantidad() === 1" (click)="sumar(-1)">−</button>
+            <span>{{ cantidad() }}</span>
+            <button type="button" aria-label="Una unidad más" (click)="sumar(1)">+</button>
+          </div>
+          <input
+            type="text"
+            maxlength="150"
+            placeholder="Nota: sin ají, poco queso…"
+            aria-label="Nota para cocina"
+            [value]="nota()"
+            (input)="nota.set($any($event.target).value)"
+          />
+        </div>
+      }
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="botones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="primario">{{ item() ? 'Guardar' : 'Agregar' }} · {{ soles(total()) }}</button>
+      </div>
+    </form>
+  }
+</dialog>

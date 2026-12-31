@@ -19,7 +19,7 @@ const MINUTOS_URGENTE = 20;
 @Component({
   selector: 'app-cocina',
   templateUrl: './cocina.html',
-  styleUrls: ['./cocina.css', './cocina-en-vivo.css', './cocina-areas.css'],
+  styleUrls: ['./cocina.css', './cocina-en-vivo.css', './cocina-areas.css', './cocina-opciones.css'],
 })
 export class Cocina implements OnInit {
   private readonly api = inject(CocinaApi);

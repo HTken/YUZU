@@ -1,5 +1,7 @@
 package com.yuzu.backend.pedido;
 
+import java.util.List;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -12,5 +14,9 @@ public record ActualizarItemRequest(
         Integer cantidad,
 
         @Size(max = 150, message = "La nota no puede pasar de 150 caracteres")
-        String nota) {
+        String nota,
+
+        /** Si no viene, se conservan las opciones que tenía. */
+        @Size(max = 100, message = "Son demasiadas opciones")
+        List<Long> opciones) {
 }

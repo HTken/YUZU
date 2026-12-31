@@ -1,0 +1,5 @@
+/* Los toppings de cada plato en la pantalla de Cocina. */
+.plato-opciones {
+  display: block;
+  font-weight: 700;
+}

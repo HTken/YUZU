@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import { ClienteEnCuenta } from './clientes.api';
 import { DocumentoImpresion } from './impresion.api';
+import { OpcionElegida } from './opciones.api';
 import { API_URL } from './config';
 
 export type EstadoItem = 'PENDIENTE' | 'ENVIADO' | 'LISTO' | 'SERVIDO' | 'ANULADO';
@@ -29,6 +30,8 @@ export interface ItemPedido {
   descuentoMotivo: string | null;
   /** Quién dio el descuento. */
   descuentoPor: string | null;
+  /** Los toppings elegidos (su precio ya está en precioUnitario). */
+  opciones: OpcionElegida[];
 }
 
 /** MESA (en el salón), PARA_LLEVAR o DELIVERY. */
@@ -167,11 +170,15 @@ export interface ItemRequest {
   productoId: number;
   cantidad: number;
   nota: string | null;
+  /** Los ids de los toppings elegidos. */
+  opciones?: number[];
 }
 
 export interface ItemActualizar {
   cantidad: number;
   nota: string | null;
+  /** Si no va, se conservan los toppings. */
+  opciones?: number[];
 }
 
 /**
@@ -182,7 +189,7 @@ export function normalizarPedido(p: Pedido): Pedido {
   return {
     ...p,
     mesasUnidas: p.mesasUnidas ?? [],
-    items: p.items ?? [],
+    items: (p.items ?? []).map((i) => ({ ...i, opciones: i.opciones ?? [] })),
     cliente: p.cliente ?? null,
     tipo: p.tipo ?? 'MESA',
     etiqueta: p.etiqueta ?? p.mesa,

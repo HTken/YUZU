@@ -29,6 +29,9 @@ import com.yuzu.backend.catalogo.CategoriaRepository;
 import com.yuzu.backend.catalogo.Producto;
 import com.yuzu.backend.catalogo.ProductoRepository;
 import com.yuzu.backend.config.SesionActual;
+import com.yuzu.backend.opciones.OpcionElegida;
+import com.yuzu.backend.opciones.OpcionesService;
+import com.yuzu.backend.opciones.ReglasOpciones;
 import com.yuzu.backend.mesa.Mesa;
 import com.yuzu.backend.mesa.MesaRepository;
 import com.yuzu.backend.mesa.Salon;
@@ -63,6 +66,7 @@ public class PedidosService {
     private final Sucursales sucursales;
     private final ContadorOrdenes contador;
     private final ImpresionesService impresiones;
+    private final OpcionesService opciones;
 
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
 
@@ -75,7 +79,7 @@ public class PedidosService {
                           UsuarioRepository usuarios,
                           MesaUnidaRepository mesasUnidas,
                           ClienteRepository clientes, Sucursales sucursales,
-                          ContadorOrdenes contador, ImpresionesService impresiones) {
+                          ContadorOrdenes contador, ImpresionesService impresiones, OpcionesService opciones) {
         this.pedidos = pedidos;
         this.items = items;
         this.mesas = mesas;
@@ -88,6 +92,7 @@ public class PedidosService {
         this.sucursales = sucursales;
         this.contador = contador;
         this.impresiones = impresiones;
+        this.opciones = opciones;
     }
 
     // ------------------------------------------------------------------ consultas
@@ -210,12 +215,15 @@ public class PedidosService {
         }
 
         String nota = limpiar(request.nota());
+        List<OpcionElegida> elegidas = opciones.elegir(restauranteId, producto.getId(), request.opciones());
+        BigDecimal precio = ReglasOpciones.precioCon(producto.getPrecio(), elegidas);
 
-        // Si ya hay el mismo producto sin enviar y con la misma nota, se suma a esa línea.
+        // Si ya hay el mismo producto sin enviar, con la misma nota y las mismas opciones, se suma a esa línea.
         PedidoItem igual = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId()).stream()
                 .filter(i -> PENDIENTE.equals(i.getEstado()))
                 .filter(i -> i.getProductoId().equals(producto.getId()))
                 .filter(i -> Objects.equals(i.getNota(), nota))
+                .filter(i -> i.getOpciones().equals(elegidas) && i.getPrecioUnitario().compareTo(precio) == 0)
                 // A una línea con descuento no se le suman unidades: el descuento se dio para esa cantidad.
                 .filter(i -> i.getDescuentoTipo() == null)
                 .findFirst()
@@ -235,7 +243,8 @@ public class PedidosService {
             item.setPedidoId(pedido.getId());
             item.setProductoId(producto.getId());
             item.setNombre(producto.getNombre());
-            item.setPrecioUnitario(producto.getPrecio());
+            item.setPrecioUnitario(precio);
+            item.setOpciones(new ArrayList<>(elegidas));
             item.setCantidad(request.cantidad());
             item.setNota(nota);
             items.save(item);
@@ -253,6 +262,14 @@ public class PedidosService {
 
         item.setCantidad(request.cantidad());
         item.setNota(limpiar(request.nota()));
+        if (request.opciones() != null) {
+            // Se cambiaron los toppings de algo que aún no se envió: el precio se arma de nuevo con la carta de ahora.
+            Producto producto = productos.findByIdAndRestauranteId(item.getProductoId(), restauranteId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
+            List<OpcionElegida> elegidas = opciones.elegir(restauranteId, producto.getId(), request.opciones());
+            item.setOpciones(new ArrayList<>(elegidas));
+            item.setPrecioUnitario(ReglasOpciones.precioCon(producto.getPrecio(), elegidas));
+        }
         items.save(item);
         pedido.quitarPrecuenta();
         return armar(pedido);

@@ -68,6 +68,9 @@
           <li>
             <span class="anulado-texto">
               <strong>{{ a.mesa }}</strong> · {{ a.cantidad }}× {{ a.nombre }}
+              @if (a.opciones?.length) {
+                <span>(+ {{ a.opciones!.join(', ') }})</span>
+              }
               @if (a.nota) {
                 <em>({{ a.nota }})</em>
               }
@@ -124,6 +127,9 @@
                       <span class="cantidad">{{ i.cantidad }}×</span>
                       <span class="plato-nombre">{{ i.nombre }}</span>
                     </span>
+                    @if (i.opciones?.length) {
+                      <span class="plato-opciones">+ {{ i.opciones!.join(' · ') }}</span>
+                    }
                     @if (i.nota) {
                       <span class="plato-nota">{{ i.nota }}</span>
                     }
@@ -159,6 +165,9 @@
           <li>
             <span class="listo-texto">
               <strong>{{ l.mesa }}</strong> · {{ l.cantidad }}× {{ l.nombre }}
+              @if (l.opciones?.length) {
+                <span>(+ {{ l.opciones!.join(', ') }})</span>
+              }
               @if (l.nota) {
                 <em>({{ l.nota }})</em>
               }

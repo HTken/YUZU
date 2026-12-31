@@ -33,11 +33,13 @@ import {
   TipoDescuento,
 } from '../../core/pedidos.api';
 import { CobroHecho, lluviaDeBilletes } from '../../core/lluvia-billetes';
+import { GrupoOpciones, OpcionesApi, gruposDelPlato } from '../../core/opciones.api';
 import { imprimirNotaEntrega, imprimirTicket } from '../../core/ticket';
 import { ImpresionesCuenta } from './impresiones-cuenta';
 import { DatosEntrega } from '../llevar/datos-entrega';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
 import { ElegirCliente } from './elegir-cliente';
+import { EleccionOpciones, ElegirOpciones } from './elegir-opciones';
 import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
 
 /** Una parte del pago: cuánto y con qué método. El monto se guarda como texto porque es lo que se escribe. */
@@ -89,7 +91,16 @@ interface Confirmacion {
 /** Toma de pedido de una mesa: la carta a la izquierda y la cuenta a la derecha. */
 @Component({
   selector: 'app-pedido-mesa',
-  imports: [ReactiveFormsModule, RouterLink, MesasCuenta, CobroSeparado, ElegirCliente, DatosEntrega, ImpresionesCuenta],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MesasCuenta,
+    CobroSeparado,
+    ElegirCliente,
+    DatosEntrega,
+    ImpresionesCuenta,
+    ElegirOpciones,
+  ],
   templateUrl: './pedido.html',
   styleUrls: [
     './pedido.css',
@@ -99,6 +110,7 @@ interface Confirmacion {
     './pedido-reservas.css',
     './pedido-impresion.css',
     './pedido-acciones.css',
+    './pedido-opciones.css',
   ],
 })
 export class PedidoMesa implements OnInit {
@@ -123,6 +135,10 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaImpresiones = viewChild.required(ImpresionesCuenta);
   private readonly clientesApi = inject(ClientesApi);
   private readonly reservasApi = inject(ReservasApi);
+  private readonly opcionesApi = inject(OpcionesApi);
+  private readonly ventanaOpciones = viewChild.required(ElegirOpciones);
+  /** Los grupos de toppings de la carta. */
+  private readonly grupos = signal<GrupoOpciones[]>([]);
   private cobroDelMapaAbierto = false;
 
   private readonly mesaId = Number(this.route.snapshot.paramMap.get('mesaId'));
@@ -223,6 +239,11 @@ export class PedidoMesa implements OnInit {
     const activas = new Set(this.categorias().filter((c) => c.activo).map((c) => c.id));
     return this.productos().filter((p) => p.activo && activas.has(p.categoriaId));
   });
+
+  /** Los productos que piden elegir algo (tamaño, extras…) al agregarlos. */
+  protected readonly conOpciones = computed(
+    () => new Set(this.disponibles().filter((p) => gruposDelPlato(this.grupos(), p.id).length > 0).map((p) => p.id)),
+  );
 
   protected readonly categoriasConProductos = computed(() => {
     const conProductos = new Set(this.disponibles().map((p) => p.categoriaId));
@@ -542,8 +563,10 @@ export class PedidoMesa implements OnInit {
       productos: this.catalogo.productos(),
       pedido: this.pedidoDeLaPantalla(),
       reservas: this.reservasDeLaPantalla(),
+      grupos: this.opcionesApi.listar().pipe(catchError(() => of([] as GrupoOpciones[]))),
     }).subscribe({
-      next: ({ mesas, categorias, productos, pedido, reservas }) => {
+      next: ({ mesas, categorias, productos, pedido, reservas, grupos }) => {
+        this.grupos.set(grupos);
         this.reserva.set(this.reservaDeEstaMesa(reservas));
         const mesa = mesas.find((m) => m.id === this.mesaId && m.activo) ?? null;
         this.mesa.set(mesa);
@@ -715,6 +738,16 @@ export class PedidoMesa implements OnInit {
       });
       return;
     }
+    // Con tamaño o extras: primero se eligen en una ventana.
+    const grupos = gruposDelPlato(this.grupos(), producto.id);
+    if (grupos.length > 0) {
+      this.ventanaOpciones().abrir(producto, grupos);
+      return;
+    }
+    this.agregarALaCuenta(producto, { cantidad: 1, nota: null });
+  }
+
+  private agregarALaCuenta(producto: Producto, datos: { cantidad: number; nota: string | null; opciones?: number[] }): void {
     this.ocupado.set(true);
 
     const actual = this.pedido();
@@ -727,11 +760,48 @@ export class PedidoMesa implements OnInit {
       : this.api.abrir(this.mesaId).pipe(map((p) => p.id));
 
     idPedido$
-      .pipe(switchMap((id) => this.api.agregar(id, { productoId: producto.id, cantidad: 1, nota: null })))
+      .pipe(switchMap((id) => this.api.agregar(id, { productoId: producto.id, ...datos })))
       .subscribe({
         next: (p) => this.listo(p),
-        error: (e: HttpErrorResponse) => this.fallo(e),
+        error: (e: HttpErrorResponse) => {
+          this.fallo(e);
+          this.recargarOpciones();
+        },
       });
+  }
+
+  /** Lo que se marcó en la ventana: un plato nuevo, o el cambio de uno que aún no se envió. */
+  protected alElegirOpciones(e: EleccionOpciones): void {
+    this.limpiarMensajes();
+    const item = e.item;
+    if (item) {
+      this.modificar((id) =>
+        this.api.actualizar(id, item.id, { cantidad: item.cantidad, nota: item.nota, opciones: e.opciones }),
+      );
+    } else if (!this.ocupado()) {
+      this.agregarALaCuenta(e.producto, { cantidad: e.cantidad, nota: e.nota, opciones: e.opciones });
+    }
+  }
+
+  /** Si el plato de la cuenta se puede volver a configurar (todavía se vende y tiene opciones). */
+  protected puedeCambiarOpciones(item: ItemPedido): boolean {
+    return this.conOpciones().has(item.productoId);
+  }
+
+  protected cambiarOpciones(item: ItemPedido): void {
+    const producto = this.productos().find((p) => p.id === item.productoId);
+    if (producto && !this.ocupado()) {
+      this.ventanaOpciones().abrir(producto, gruposDelPlato(this.grupos(), producto.id), item);
+    }
+  }
+
+  protected nombresDeOpciones(item: ItemPedido): string {
+    return item.opciones.map((o) => `+ ${o.nombre}`).join('  ');
+  }
+
+  /** Si algo se agotó o cambió mientras esta pantalla estaba abierta. */
+  private recargarOpciones(): void {
+    this.opcionesApi.listar().subscribe({ next: (g) => this.grupos.set(g), error: () => {} });
   }
 
   protected cambiarCantidad(item: ItemPedido, cambio: number): void {

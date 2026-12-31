@@ -88,6 +88,9 @@ public class SecurityConfig {
                 // solo el administrador la modifica.
                 .requestMatchers(HttpMethod.GET, "/api/categorias/**", "/api/productos/**").authenticated()
                 .requestMatchers("/api/categorias/**", "/api/productos/**").hasRole("ADMIN")
+                // Toppings y opciones: igual que la carta.
+                .requestMatchers(HttpMethod.GET, "/api/opciones/**").authenticated()
+                .requestMatchers("/api/opciones/**").hasRole("ADMIN")
                 // Igual con los salones y mesas: todos los ven, solo el administrador los modifica.
                 .requestMatchers(HttpMethod.GET, "/api/salones/**", "/api/mesas/**").authenticated()
                 .requestMatchers("/api/salones/**", "/api/mesas/**").hasRole("ADMIN")

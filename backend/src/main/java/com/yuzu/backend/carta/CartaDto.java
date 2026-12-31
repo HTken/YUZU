@@ -13,6 +13,14 @@ public record CartaDto(String restaurante, String mesa, String direccion, String
     public record CategoriaCartaDto(Long id, String nombre, List<ProductoCartaDto> productos) {
     }
 
-    public record ProductoCartaDto(Long id, String nombre, String descripcion, BigDecimal precio, String foto) {
+    public record ProductoCartaDto(Long id, String nombre, String descripcion, BigDecimal precio, String foto,
+                                   List<GrupoCartaDto> opciones) {
+    }
+
+    /** Un grupo de toppings u opciones que se puede pedir con el plato. */
+    public record GrupoCartaDto(String nombre, int minimo, int maximo, List<OpcionCartaDto> opciones) {
+    }
+
+    public record OpcionCartaDto(String nombre, BigDecimal precio) {
     }
 }

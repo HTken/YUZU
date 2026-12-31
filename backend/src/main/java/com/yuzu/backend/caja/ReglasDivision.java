@@ -2,6 +2,7 @@ package com.yuzu.backend.caja;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,6 +112,7 @@ final class ReglasDivision {
         parte.setPrecioUnitario(original.getPrecioUnitario());
         parte.setCantidad(unidades);
         parte.setNota(original.getNota());
+        parte.setOpciones(new ArrayList<>(original.getOpciones()));
         parte.setEstado(original.getEstado());
         parte.setEnviadoEn(original.getEnviadoEn());
         parte.setPasaPorCocina(original.isPasaPorCocina());

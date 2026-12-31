@@ -11,6 +11,7 @@ import { ImpresionApi } from '../../core/impresion.api';
 import { MesasApi } from '../../core/mesas.api';
 import { NegocioApi } from '../../core/negocio.api';
 import { PlanService } from '../../core/plan.service';
+import { OpcionesApi } from '../../core/opciones.api';
 
 type Grupo = 'carta' | 'operacion' | 'equipo';
 
@@ -44,6 +45,11 @@ const AJUSTES: Ajuste[] = [
     id: 'productos', grupo: 'carta', ruta: '/configuracion/productos', titulo: 'Productos', soloAdmin: false,
     detalle: 'Carta, categorías y precios.', claves: 'platos bebidas fotos carta',
     icono: 'M6 3v7a2 2 0 0 0 4 0V3M8 10v11M17 3c-2 1-3 4-3 7h3v11',
+  },
+  {
+    id: 'toppings', grupo: 'carta', ruta: '/configuracion/toppings', titulo: 'Toppings y opciones', soloAdmin: true,
+    detalle: 'Extras, tamaños y cremas que se eligen al pedir.', claves: 'topping extra adicional tamaño presentacion crema termino',
+    icono: 'M12 5v14M5 12h14M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',
   },
   {
     id: 'mesas', grupo: 'carta', ruta: '/configuracion/mesas', titulo: 'Mesas', soloAdmin: false,
@@ -102,6 +108,7 @@ export class Configuracion implements OnInit {
   private readonly mesasApi = inject(MesasApi);
   private readonly clientesApi = inject(ClientesApi);
   private readonly impresionApi = inject(ImpresionApi);
+  private readonly opcionesApi = inject(OpcionesApi);
   private readonly negocioApi = inject(NegocioApi);
   private readonly dosFactoresApi = inject(DosFactoresApi);
 
@@ -171,6 +178,10 @@ export class Configuracion implements OnInit {
     if (!this.esAdmin()) {
       return;
     }
+    this.opcionesApi.listar().subscribe({
+      next: (grupos) => poner('toppings', { texto: `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}` }),
+      error: sinError,
+    });
     this.clientesApi.programa().subscribe({
       next: (p) => poner('puntos', { texto: p.activo ? `S/ ${p.solesPorPunto} = 1 pt` : 'Apagado' }),
       error: sinError,

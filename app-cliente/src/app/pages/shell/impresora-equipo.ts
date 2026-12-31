@@ -13,7 +13,7 @@ const FORMATO_SI_NO_CARGA: Formato = {
   copias: 1,
   titulo: 'COMANDA',
   mensaje: null,
-  ocultos: ['NOMBRE_LOCAL', 'PRECIO_UNITARIO', 'TOTAL'],
+  ocultos: ['NOMBRE_LOCAL', 'PRECIO_OPCIONES', 'PRECIO_UNITARIO', 'TOTAL'],
   automatica: true,
   estilos: ['CABECERA_GRANDE', 'CABECERA_NEGRITA', 'PRODUCTOS_GRANDE', 'PRODUCTOS_NEGRITA'],
   igv: null,

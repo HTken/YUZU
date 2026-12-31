@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.yuzu.backend.opciones.OpcionElegida;
 import com.yuzu.backend.impresion.AreaDto;
 import com.yuzu.backend.impresion.AreasService;
 import com.yuzu.backend.impresion.ImpresionesService;
@@ -200,7 +201,8 @@ public class CocinaService {
                             nombresDeArea.getOrDefault(area(primero), "Cocina"),
                             comandas.get(e.getKey()),
                             platos.stream()
-                                    .map(p -> new ItemCocinaDto(p.getId(), p.getNombre(), p.getCantidad(), p.getNota()))
+                                    .map(p -> new ItemCocinaDto(p.getId(), p.getNombre(), p.getCantidad(), p.getNota(),
+                                            nombresDeOpciones(p)))
                                     .toList());
                 })
                 .toList();
@@ -210,7 +212,8 @@ public class CocinaService {
                     Pedido pedido = pedidosPorId.get(p.getPedidoId());
                     Mesa mesa = pedido == null ? null : mesasPorId.get(pedido.getMesaId());
                     return new ListoCocinaDto(p.getId(), p.getPedidoId(), nombre(pedido, mesa),
-                            p.getNombre(), p.getCantidad(), p.getNota(), Tiempo.iso(p.getListoEn()), area(p));
+                            p.getNombre(), p.getCantidad(), p.getNota(), Tiempo.iso(p.getListoEn()), area(p),
+                            nombresDeOpciones(p));
                 })
                 .toList();
 
@@ -220,7 +223,7 @@ public class CocinaService {
                     Mesa mesa = pedido == null ? null : mesasPorId.get(pedido.getMesaId());
                     return new AnuladoCocinaDto(p.getId(), p.getPedidoId(), nombre(pedido, mesa),
                             p.getNombre(), p.getCantidad(), p.getNota(), p.getListoEn() != null,
-                            Tiempo.iso(p.getAnuladoEn()), area(p));
+                            Tiempo.iso(p.getAnuladoEn()), area(p), nombresDeOpciones(p));
                 })
                 .toList();
 
@@ -246,5 +249,9 @@ public class CocinaService {
 
     private static long area(PedidoItem plato) {
         return plato.getAreaId() == null ? 0 : plato.getAreaId();
+    }
+
+    private static List<String> nombresDeOpciones(PedidoItem plato) {
+        return plato.getOpciones().stream().map(OpcionElegida::nombre).toList();
     }
 }

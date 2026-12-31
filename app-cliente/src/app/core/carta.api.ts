@@ -11,6 +11,8 @@ export interface ProductoCarta {
   precio: number;
   /** La ruta de la foto en la API (/api/fotos/...), o null. */
   foto: string | null;
+  /** Tamaños, extras… que se pueden pedir con el plato. */
+  opciones: { nombre: string; minimo: number; maximo: number; opciones: { nombre: string; precio: number }[] }[];
 }
 
 export interface CategoriaCarta {

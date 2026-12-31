@@ -11,6 +11,7 @@ import {
   filasIgv,
   imprimirHtml,
   lineasCliente,
+  lineasOpciones,
   monto,
   seccion,
 } from './ticket';
@@ -48,7 +49,10 @@ function platosDeComanda(comanda: Comanda, formato: Formato): string[] {
           : '';
       const unitario = conUnitario ? `<td class="precio">${i.precio != null ? monto(i.precio) : ''}</td>` : '';
       const importe = conTotal ? `<td class="precio">${i.precio != null ? monto(i.precio * i.cantidad) : ''}</td>` : '';
-      filas.push(`<tr><td class="cant">${i.cantidad}</td><td class="plato">${escaparHtml(i.nombre)}${nota}</td>${unitario}${importe}</tr>`);
+      const opciones = lineasOpciones(i.opciones, ocultos, `detalle ${claseSeccion(formato, 'NOTAS')}`);
+      filas.push(
+        `<tr><td class="cant">${i.cantidad}</td><td class="plato">${escaparHtml(i.nombre)}${opciones}${nota}</td>${unitario}${importe}</tr>`,
+      );
     }
   }
   const titulos =
@@ -190,7 +194,8 @@ export function construirPrecuentaHtml(
     }
     const extra = detalle.length > 0 ? `<div class="detalle">${detalle.join(' · ')}</div>` : '';
     return (
-      `<tr><td class="cant">${l.cantidad}</td><td class="plato">${escaparHtml(l.nombre)}${extra}</td>` +
+      `<tr><td class="cant">${l.cantidad}</td>` +
+      `<td class="plato">${escaparHtml(l.nombre)}${lineasOpciones(l.opciones, ocultos)}${extra}</td>` +
       `<td class="imp">${monto(l.importe)}</td></tr>`
     );
   });
@@ -263,7 +268,15 @@ export function comandaDePrueba(tipo: TipoPedido = 'MESA'): Comanda {
     observacion: tipo === 'DELIVERY' ? 'Tocar el timbre 2 veces' : tipo === 'PARA_LLEVAR' ? 'Recoge a las 8 pm' : null,
     items: [
       { cantidad: 2, nombre: 'Ceviche', nota: 'Sin ají', categoria: 'Entradas', categoriaOrden: 1, precio: 20 },
-      { cantidad: 1, nombre: 'Lomo saltado', nota: null, categoria: 'Fondos', categoriaOrden: 2, precio: 32 },
+      {
+        cantidad: 1,
+        nombre: 'Lomo saltado',
+        nota: null,
+        categoria: 'Fondos',
+        categoriaOrden: 2,
+        precio: 34,
+        opciones: [{ id: 0, grupo: 'Extras', nombre: 'Huevo frito', precio: 2 }],
+      },
       { cantidad: 1, nombre: 'Tallarín verde', nota: 'Poco queso', categoria: 'Fondos', categoriaOrden: 2, precio: 24 },
     ],
   };
@@ -281,13 +294,21 @@ export function precuentaDePrueba(tipo: TipoPedido = 'MESA'): Precuenta {
     hora: new Date().toISOString(),
     vez: 1,
     items: [
-      { cantidad: 2, nombre: 'Ceviche', nota: null, precioUnitario: 20, importe: 40, descuento: 0 },
+      {
+        cantidad: 2,
+        nombre: 'Ceviche',
+        nota: null,
+        precioUnitario: 25,
+        importe: 50,
+        descuento: 0,
+        opciones: [{ id: 0, grupo: 'Tamaño', nombre: 'Fuente', precio: 5 }],
+      },
       { cantidad: 1, nombre: 'Chicha morada', nota: 'Sin azúcar', precioUnitario: 12, importe: 12, descuento: 0 },
     ],
-    subtotal: 52,
+    subtotal: 62,
     descuentos: 0,
     envio,
-    total: 52 + envio,
+    total: 62 + envio,
     tipo,
     contacto: sinMesa ? 'Juan Pérez' : null,
     telefono: sinMesa ? '987 654 321' : null,

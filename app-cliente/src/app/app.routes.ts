@@ -171,6 +171,11 @@ export const routes: Routes = [
             loadComponent: () => import('./pages/configuracion/areas/areas').then((m) => m.Areas),
           },
           {
+            path: 'toppings',
+            canActivate: [soloRoles('ADMIN')],
+            loadComponent: () => import('./pages/configuracion/toppings/toppings').then((m) => m.Toppings),
+          },
+          {
             path: 'puntos',
             canActivate: [soloRoles('ADMIN')],
             loadComponent: () => import('./pages/configuracion/puntos/puntos').then((m) => m.ConfigPuntos),

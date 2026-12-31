@@ -65,7 +65,7 @@ public class FormatosService {
         List<String> estilos = estilosPorDefecto(documento);
         return switch (documento) {
             case ReglasImpresion.COMANDA -> new Formato(documento, 80, "GRANDE", 1, tituloPorDefecto(documento), null,
-                    List.of("NOMBRE_LOCAL", "PRECIO_UNITARIO", "TOTAL"), true, estilos, null);
+                    List.of("NOMBRE_LOCAL", "PRECIO_OPCIONES", "PRECIO_UNITARIO", "TOTAL"), true, estilos, null);
             case ReglasImpresion.PRECUENTA -> new Formato(documento, 80, "NORMAL", 1, tituloPorDefecto(documento),
                     "Gracias por su preferencia", List.of("EN_LETRAS"), true, estilos, null);
             default -> new Formato(documento, 80, "NORMAL", 1, null, null, List.of(), true, estilos, null);

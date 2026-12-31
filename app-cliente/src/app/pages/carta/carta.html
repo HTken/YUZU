@@ -44,6 +44,9 @@
                     <p class="descripcion">{{ p.descripcion }}</p>
                   }
                   <p class="precio">{{ soles(p.precio) }}</p>
+                  @for (g of p.opciones; track g.nombre) {
+                    <p class="opciones-carta"><strong>{{ g.nombre }}:</strong> {{ textoOpciones(g.opciones) }}</p>
+                  }
                 </div>
                 @if (p.foto) {
                   <button type="button" class="plato-foto" (click)="verEnGrande(p)">
@@ -108,6 +111,9 @@
             <p>{{ p.descripcion }}</p>
           }
           <p class="precio">{{ soles(p.precio) }}</p>
+          @for (g of p.opciones; track g.nombre) {
+            <p class="opciones-carta"><strong>{{ g.nombre }}:</strong> {{ textoOpciones(g.opciones) }}</p>
+          }
         </div>
         <button type="button" class="cerrar-foto" (click)="cerrarFoto()">Cerrar</button>
       }

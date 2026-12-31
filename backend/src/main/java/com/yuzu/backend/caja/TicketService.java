@@ -81,7 +81,7 @@ public class TicketService {
                 continue;
             }
             lineas.add(new LineaTicketDto(item.getNombre(), item.getCantidad(), item.getPrecioUnitario(),
-                    CalculosPedido.importe(item), item.getNota(), CalculosPedido.descuentoItem(item)));
+                    CalculosPedido.importe(item), item.getNota(), CalculosPedido.descuentoItem(item), item.getOpciones()));
         }
         // Una cuenta cobrada ya no cambia, así que los descuentos se calculan igual que al cobrar. Lo descontado y
         // el total salen de lo guardado al cobrar; el subtotal es lo cobrado más lo descontado, sin el envío.

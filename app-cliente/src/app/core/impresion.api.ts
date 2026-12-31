@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 import { API_URL } from './config';
 import { AnchoTicket, Negocio } from './negocio.api';
+import { OpcionElegida } from './opciones.api';
 
 export type Documento = 'COMANDA' | 'PRECUENTA' | 'TICKET';
 export type Letra = 'NORMAL' | 'GRANDE' | 'MUY_GRANDE';
@@ -54,6 +55,7 @@ export interface LineaComanda {
   categoriaOrden?: number | null;
   /** El precio unitario; solo se imprime si el formato lo pide. */
   precio?: number | null;
+  opciones?: OpcionElegida[] | null;
 }
 
 export type TipoPedido = 'MESA' | 'PARA_LLEVAR' | 'DELIVERY';
@@ -84,6 +86,7 @@ export interface LineaPrecuenta {
   precioUnitario: number;
   importe: number;
   descuento: number;
+  opciones?: OpcionElegida[] | null;
 }
 
 export interface Precuenta {

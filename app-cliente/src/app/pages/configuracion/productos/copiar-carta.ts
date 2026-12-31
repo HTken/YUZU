@@ -11,7 +11,7 @@ function cuantos(n: number, uno: string, varios: string): string {
 
 /** El resumen de lo copiado, en una línea. */
 export function textoCopia(c: CopiaCarta): string {
-  if (c.categorias + c.productos + c.insumos + c.recetas === 0) {
+  if (c.categorias + c.productos + c.insumos + c.recetas + c.gruposDeOpciones === 0) {
     return `No había nada nuevo que copiar de ${c.desde}.`;
   }
   const partes = [cuantos(c.productos, 'producto', 'productos')];
@@ -26,6 +26,9 @@ export function textoCopia(c: CopiaCarta): string {
   }
   if (c.recetas > 0) {
     partes.push(cuantos(c.recetas, 'receta', 'recetas'));
+  }
+  if (c.gruposDeOpciones > 0) {
+    partes.push(cuantos(c.gruposDeOpciones, 'grupo de toppings', 'grupos de toppings'));
   }
   return `Se copió de ${c.desde}: ${partes.join(', ')}.`;
 }

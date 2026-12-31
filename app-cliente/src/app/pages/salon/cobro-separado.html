@@ -20,6 +20,9 @@
           <li class="plato-separado" [class.elegido]="cantidad(i) > 0">
             <button type="button" class="plato-nombre" [attr.aria-pressed]="cantidad(i) > 0" (click)="alternar(i)">
               <span>{{ i.nombre }}</span>
+              @for (o of i.opciones; track o.id) {
+                <small>+ {{ o.nombre }}</small>
+              }
               <small>
                 {{ i.cantidad }} × {{ soles(i.precioUnitario) }}
                 @if (i.descuento > 0) {

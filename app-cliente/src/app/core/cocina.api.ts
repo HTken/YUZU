@@ -10,6 +10,8 @@ export interface ItemCocina {
   nombre: string;
   cantidad: number;
   nota: string | null;
+  /** Los toppings elegidos. */
+  opciones?: string[];
 }
 
 /** Los platos que un mozo envió juntos desde una mesa. Cada envío es un ticket nuevo. */
@@ -38,6 +40,8 @@ export interface ListoCocina {
   nombre: string;
   cantidad: number;
   nota: string | null;
+  /** Los toppings elegidos. */
+  opciones?: string[];
   listoEn: string;
   areaId: number;
 }
@@ -50,6 +54,8 @@ export interface AnuladoCocina {
   nombre: string;
   cantidad: number;
   nota: string | null;
+  /** Los toppings elegidos. */
+  opciones?: string[];
   /** true si cocina ya lo había marcado como listo. */
   yaEstabaListo: boolean;
   anuladoEn: string;

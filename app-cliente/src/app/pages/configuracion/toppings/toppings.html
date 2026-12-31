@@ -1,0 +1,147 @@
+<header class="cabecera">
+  <a routerLink="/configuracion" class="volver">Configuración</a>
+  <h1>Toppings y opciones</h1>
+  <p class="descripcion">
+    Crea grupos como «Extras», «Cremas», «Tamaño» o «Término», y elige en qué platos van. El mozo los marca al pedir y el
+    precio se suma solo.
+  </p>
+</header>
+
+@if (cargando()) {
+  <p class="aviso-estado">Cargando…</p>
+} @else if (errorCarga()) {
+  <div class="aviso-estado" role="alert">
+    <p class="error">{{ errorCarga() }}</p>
+    <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <button type="button" class="primario nuevo" (click)="abrir(null)">Nuevo grupo</button>
+
+  @if (grupos().length === 0) {
+    <p class="aviso-estado">
+      Todavía no hay grupos. Por ejemplo: «Tamaño» con Personal y Fuente (elige 1), o «Extras» con Huevo frito + S/ 2.00.
+    </p>
+  } @else {
+    <ul class="grupos">
+      @for (g of grupos(); track g.id) {
+        <li class="grupo">
+          <div class="grupo-titulo">
+            <h2>{{ g.nombre }}</h2>
+            <span class="regla">{{ regla(g.minimo, g.maximo) }}</span>
+          </div>
+          <ul class="chips">
+            @for (o of g.opciones; track o.id) {
+              <li [class.agotada]="!o.activo">
+                {{ o.nombre }}
+                @if (o.precio > 0) {
+                  <strong>+ {{ soles(o.precio) }}</strong>
+                }
+                @if (!o.activo) {
+                  <small>(agotada)</small>
+                }
+              </li>
+            }
+          </ul>
+          <div class="grupo-pie">
+            <span>{{ cuantosPlatos(g) }}</span>
+            <button type="button" class="enlace" (click)="abrir(g)">Editar<span class="oculto"> {{ g.nombre }}</span></button>
+            <button type="button" class="enlace peligro" (click)="pedirBorrar(g)">
+              Eliminar<span class="oculto"> {{ g.nombre }}</span>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<dialog #dlg class="editar-grupo" aria-labelledby="titulo-grupo" (close)="borrador.set(null)">
+  @if (borrador(); as b) {
+    <form (submit)="$event.preventDefault(); guardar()" novalidate>
+      <h2 id="titulo-grupo">{{ b.id === null ? 'Nuevo grupo' : 'Editar grupo' }}</h2>
+
+      <div class="campo">
+        <label for="g-nombre">Nombre del grupo</label>
+        <input id="g-nombre" type="text" maxlength="40" placeholder="Extras, Tamaño, Cremas…" [value]="b.nombre" (input)="cambiar({ nombre: $any($event.target).value })" />
+      </div>
+
+      <div class="dos">
+        <fieldset>
+          <legend>¿El mozo tiene que elegir?</legend>
+          <label><input type="radio" name="obligatorio" [checked]="!b.obligatorio" (change)="cambiar({ obligatorio: false })" /> No, es opcional</label>
+          <label><input type="radio" name="obligatorio" [checked]="b.obligatorio" (change)="cambiar({ obligatorio: true })" /> Sí, es obligatorio</label>
+        </fieldset>
+        <fieldset>
+          <legend>¿Cuántas puede elegir?</legend>
+          <label><input type="radio" name="varias" [checked]="!b.varias" (change)="cambiar({ varias: false })" /> Solo una</label>
+          <label><input type="radio" name="varias" [checked]="b.varias" (change)="cambiar({ varias: true })" /> Varias</label>
+          @if (b.varias) {
+            <label class="hasta">
+              Hasta
+              <input type="number" min="1" max="20" inputmode="numeric" placeholder="todas" [value]="b.hasta" (input)="cambiar({ hasta: $any($event.target).value })" />
+            </label>
+          }
+        </fieldset>
+      </div>
+
+      <fieldset class="opciones">
+        <legend>Opciones</legend>
+        <p class="ayuda">Precio: lo que se suma al plato. Déjalo vacío si no cuesta más.</p>
+        @for (f of b.filas; track f.clave; let n = $index) {
+          <div class="fila">
+            <input type="text" maxlength="60" placeholder="Nombre" [attr.aria-label]="'Nombre de la opción ' + (n + 1)" [value]="f.nombre" (input)="cambiarFila(f.clave, { nombre: $any($event.target).value })" />
+            <input class="precio" type="text" inputmode="decimal" placeholder="S/ 0" [attr.aria-label]="'Precio de la opción ' + (n + 1)" [value]="f.precio" (input)="cambiarFila(f.clave, { precio: $any($event.target).value })" />
+            <label class="hay" title="Desmárcala si se agotó">
+              <input type="checkbox" [checked]="f.activo" (change)="cambiarFila(f.clave, { activo: $any($event.target).checked })" /> Hay
+            </label>
+            <button type="button" class="quitar" [attr.aria-label]="'Quitar la opción ' + (n + 1)" (click)="quitarFila(f.clave)">×</button>
+          </div>
+        }
+        <button type="button" class="enlace" (click)="agregarFila()">+ Agregar opción</button>
+      </fieldset>
+
+      <fieldset class="platos">
+        <legend>¿En qué platos? ({{ b.productos.size }})</legend>
+        @for (c of porCategoria(); track c.id) {
+          <div class="categoria">
+            <label class="toda">
+              <input type="checkbox" [checked]="todos(c.productos)" (change)="marcarProductos(idsDe(c.productos), $any($event.target).checked)" />
+              {{ c.nombre }} (todos)
+            </label>
+            <div class="productos">
+              @for (p of c.productos; track p.id) {
+                <label>
+                  <input type="checkbox" [checked]="b.productos.has(p.id)" (change)="marcarProducto(p.id, $any($event.target).checked)" />
+                  {{ p.nombre }}
+                </label>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="ayuda">Primero crea tus platos en Configuración &gt; Productos.</p>
+        }
+      </fieldset>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="botones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="ocupado()">{{ ocupado() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </form>
+  }
+</dialog>
+
+<dialog #dlgBorrar class="borrar-grupo" aria-labelledby="titulo-borrar" (close)="aBorrar.set(null)">
+  <h2 id="titulo-borrar">Eliminar «{{ aBorrar()?.nombre }}»</h2>
+  <p>Sus platos dejan de ofrecer estas opciones. Lo que ya se pidió y los tickets no cambian.</p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="botones">
+    <button type="button" class="secundario" (click)="cerrarBorrar()">No, volver</button>
+    <button type="button" class="eliminar" [disabled]="ocupado()" (click)="borrar()">Sí, eliminar</button>
+  </div>
+</dialog>

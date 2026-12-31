@@ -1,6 +1,7 @@
 import { TicketVenta, etiquetaMetodo } from './caja.api';
 import { montoEnLetras } from './en-letras';
 import { Formato, Letra, TipoPedido } from './impresion.api';
+import { OpcionElegida } from './opciones.api';
 import { AnchoTicket, Negocio } from './negocio.api';
 import { centavos, ticketNumero } from './formato';
 import { Pedido } from './pedidos.api';
@@ -146,6 +147,21 @@ function imagenLogo(logo: string | null | undefined): string {
     : '';
 }
 
+/** Los toppings de un plato, uno por línea ("+ Huevo frito (2.00)"). El precio es por unidad y ya va en el importe. */
+export function lineasOpciones(
+  opciones: readonly OpcionElegida[] | null | undefined,
+  ocultos: readonly string[],
+  clase = 'detalle',
+): string {
+  if (!opciones?.length || ocultos.includes('OPCIONES')) {
+    return '';
+  }
+  const conPrecio = !ocultos.includes('PRECIO_OPCIONES');
+  return opciones
+    .map((o) => `<div class="${clase}">+ ${escaparHtml(o.nombre)}${conPrecio && o.precio > 0 ? ` (${monto(o.precio)})` : ''}</div>`)
+    .join('');
+}
+
 /** Las clases de una sección según su tamaño y negrita: "sec sec-datos g n". */
 export function claseSeccion(formato: Formato, seccion: string): string {
   const estilos = formato.estilos ?? [];
@@ -253,7 +269,7 @@ function lineas(ticket: TicketVenta, ocultos: readonly string[]): string {
     const extra = detalle.length > 0 ? `<div class="detalle">${detalle.join(' · ')}</div>` : '';
     return (
       `<tr><td class="cant">${l.cantidad}</td>` +
-      `<td class="plato">${escaparHtml(l.nombre)}${extra}</td>` +
+      `<td class="plato">${escaparHtml(l.nombre)}${lineasOpciones(l.opciones, ocultos)}${extra}</td>` +
       `<td class="imp">${monto(l.importe)}</td></tr>`
     );
   });
@@ -452,7 +468,8 @@ export function construirNotaEntregaHtml(pedido: Pedido, restaurante: string, an
       }
       const extra = detalle.length > 0 ? `<div class="detalle">${detalle.join(' · ')}</div>` : '';
       return (
-        `<tr><td class="cant">${i.cantidad}</td><td class="plato">${escaparHtml(i.nombre)}${extra}</td>` +
+        `<tr><td class="cant">${i.cantidad}</td>` +
+        `<td class="plato">${escaparHtml(i.nombre)}${lineasOpciones(i.opciones, [])}${extra}</td>` +
         `<td class="imp">${monto(i.subtotal)}</td></tr>`
       );
     });
@@ -515,7 +532,15 @@ export function ticketDePrueba(
     cobradoPor: 'Nombre del cajero',
     cobradoEn: new Date().toISOString(),
     lineas: [
-      { nombre: 'Lomo saltado', cantidad: 1, precioUnitario: 32, importe: 32, nota: 'Sin cebolla', descuento: 0 },
+      {
+        nombre: 'Lomo saltado',
+        cantidad: 1,
+        precioUnitario: 32,
+        importe: 32,
+        nota: 'Sin cebolla',
+        descuento: 0,
+        opciones: [{ id: 0, grupo: 'Extras', nombre: 'Huevo frito', precio: 2 }],
+      },
       { nombre: 'Chicha morada (jarra)', cantidad: 1, precioUnitario: 12, importe: 12, nota: null, descuento: 0 },
       { nombre: 'Inca Kola 500 ml', cantidad: 2, precioUnitario: 5, importe: 10, nota: null, descuento: 0 },
     ],

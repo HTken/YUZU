@@ -16,7 +16,7 @@ const ESPERA_BOTON_MS = 20000;
 @Component({
   selector: 'app-carta-publica',
   templateUrl: './carta.html',
-  styleUrls: ['./carta.css', './carta-foto.css'],
+  styleUrls: ['./carta.css', './carta-foto.css', './carta-opciones.css'],
 })
 export class CartaPublica implements OnInit {
   private readonly api = inject(CartaApi);
@@ -26,6 +26,11 @@ export class CartaPublica implements OnInit {
   private readonly dialogoFoto = viewChild<ElementRef<HTMLDialogElement>>('dlgFoto');
 
   protected readonly soles = soles;
+
+  /** "Personal · Fuente +S/ 18.00" */
+  protected textoOpciones(opciones: { nombre: string; precio: number }[]): string {
+    return opciones.map((o) => (o.precio > 0 ? `${o.nombre} +${soles(o.precio)}` : o.nombre)).join(' · ');
+  }
   protected readonly urlFoto = urlFoto;
 
   private readonly codigo = this.ruta.snapshot.paramMap.get('codigo') ?? '';

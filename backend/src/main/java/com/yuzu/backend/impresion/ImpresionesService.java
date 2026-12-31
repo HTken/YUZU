@@ -119,7 +119,7 @@ public class ImpresionesService {
         List<LineaPrecuenta> lineas = lista.stream()
                 .filter(i -> !PedidoItem.ANULADO.equals(i.getEstado()))
                 .map(i -> new LineaPrecuenta(i.getCantidad(), i.getNombre(), i.getNota(), i.getPrecioUnitario(),
-                        CalculosPedido.importe(i), CalculosPedido.descuentoItem(i)))
+                        CalculosPedido.importe(i), CalculosPedido.descuentoItem(i), i.getOpciones()))
                 .toList();
         Cliente cliente = pedido.getClienteId() == null ? null
                 : clientes.findByIdAndRestauranteId(pedido.getClienteId(), sucursales.cuentaClientes(restauranteId))
@@ -328,7 +328,7 @@ public class ImpresionesService {
         return platos.stream().map(p -> {
             Categoria c = porId.get(categoriaDe.get(p.getProductoId()));
             return new LineaComanda(p.getCantidad(), p.getNombre(), p.getNota(), c == null ? null : c.getNombre(),
-                    c == null ? null : c.getOrden(), p.getPrecioUnitario());
+                    c == null ? null : c.getOrden(), p.getPrecioUnitario(), p.getOpciones());
         }).toList();
     }
 
