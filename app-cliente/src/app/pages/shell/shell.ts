@@ -18,7 +18,7 @@ import { ImpresoraEquipo } from './impresora-equipo';
   selector: 'app-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet, AvisosListos, AvisosLlamadas, ElegirSucursal, ImpresoraEquipo],
   templateUrl: './shell.html',
-  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css', './shell-sucursal.css', './shell-ventas.css', './shell-soporte.css'],
+  styleUrls: ['./shell.css', './shell-en-vivo.css', './shell-plan-cobro.css', './shell-menu-alto.css', './shell-sucursal.css', './shell-ventas.css', './shell-soporte.css', './shell-pie.css'],
 })
 export class Shell implements OnInit {
   protected readonly auth = inject(AuthService);
@@ -86,6 +86,13 @@ export class Shell implements OnInit {
         }
       });
     this.destruccion.onDestroy(() => navegacion.unsubscribe());
+  }
+
+  /** Las dos letras del círculo de la tarjeta: "Frankie Ruíz" es FR. */
+  protected iniciales(nombre: string | null | undefined): string {
+    const palabras = (nombre ?? '').trim().split(/\s+/).filter(Boolean);
+    const letras = palabras.length > 1 ? palabras[0][0] + palabras[1][0] : (palabras[0] ?? '').slice(0, 2);
+    return letras.toUpperCase();
   }
 
   protected alternarSonidoAvisos(): void {

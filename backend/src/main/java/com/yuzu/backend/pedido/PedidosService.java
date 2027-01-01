@@ -1,5 +1,6 @@
 package com.yuzu.backend.pedido;
 
+import com.yuzu.backend.catalogo.ReglasPrecio;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -216,7 +217,7 @@ public class PedidosService {
 
         String nota = limpiar(request.nota());
         List<OpcionElegida> elegidas = opciones.elegir(restauranteId, producto.getId(), request.opciones());
-        BigDecimal precio = ReglasOpciones.precioCon(producto.getPrecio(), elegidas);
+        BigDecimal precio = ReglasOpciones.precioCon(ReglasPrecio.hoy(producto), elegidas);
 
         // Si ya hay el mismo producto sin enviar, con la misma nota y las mismas opciones, se suma a esa línea.
         PedidoItem igual = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId()).stream()
@@ -268,7 +269,7 @@ public class PedidosService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
             List<OpcionElegida> elegidas = opciones.elegir(restauranteId, producto.getId(), request.opciones());
             item.setOpciones(new ArrayList<>(elegidas));
-            item.setPrecioUnitario(ReglasOpciones.precioCon(producto.getPrecio(), elegidas));
+            item.setPrecioUnitario(ReglasOpciones.precioCon(ReglasPrecio.hoy(producto), elegidas));
         }
         items.save(item);
         pedido.quitarPrecuenta();

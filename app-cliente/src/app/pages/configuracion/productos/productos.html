@@ -105,9 +105,25 @@
     </aside>
 
     <section class="panel-productos" aria-label="Productos">
+      @if (productos().length > 0) {
+        <div class="buscador-carta">
+          <label for="buscar-producto" class="oculto">Buscar un producto</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" /></svg>
+          <input
+            id="buscar-producto"
+            type="search"
+            placeholder="Buscar plato o bebida"
+            autocomplete="off"
+            [value]="busqueda()"
+            (input)="busqueda.set($any($event.target).value)"
+          />
+        </div>
+      }
       @if (productosFiltrados().length === 0) {
         <p class="aviso-estado">
-          @if (categorias().length === 0) {
+          @if (busqueda().trim() !== '') {
+            Ningún producto coincide con "{{ busqueda().trim() }}"{{ filtro() !== null ? ' en esta categoría' : '' }}.
+          } @else if (categorias().length === 0) {
             Cuando crees una categoría podrás agregar tus productos aquí.
           } @else if (filtro() !== null) {
             Esta categoría todavía no tiene productos.
@@ -149,7 +165,12 @@
                     </div>
                   </td>
                   <td>{{ p.categoria }}</td>
-                  <td class="derecha precio">{{ soles(p.precio) }}</td>
+                  <td class="derecha precio">
+                    {{ soles(p.precio) }}
+                    @if (p.preciosDia) {
+                      <small class="segun-dia">según el día</small>
+                    }
+                  </td>
                   @if (esAdmin()) {
                     <td class="receta-resumen">{{ textoReceta(p.id) }}</td>
                   }
@@ -276,21 +297,7 @@
           }
         </div>
 
-        <div class="campo">
-          <label for="p-precio">Precio (S/)</label>
-          <input
-            id="p-precio"
-            type="number"
-            inputmode="decimal"
-            min="0.01"
-            step="0.01"
-            formControlName="precio"
-            autocomplete="off"
-          />
-          @if (formProducto.controls.precio.touched && formProducto.controls.precio.invalid) {
-            <small class="aviso">Escribe un precio mayor que cero, con hasta 2 decimales</small>
-          }
-        </div>
+        <app-precio-dias />
 
         <label class="marca-check">
           <input type="checkbox" formControlName="activo" />
@@ -300,7 +307,7 @@
       </div>
 
       <div class="ventana-derecha">
-        <app-receta-producto [precio]="formProducto.controls.precio.value" />
+        <app-receta-producto [precios]="precios()?.validos() ?? []" />
       </div>
     </div>
 

@@ -203,25 +203,71 @@
         <span class="en-vivo-punto" aria-hidden="true"></span>
         {{ textoEnVivo() }}
       </p>
-      @if (puede('ADMIN', 'CAJERO', 'MOZO')) {
-        <button type="button" class="sonido-avisos" [attr.aria-pressed]="sonidoAvisos()" (click)="alternarSonidoAvisos()">
-          Sonido de avisos: {{ sonidoAvisos() ? 'activado' : 'apagado' }}
+      <div class="atajos">
+        @if (puede('ADMIN', 'CAJERO', 'MOZO')) {
+          <button
+            type="button"
+            aria-label="Sonido de avisos"
+            [attr.aria-pressed]="sonidoAvisos()"
+            [title]="'Sonido de avisos: ' + (sonidoAvisos() ? 'activado' : 'apagado')"
+            (click)="alternarSonidoAvisos()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M11 5 6 9H3v6h3l5 4z" />
+              @if (sonidoAvisos()) {
+                <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+              } @else {
+                <path d="M16 9.5l5 5M21 9.5l-5 5" />
+              }
+            </svg>
+            Sonido
+          </button>
+        }
+        <button
+          type="button"
+          [attr.aria-label]="'Impresora de este equipo: ' + (impresora.activa() ? 'activada' : 'apagada')"
+          [title]="'Impresora de este equipo: ' + (impresora.activa() ? 'activada' : 'apagada')"
+          (click)="ventanaImpresora.abrir(); cerrarMenu()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z" />
+            @if (!impresora.activa()) {
+              <path d="M3 3l18 18" />
+            }
+          </svg>
+          Impr.
         </button>
-      }
-      <button type="button" class="sonido-avisos" (click)="ventanaImpresora.abrir(); cerrarMenu()">
-        Impresora de este equipo: {{ impresora.activa() ? 'activada' : 'apagada' }}
-      </button>
-      <button type="button" class="sonido-avisos" [attr.aria-pressed]="tema.oscuro()" (click)="tema.alternar()">
-        Modo oscuro: {{ tema.oscuro() ? 'activado' : 'apagado' }}
-      </button>
-      <p class="restaurante">{{ auth.sesion()?.restaurante }}</p>
+        <button
+          type="button"
+          aria-label="Modo oscuro"
+          [class.encendido]="tema.oscuro()"
+          [attr.aria-pressed]="tema.oscuro()"
+          [title]="'Modo oscuro: ' + (tema.oscuro() ? 'activado' : 'apagado')"
+          (click)="tema.alternar()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" />
+          </svg>
+          Oscuro
+        </button>
+      </div>
       @if (auth.variasSucursales()) {
         <button type="button" class="cambiar-sucursal" (click)="sucursales.abrir(); cerrarMenu()">
           Cambiar de sucursal
         </button>
       }
-      <p class="usuario">{{ auth.sesion()?.nombre }}<br />Rol: {{ auth.sesion()?.rol }}</p>
-      <button type="button" class="salir" (click)="auth.logout()">Cerrar sesión</button>
+      <div class="sesion">
+        <span class="iniciales" aria-hidden="true">{{ iniciales(auth.sesion()?.restaurante) }}</span>
+        <p class="quien">
+          <strong [title]="auth.sesion()?.restaurante">{{ auth.sesion()?.restaurante }}</strong>
+          <span [title]="auth.sesion()?.nombre">{{ auth.sesion()?.rol }} · {{ auth.sesion()?.nombre }}</span>
+        </p>
+        <button type="button" class="salir-icono" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="auth.logout()">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9" />
+          </svg>
+        </button>
+      </div>
     </div>
   </aside>
 

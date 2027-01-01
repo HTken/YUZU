@@ -1,0 +1,90 @@
+<div class="precio" role="group" aria-labelledby="t-precio-venta">
+  <div class="cabeza">
+    <span class="titulo" id="t-precio-venta">Precio de venta (S/)</span>
+    <div class="segmento" role="group" aria-label="Cómo es el precio">
+      <button type="button" [attr.aria-pressed]="modo() === 'IGUAL'" (click)="cambiarModo('IGUAL')">Todos los días</button>
+      <button type="button" [attr.aria-pressed]="modo() === 'DIA'" (click)="cambiarModo('DIA')">Según el día</button>
+    </div>
+  </div>
+
+  @if (modo() === 'IGUAL') {
+    <div class="uno">
+      <input
+        id="p-precio"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-label="Precio de venta en soles"
+        placeholder="0.00"
+        [value]="unico()"
+        (input)="escribirUnico($any($event.target).value)"
+      />
+      <span class="nota">Mismo precio de lunes a domingo.</span>
+    </div>
+  } @else {
+    <div class="vistas">
+      <button type="button" class="vista" [attr.aria-pressed]="vista() === 'FINDE'" (click)="vista.set('FINDE')">
+        Lun–Vie / Sáb–Dom
+      </button>
+      <button type="button" class="vista" [attr.aria-pressed]="vista() === 'CADA'" (click)="vista.set('CADA')">
+        Por cada día (L–D)
+      </button>
+      <button type="button" class="aplicar" (click)="aplicarATodos()">Aplicar a todos</button>
+    </div>
+
+    @if (vista() === 'FINDE') {
+      <div class="grupos">
+        <label class="grupo">
+          <span>Lunes a viernes</span>
+          <span class="con-soles">
+            S/
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [placeholder]="varios('semana') ? 'Varios' : '0.00'"
+              [value]="deGrupo('semana')"
+              (input)="escribirGrupo('semana', $any($event.target).value)"
+            />
+          </span>
+        </label>
+        <label class="grupo finde">
+          <span>Sábado y domingo</span>
+          <span class="con-soles">
+            S/
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [placeholder]="varios('finde') ? 'Varios' : '0.00'"
+              [value]="deGrupo('finde')"
+              (input)="escribirGrupo('finde', $any($event.target).value)"
+            />
+          </span>
+        </label>
+      </div>
+    } @else {
+      <div class="cada-dia">
+        @for (i of indices; track i) {
+          <label [class.finde]="i >= 5">
+            <span>{{ dias[i] }}</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="semana()[i]"
+              (input)="escribirDia(i, $any($event.target).value)"
+            />
+          </label>
+        }
+      </div>
+    }
+    @if (textoHoy()) {
+      <p class="nota hoy">{{ textoHoy() }}</p>
+    }
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</div>

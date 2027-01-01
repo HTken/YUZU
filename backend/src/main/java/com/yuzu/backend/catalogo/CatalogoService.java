@@ -1,5 +1,6 @@
 package com.yuzu.backend.catalogo;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
@@ -196,7 +197,9 @@ public class CatalogoService {
         producto.setCategoriaId(request.categoriaId());
         producto.setNombre(nombre);
         producto.setDescripcion(limpiar(request.descripcion()));
-        producto.setPrecio(request.precio().setScale(2, RoundingMode.HALF_UP));
+        List<BigDecimal> semana = ReglasPrecio.semana(request.preciosDia());
+        producto.setPreciosDia(semana);
+        producto.setPrecio(semana != null ? semana.get(0) : request.precio().setScale(2, RoundingMode.HALF_UP));
         producto.setActivo(request.activo());
     }
 

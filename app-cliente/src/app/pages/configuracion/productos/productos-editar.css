@@ -17,3 +17,11 @@ td.acciones {
   color: var(--texto-suave);
   white-space: nowrap;
 }
+
+.segun-dia {
+  display: block;
+  color: var(--noche-ambar-letra, #7a5600);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -192,6 +192,7 @@ public class CopiaCartaService {
             nuevo.setNombre(p.getNombre());
             nuevo.setDescripcion(p.getDescripcion());
             nuevo.setPrecio(p.getPrecio());
+            nuevo.setPreciosDia(p.getPreciosDia() == null ? null : new ArrayList<>(p.getPreciosDia()));
             nuevo.setActivo(p.isActivo());
             nuevo.setDescuentaInventario(p.isDescuentaInventario());
             nuevo = productos.save(nuevo);

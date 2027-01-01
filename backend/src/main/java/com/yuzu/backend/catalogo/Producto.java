@@ -1,5 +1,7 @@
 package com.yuzu.backend.catalogo;
 
+import java.util.List;
+import jakarta.persistence.Convert;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -34,8 +36,14 @@ public class Producto {
     @Column(length = 300)
     private String descripcion;
 
+    /** El precio de todos los días; si cambia según el día, el del lunes (ver ReglasPrecio). */
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal precio;
+
+    /** De lunes a domingo; null = el mismo precio todos los días (V42). */
+    @Convert(converter = PreciosDiaConverter.class)
+    @Column(name = "precios_dia", length = 100)
+    private List<BigDecimal> preciosDia;
 
     @Column(nullable = false)
     private boolean activo = true;

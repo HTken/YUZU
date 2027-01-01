@@ -1,5 +1,6 @@
 package com.yuzu.backend.catalogo;
 
+import java.util.List;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.DecimalMin;
@@ -25,5 +26,8 @@ public record ProductoRequest(
         BigDecimal precio,
 
         @NotNull(message = "Indica si el producto está activo")
-        Boolean activo) {
+        Boolean activo,
+
+        /** Precio según el día, de lunes a domingo (7 valores). Nada = "precio" todos los días. */
+        List<BigDecimal> preciosDia) {
 }

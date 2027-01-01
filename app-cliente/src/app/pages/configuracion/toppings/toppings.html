@@ -50,7 +50,23 @@
           <p class="error" role="alert">{{ error() }}</p>
         }
 
-        <div class="tabla-contenedor">
+        <div class="buscador-carta">
+          <label for="buscar-topping" class="oculto">Buscar un topping</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" /></svg>
+          <input
+            id="buscar-topping"
+            type="search"
+            placeholder="Buscar topping"
+            autocomplete="off"
+            [value]="busqueda()"
+            (input)="busqueda.set($any($event.target).value)"
+          />
+        </div>
+        @if (filas().length === 0 && busqueda().trim() !== '') {
+          <p class="aviso-estado">Ningún topping coincide con "{{ busqueda().trim() }}".</p>
+        }
+
+        <div class="tabla-contenedor" [hidden]="filas().length === 0">
           <table>
             <thead>
               <tr>

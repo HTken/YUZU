@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta, datos
 del negocio y toppings u opciones de los platos.
-Migraciones Flyway: `V2` a `V41` (la última es `V41__costo_insumos.sql`; la próxima será `V42__...`).
+Migraciones Flyway: `V2` a `V42` (la última es `V42__precios_por_dia.sql`; la próxima será `V43__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,11 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 1 ene 2027).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V41` (la próxima, `V42`). `mvn clean test`: 362 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V42` (la próxima, `V43`). `mvn clean test`: 365 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **1 ene 2027: precio según el día** (Productos > Editar: "Todos los días" o "Según el día"; lunes a viernes / sábado
+    y domingo, o cada día), **buscador** en Platos y en Toppings y **menú de abajo compacto**. Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **1 ene 2027: Mesas por salón:** la lista de salones a la izquierda (con sus avisos) y solo las mesas del salón
     elegido, para no bajar. Solo `app-cliente`. Ver `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **1 ene 2027: Inicio, Inventario, Clientes y Caja rediseñados** según los ejemplos del dueño (resumen del día por
@@ -176,10 +179,12 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V42__...`). Nunca se edita una migración ya aplicada.
+  (`V43__...`). Nunca se edita una migración ya aplicada.
 - Costos de insumos: solo los ve el administrador (`/api/inventario/costos`); `InsumoDto` no los lleva. El costo que
   vale sale de `CostosInsumoService` (lo más nuevo entre la ficha y la última entrada con precio); recetas y margen usan
   el costo real, con merma.
+- Precio según el día: para cobrar o mostrar el precio de un producto se usa `ReglasPrecio.hoy(producto)` (hora de
+  Lima), nunca `producto.getPrecio()` a secas. `ProductoDto.precio` ya es el de hoy; los 7 van en `preciosDia`.
 - Toppings: `pedido_items.precio_unitario` **ya incluye** las opciones elegidas y `pedido_items.opciones` es la copia de
   lo elegido; no se recalcula desde la carta (solo al cambiar opciones de algo sin enviar).
 - Soporte: cada restaurante puede tener una cuenta escondida (`usuarios.soporte`). Toda consulta que **liste o cuente

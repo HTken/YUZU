@@ -3,7 +3,7 @@ import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } fr
 import { Observable, forkJoin } from 'rxjs';
 
 import { CatalogoApi, Categoria, Producto } from '../../../core/catalogo.api';
-import { PATRON_MONTO, aNumero, soles } from '../../../core/formato';
+import { PATRON_MONTO, aNumero, normalizar, soles } from '../../../core/formato';
 import { GrupoOpciones, GrupoRequest, Opcion, OpcionesApi, reglaDeGrupo } from '../../../core/opciones.api';
 import { ClaveCategoria, ItemPanel, PanelCategorias } from '../catalogo/panel-categorias';
 
@@ -32,7 +32,7 @@ interface Borrador {
   selector: 'app-toppings',
   imports: [PanelCategorias],
   templateUrl: './toppings.html',
-  styleUrls: ['./toppings.css', './toppings-formulario.css', './toppings-tabla.css', '../catalogo/con-categorias.css'],
+  styleUrls: ['./toppings.css', './toppings-formulario.css', './toppings-tabla.css', '../catalogo/con-categorias.css', '../catalogo/buscador.css'],
 })
 export class Toppings implements OnInit {
   private readonly api = inject(OpcionesApi);
@@ -78,10 +78,16 @@ export class Toppings implements OnInit {
 
   protected readonly grupoElegido = computed(() => this.grupos().find((g) => g.id === this.elegido()) ?? null);
 
-  /** Las filas de la tabla: los toppings del grupo elegido, o todos. */
+  /** Lo escrito en el buscador. */
+  protected readonly busqueda = signal('');
+
+  /** Las filas de la tabla: los toppings del grupo elegido (o todos) que coinciden con lo buscado. */
   protected readonly filas = computed(() => {
     const grupo = this.grupoElegido();
-    return (grupo ? [grupo] : this.grupos()).flatMap((g) => g.opciones.map((o) => ({ grupo: g, opcion: o })));
+    const texto = normalizar(this.busqueda());
+    return (grupo ? [grupo] : this.grupos())
+      .flatMap((g) => g.opciones.map((o) => ({ grupo: g, opcion: o })))
+      .filter((f) => texto === '' || normalizar(`${f.opcion.nombre} ${f.grupo.nombre}`).includes(texto));
   });
 
   /** Los nombres de los platos donde se ofrece el grupo. */

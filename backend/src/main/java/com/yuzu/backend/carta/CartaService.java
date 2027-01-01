@@ -1,5 +1,6 @@
 package com.yuzu.backend.carta;
 
+import com.yuzu.backend.catalogo.ReglasPrecio;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +78,7 @@ public class CartaService {
                 .map(c -> new CartaDto.CategoriaCartaDto(c.getId(), c.getNombre(), porCategoria.get(c.getId()).stream()
                         .sorted(Comparator.comparing(Producto::getNombre, String.CASE_INSENSITIVE_ORDER))
                         .map(p -> new CartaDto.ProductoCartaDto(p.getId(), p.getNombre(), p.getDescripcion(),
-                                p.getPrecio(), fotosPorProducto.get(p.getId()),
+                                ReglasPrecio.hoy(p), fotosPorProducto.get(p.getId()),
                                 gruposDeCarta(toppings.getOrDefault(p.getId(), List.of()))))
                         .toList()))
                 .toList();

@@ -13,12 +13,14 @@ import { PlanService } from '../../../core/plan.service';
 import { CopiarCarta, textoCopia } from './copiar-carta';
 import { FotoProducto } from './foto-producto';
 import { RecetaProducto } from './receta-producto';
+import { PrecioDias } from './precio-dias';
+import { normalizar } from '../../../core/formato';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta, RecetaProducto],
+  imports: [ReactiveFormsModule, RouterLink, FotoProducto, CopiarCarta, RecetaProducto, PrecioDias],
   templateUrl: './productos.html',
-  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css', '../catalogo/ventana-doble.css', './productos-editar.css'],
+  styleUrls: ['./productos.css', './productos-fotos.css', './productos-sucursales.css', './productos-areas.css', './productos-celular.css', '../catalogo/ventana-doble.css', './productos-editar.css', '../catalogo/buscador.css'],
 })
 export class Productos implements OnInit {
   private readonly api = inject(CatalogoApi);
@@ -30,6 +32,7 @@ export class Productos implements OnInit {
   private readonly dialogoProducto = viewChild.required<ElementRef<HTMLDialogElement>>('dlgProducto');
   private readonly ventanaFoto = viewChild.required(FotoProducto);
   protected readonly receta = viewChild(RecetaProducto);
+  protected readonly precios = viewChild(PrecioDias);
 
   protected readonly urlFoto = urlFoto;
 
@@ -57,9 +60,17 @@ export class Productos implements OnInit {
 
   protected readonly categoriasActivas = computed(() => this.categorias().filter((c) => c.activo));
 
+  /** Lo escrito en el buscador. */
+  protected readonly busqueda = signal('');
+
   protected readonly productosFiltrados = computed(() => {
     const id = this.filtro();
-    return id === null ? this.productos() : this.productos().filter((p) => p.categoriaId === id);
+    const texto = normalizar(this.busqueda());
+    return this.productos().filter(
+      (p) =>
+        (id === null || p.categoriaId === id) &&
+        (texto === '' || normalizar(`${p.nombre} ${p.descripcion ?? ''}`).includes(texto)),
+    );
   });
 
   protected readonly categoriaFiltrada = computed(() => {
@@ -94,11 +105,6 @@ export class Productos implements OnInit {
     categoriaId: this.fb.control<number | null>(null, Validators.required),
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
     descripcion: ['', Validators.maxLength(300)],
-    precio: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(0.01),
-      Validators.pattern(/^\d{1,8}(\.\d{1,2})?$/),
-    ]),
     activo: [true],
   });
 
@@ -226,9 +232,9 @@ export class Productos implements OnInit {
       categoriaId: sugerida?.id ?? null,
       nombre: '',
       descripcion: '',
-      precio: null,
       activo: true,
     });
+    this.precios()?.abrir(null, null);
     this.receta()?.abrir(null);
     this.dialogoProducto().nativeElement.showModal();
   }
@@ -240,9 +246,9 @@ export class Productos implements OnInit {
       categoriaId: p.categoriaId,
       nombre: p.nombre,
       descripcion: p.descripcion ?? '',
-      precio: p.precio,
       activo: p.activo,
     });
+    this.precios()?.abrir(p.precio, p.preciosDia);
     this.receta()?.abrir(p.id);
     this.dialogoProducto().nativeElement.showModal();
   }
@@ -251,8 +257,12 @@ export class Productos implements OnInit {
     if (this.guardando()) {
       return;
     }
+    const precio = this.precios()?.paraGuardar();
     if (this.formProducto.invalid) {
       this.formProducto.markAllAsTouched();
+      return;
+    }
+    if (!precio) {
       return;
     }
 
@@ -261,7 +271,8 @@ export class Productos implements OnInit {
       categoriaId: v.categoriaId as number,
       nombre: v.nombre.trim(),
       descripcion: v.descripcion.trim() || null,
-      precio: Number(v.precio),
+      precio: precio.precio,
+      preciosDia: precio.preciosDia,
       activo: v.activo,
     };
     const editando = this.editandoProducto();

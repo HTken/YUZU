@@ -1,0 +1,132 @@
+/* La parte de abajo del menú: tres botones (sonido, impresora y modo oscuro) y la tarjeta de la sesión. */
+.menu-pie {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.atajos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.atajos button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.atajos button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.atajos button.encendido {
+  border-color: var(--yuzu);
+  background: var(--yuzu);
+  color: var(--texto-fijo);
+  font-weight: 700;
+}
+
+.atajos svg,
+.salir-icono svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sesion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sesion .iniciales {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--yuzu);
+  color: var(--texto-fijo);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.sesion .quien {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.25;
+}
+
+/* Un nombre largo baja a una segunda línea antes de cortarse. */
+.sesion .quien strong,
+.sesion .quien span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.sesion .quien strong {
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.sesion .quien span {
+  font-size: 0.72rem;
+}
+
+.salir-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border: 1.5px solid rgba(245, 196, 0, 0.6);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--yuzu);
+  cursor: pointer;
+}
+
+.salir-icono:hover {
+  background: rgba(245, 196, 0, 0.12);
+}
+
+.atajos button:focus-visible,
+.salir-icono:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.atajos button.encendido:focus-visible {
+  outline-color: #fff;
+}
+
+.cambiar-sucursal {
+  margin: 0 0 8px;
+}

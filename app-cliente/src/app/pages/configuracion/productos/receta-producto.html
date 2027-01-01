@@ -35,9 +35,9 @@
           <span>Costo de receta</span>
           <strong>{{ costo() === null ? '—' : soles(costo()!) }}</strong>
         </div>
-        <div class="total margen" [class.negativo]="(margen() ?? 0) < 0">
+        <div class="total margen" [class.negativo]="(margen()?.menor ?? 0) < 0">
           <span>Margen bruto</span>
-          <strong>{{ margen() === null ? '—' : margen()!.toFixed(1) + ' %' }}</strong>
+          <strong>{{ margen() ? textoMargen(margen()!) : '—' }}</strong>
         </div>
       </div>
       @if (sinPrecio()) {

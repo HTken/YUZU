@@ -37,8 +37,8 @@ const CANTIDAD_MALA = 'un número mayor a 0 (hasta 5 enteros y 3 decimales)';
 export class RecetaProducto {
   private readonly api = inject(InventarioApi);
 
-  /** El precio escrito en el formulario del producto, para calcular el margen. */
-  readonly precio = input<number | null>(null);
+  /** Los precios de venta escritos (más de uno si cambia según el día), para calcular el margen. */
+  readonly precios = input<number[]>([]);
 
   protected readonly abreviatura = abreviatura;
 
@@ -158,11 +158,18 @@ export class RecetaProducto {
     return costos.length === 0 || costos.includes(null) ? null : costos.reduce<number>((s, c) => s + (c as number), 0);
   });
 
+  /** El margen más bajo y el más alto entre los precios. */
   protected readonly margen = computed(() => {
     const costo = this.costo();
-    const precio = Number(this.precio());
-    return costo === null || !(precio > 0) ? null : ((precio - costo) / precio) * 100;
+    const margenes = costo === null ? [] : this.precios().map((p) => ((p - costo) / p) * 100);
+    return margenes.length === 0 ? null : { menor: Math.min(...margenes), mayor: Math.max(...margenes) };
   });
+
+  protected textoMargen(m: { menor: number; mayor: number }): string {
+    const menor = m.menor.toFixed(1);
+    const mayor = m.mayor.toFixed(1);
+    return menor === mayor ? `${menor} %` : `${menor} – ${mayor} %`;
+  }
 
   protected readonly sinPrecio = computed(() =>
     this.lineas()

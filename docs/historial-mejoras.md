@@ -4,6 +4,39 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Precio según el día, buscadores y menú compacto (1 ene 2027)**
+
+Pedido del dueño, con capturas de ejemplo: buscador en Platos y Toppings (como en Insumos), achicar la parte de abajo
+del menú, y que un plato pueda costar distinto según el día (10 de lunes a viernes y otro precio sábado y domingo), o
+igual todos los días.
+
+- **Precio de venta** (Productos > Editar): "Todos los días" o "Según el día", y dentro "Lun–Vie / Sáb–Dom" o "Por cada
+  día (L–D)", con "Aplicar a todos" (copia el primer precio escrito a los 7 días). Dice qué día es hoy y cuánto se
+  cobra. Con precios distintos, el margen de la receta sale como rango; en la lista dice "según el día".
+- **Qué precio se cobra:** el del día **en hora de Lima** al agregar el plato a la cuenta (cambia a medianoche). Lo ya
+  agregado no cambia; solo se vuelve a calcular si se cambian los toppings de algo sin enviar. La carta QR muestra el de
+  hoy. Copiar la carta a otra sucursal copia los precios por día.
+- Base: `V42__precios_por_dia.sql` (`productos.precios_dia`, 7 valores de lunes a domingo; vacío = `precio` siempre).
+  Con precios por día, `precio` guarda el del lunes. `ProductoDto.precio` es **el de hoy** (así la pantalla de pedido no
+  cambió) y `preciosDia` los 7. La regla está en `ReglasPrecio`.
+- **Buscadores** en Platos y bebidas y en Toppings (sin tildes ni mayúsculas, dentro de la categoría o grupo elegido).
+- **Menú:** tres botones (Sonido, Impr., Oscuro) y una tarjeta con iniciales, restaurante, rol y nombre, y cerrar
+  sesión. "Cambiar de sucursal" sigue igual.
+- No entró: precio por hora, por fechas especiales (feriados) ni precio por día en los toppings.
+
+**Verificado de verdad:** `mvn clean test` (365 pruebas, 3 nuevas: regla por día y recorrido contra MySQL: pedido, carta
+QR, copia a sucursal y vuelta a "todos los días"), `ng build` de los 2 frontends y navegador (Playwright): guardar y
+reabrir, error si falta un día, cobro y carta QR con el precio de hoy, margen en rango, buscadores, botones del menú,
+oscuro, claro y celular. **No probado:** en la PC del dueño, ni el cambio de precio pasando la medianoche de verdad.
+
+**Archivos:** `backend/`: `V42__precios_por_dia.sql`, `catalogo/{ReglasPrecio,PreciosDiaConverter}` (nuevos),
+`Producto`, `ProductoDto`, `ProductoRequest`, `CatalogoService`, `CopiaCartaService`, `pedido/PedidosService`,
+`carta/CartaService`, pruebas `ReglasPrecioTest` y `PrecioPorDiaTest`. `app-cliente/`: `configuracion/productos/`
+(`precio-dias.{ts,html,css}` nuevos, `productos.{ts,html}`, `productos-editar.css`, `receta-producto.{ts,html}`),
+`configuracion/toppings/toppings.{ts,html}`, `configuracion/catalogo/buscador.css` (nuevo), `pages/shell/`
+(`shell-pie.css` nuevo, `shell.{html,ts}`), `core/catalogo.api.ts` y dos textos de ayuda (`impresion.html`,
+`impresiones-cuenta.html`).
+
 **Mesas: un salón a la vez (1 ene 2027)**
 
 Pedido del dueño, con dos capturas de otro sistema (salones a la izquierda, mesas a la derecha): no estar bajando para

@@ -33,7 +33,10 @@ export interface Producto {
   categoria: string;
   nombre: string;
   descripcion: string | null;
+  /** Lo que vale HOY (si cambia según el día). */
   precio: number;
+  /** De lunes a domingo, o null si vale lo mismo todos los días. */
+  preciosDia?: number[] | null;
   activo: boolean;
   /** La ruta de su foto en la API (/api/fotos/...), o null si no tiene (o el servidor es de antes de la carta QR). */
   foto?: string | null;
@@ -44,6 +47,8 @@ export interface ProductoRequest {
   nombre: string;
   descripcion: string | null;
   precio: number;
+  /** De lunes a domingo; null = "precio" todos los días. */
+  preciosDia: number[] | null;
   activo: boolean;
 }
 
