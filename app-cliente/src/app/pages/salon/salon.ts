@@ -38,12 +38,23 @@ interface GrupoSalon {
   mesas: MesaEnSalon[];
 }
 
-/** Mapa de mesas: cuáles están libres, cuáles ocupadas y cuánto lleva cada cuenta. */
+/** Dónde se recuerda, en este equipo, el salón que se estaba viendo. */
+const CLAVE_SALON = 'yuzu.salon';
+
+function salonGuardado(): number | null {
+  try {
+    return Number(localStorage.getItem(CLAVE_SALON)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Mapa de mesas: un salón a la vez, con cuáles están libres, cuáles ocupadas y cuánto lleva cada cuenta. */
 @Component({
   selector: 'app-salon-mesas',
   imports: [RouterLink, Yuzito],
   templateUrl: './salon.html',
-  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css', './salon-sin-comanda.css', './salon-tarjetas.css'],
+  styleUrls: ['./salon.css', './salon-unidas.css', './salon-reservas.css', './salon-llamadas.css', './salon-fases.css', './salon-sin-comanda.css', './salon-tarjetas.css', './salon-por-salon.css'],
 })
 export class SalonMesas implements OnInit {
   private readonly mesasApi = inject(MesasApi);
@@ -113,31 +124,62 @@ export class SalonMesas implements OnInit {
       .filter((g) => g.mesas.length > 0);
   });
 
+  /** El salón elegido; si ya no existe (o nunca se eligió), el primero. */
+  private readonly salonElegido = signal<number | null>(salonGuardado());
+  protected readonly actual = computed<GrupoSalon | null>(() => {
+    const grupos = this.grupos();
+    return grupos.find((g) => g.salon.id === this.salonElegido()) ?? grupos[0] ?? null;
+  });
+
+  protected elegirSalon(id: number): void {
+    this.salonElegido.set(id);
+    try {
+      localStorage.setItem(CLAVE_SALON, String(id));
+    } catch {
+      // Sin almacenamiento (modo privado): solo no se recuerda.
+    }
+  }
+
+  /**
+   * La lista de salones, cada uno con lo que está pasando ahí: así no se pierde de vista un salón que no se está
+   * mirando. Una cuenta que ocupa varias mesas se cuenta una vez.
+   */
+  protected readonly listaSalones = computed(() =>
+    this.grupos().map((g) => {
+      const cuentas = g.mesas.filter((m) => m.pedido !== null && m.unidaA === null);
+      return {
+        id: g.salon.id,
+        nombre: g.salon.nombre,
+        total: g.mesas.length,
+        ocupadas: g.mesas.filter((m) => m.pedido !== null).length,
+        porCobrar: cuentas.filter((m) => !!m.pedido!.precuentaEn).length,
+        listos: cuentas.reduce((suma, m) => suma + m.pedido!.listos, 0),
+        llaman: g.mesas.reduce((suma, m) => suma + m.llamadas.length, 0),
+      };
+    }),
+  );
+
+  // Los números de los filtros son del salón que se está viendo.
+  private readonly delSalon = computed(() => this.actual()?.mesas ?? []);
+
   /** Con comanda (en atención): todavía sin precuenta. */
-  protected readonly enAtencion = computed(() =>
-    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido !== null && !m.pedido.precuentaEn).length, 0),
+  protected readonly enAtencion = computed(
+    () => this.delSalon().filter((m) => m.pedido !== null && !m.pedido.precuentaEn).length,
   );
 
   /** Ya se les llevó la precuenta: falta cobrar. */
-  protected readonly porCobrar = computed(() =>
-    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => !!m.pedido?.precuentaEn).length, 0),
+  protected readonly porCobrar = computed(() => this.delSalon().filter((m) => !!m.pedido?.precuentaEn).length);
+
+  protected readonly libres = computed(
+    () => this.delSalon().filter((m) => m.pedido === null && m.reserva === null).length,
   );
 
-  protected readonly libres = computed(() =>
-    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null && m.reserva === null).length, 0),
-  );
-
-  protected readonly total = computed(() => this.grupos().reduce((suma, g) => suma + g.mesas.length, 0));
+  protected readonly total = computed(() => this.delSalon().length);
 
   protected readonly filtro = signal<FiltroMesas>('todas');
   protected readonly visibles = computed(() => {
     const filtro = this.filtro();
-    if (filtro === 'todas') {
-      return this.grupos();
-    }
-    return this.grupos()
-      .map((g) => ({ ...g, mesas: g.mesas.filter((m) => this.estadoDe(m) === filtro) }))
-      .filter((g) => g.mesas.length > 0);
+    return filtro === 'todas' ? this.delSalon() : this.delSalon().filter((m) => this.estadoDe(m) === filtro);
   });
 
   protected filtrar(filtro: FiltroMesas): void {
@@ -178,6 +220,12 @@ export class SalonMesas implements OnInit {
       return;
     }
     this.cobroPorCelebrar = null;
+    // Se muestra el salón de la mesa que se cobró.
+    const grupo = this.grupos().find((g) => g.mesas.some((m) => m.mesa.id === cobro.mesaId));
+    if (grupo) {
+      this.elegirSalon(grupo.salon.id);
+      this.filtro.set('todas');
+    }
     // Después de dibujar el mapa, para que los billetes salgan de la tarjeta de esa mesa.
     setTimeout(() => {
       const tarjeta = this.pagina.nativeElement.querySelector(`[data-mesa="${cobro.mesaId}"]`);
@@ -186,8 +234,8 @@ export class SalonMesas implements OnInit {
   }
 
   /** Libres, pero reservadas para dentro de poco. */
-  protected readonly reservadas = computed(() =>
-    this.grupos().reduce((suma, g) => suma + g.mesas.filter((m) => m.pedido === null && m.reserva !== null).length, 0),
+  protected readonly reservadas = computed(
+    () => this.delSalon().filter((m) => m.pedido === null && m.reserva !== null).length,
   );
 
   ngOnInit(): void {

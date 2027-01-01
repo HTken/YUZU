@@ -4,6 +4,23 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Mesas: un salón a la vez (1 ene 2027)**
+
+Pedido del dueño, con dos capturas de otro sistema (salones a la izquierda, mesas a la derecha): no estar bajando para
+llegar al siguiente salón.
+
+- A la izquierda la lista de salones (en celular, arriba): cuántas mesas ocupadas tiene cada uno y sus avisos (por
+  cobrar, listos, llaman), para no perder de vista el salón que no se mira. Con un solo salón no aparece la lista.
+- A la derecha, solo las mesas del salón elegido, con las mismas tarjetas (un poco más juntas). Los filtros y sus
+  números son del salón elegido.
+- Se recuerda el salón en ese equipo; al volver de cobrar, se muestra el salón de la mesa cobrada.
+
+**Verificado de verdad:** `ng build` y navegador (Playwright): 1 y 2 salones (10 y 20 mesas), filtros, volver de una
+mesa, atajo Cobrar, 1919 sin bajar, 1366 (claro) y celular. En 1366 × 768 un salón de 20 mesas todavía baja un poco.
+**No probado:** en la PC del dueño, ni la lluvia de billetes tras cambiar de salón.
+
+**Archivos:** solo `app-cliente/`: `pages/salon/salon.{ts,html}` y `salon-por-salon.css` (nuevo).
+
 **Inicio, Inventario, Clientes y Caja como los ejemplos del dueño (1 ene 2027)**
 
 - **Inicio:** ventas de hoy (y cambio contra ayer), mesas, para llevar y cocina, caja del turno, "Por cobrar o entregar

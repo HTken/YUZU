@@ -1,0 +1,117 @@
+/* Un salón a la vez: la lista de salones a la izquierda y sus mesas a la derecha (se suma a los estilos del mapa). */
+.por-salon.con-lista {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.mapa {
+  min-width: 0;
+}
+
+.lista-salones {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--noche-superficie, #fff);
+}
+
+.lista-salones button {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-salones button:hover {
+  background: var(--noche-suave, #f1f5ee);
+}
+
+.lista-salones button[aria-pressed='true'] {
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+.lista-salones button:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.salon-nombre {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+}
+
+.salon-cuenta {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.salon-avisos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.aviso-salon {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.aviso-salon.cobrar {
+  background: var(--noche-verde-insignia, #d1fae5);
+  color: var(--noche-verde-letra, #065f46);
+}
+
+.aviso-salon.listo {
+  background: var(--yuzu);
+  color: var(--texto-fijo);
+}
+
+.aviso-salon.llama {
+  background: var(--noche-error-fondo, #b3261e);
+  color: #fff;
+}
+
+/* En computadora y tableta, mesas un poco más juntas para que un salón entre sin bajar. */
+@media (min-width: 481px) {
+  .por-salon .mesas {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+}
+
+/* En celular, los salones van arriba, uno al lado del otro. */
+@media (max-width: 880px) {
+  .por-salon.con-lista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .lista-salones {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .lista-salones button {
+    flex: 0 0 auto;
+    align-content: start;
+    min-width: 130px;
+  }
+}

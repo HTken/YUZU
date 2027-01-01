@@ -32,6 +32,8 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
   `V41` (la próxima, `V42`). `mvn clean test`: 362 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **1 ene 2027: Mesas por salón:** la lista de salones a la izquierda (con sus avisos) y solo las mesas del salón
+    elegido, para no bajar. Solo `app-cliente`. Ver `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **1 ene 2027: Inicio, Inventario, Clientes y Caja rediseñados** según los ejemplos del dueño (resumen del día por
     rol; tarjetas, valorizado y **conteo físico** en Inventario; lista y ficha en Clientes; tarjetas y pestañas en
     Caja). Ver `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.** Por decidir: si los toppings deben
