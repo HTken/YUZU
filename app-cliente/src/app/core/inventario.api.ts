@@ -309,6 +309,11 @@ export class InventarioApi {
     return this.http.get<CostoInsumo[]>(`${this.base}/costos`);
   }
 
+  /** Conteo físico (administrador): ajusta de una vez los que no coinciden. */
+  contar(lineas: { insumoId: number; contado: number }[]): Observable<{ contados: number; ajustados: number }> {
+    return this.http.post<{ contados: number; ajustados: number }>(`${this.base}/conteo`, { lineas });
+  }
+
   fichaCosto(insumoId: number): Observable<FichaCosto> {
     return this.http.get<FichaCosto>(`${this.base}/costos/${insumoId}`);
   }

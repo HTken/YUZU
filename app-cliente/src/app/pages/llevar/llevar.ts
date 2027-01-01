@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { EnVivo } from '../../core/en-vivo.service';
 import { centavos, hora, soles, textoTiempo } from '../../core/formato';
@@ -31,6 +31,7 @@ const CLAVE_REPARTIDORES = 'yuzu.repartidores';
 export class Llevar implements OnInit {
   private readonly api = inject(PedidosApi);
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
   private readonly destruccion = inject(DestroyRef);
   private readonly enVivo = inject(EnVivo);
   private readonly pagina = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -99,6 +100,11 @@ export class Llevar implements OnInit {
   }
 
   ngOnInit(): void {
+    // Desde Inicio, "+ Para llevar" llega con ?nuevo=1: se abre el formulario una sola vez.
+    if (this.ruta.snapshot.queryParamMap.get('nuevo') === '1') {
+      void this.router.navigate([], { relativeTo: this.ruta, queryParams: {}, replaceUrl: true });
+      setTimeout(() => this.nuevo('PARA_LLEVAR'));
+    }
     this.cobroPorCelebrar = cobroPendiente();
     this.cargar();
     // En vivo: pedidos nuevos, platos listos en cocina, cobros y etapas de otros equipos se ven al instante.

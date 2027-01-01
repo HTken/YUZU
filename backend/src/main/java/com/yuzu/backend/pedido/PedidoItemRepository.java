@@ -66,4 +66,12 @@ public interface PedidoItemRepository extends JpaRepository<PedidoItem, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from PedidoItem i where i.restauranteId = :restauranteId and i.id in :ids order by i.id")
     List<PedidoItem> bloquearPorIds(@Param("restauranteId") Long restauranteId, @Param("ids") Collection<Long> ids);
+
+    /** Para el resumen de Inicio: lo que cocina dejó listo desde un momento (hora UTC). */
+    @Query("""
+            select i from PedidoItem i
+            where i.restauranteId = :restauranteId and i.pasaPorCocina = true and i.estado <> 'ANULADO'
+              and i.enviadoEn is not null and i.listoEn >= :desde""")
+    List<PedidoItem> listosDeCocinaDesde(@Param("restauranteId") Long restauranteId,
+                                         @Param("desde") LocalDateTime desde);
 }

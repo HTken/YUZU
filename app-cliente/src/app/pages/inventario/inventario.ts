@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
+import { EnVivo, hayVentanaAbierta } from '../../core/en-vivo.service';
 import { PATRON_MONTO, aNumero, fechaHora, normalizar, soles } from '../../core/formato';
 import {
   CategoriaInsumo,
@@ -32,7 +33,10 @@ import { ClaveCategoria, ItemPanel, PanelCategorias } from '../configuracion/cat
 import { ComprasApi, Proveedor } from '../../core/compras.api';
 import { CostoInsumo } from './costo-insumo';
 
-type Filtro = 'TODOS' | 'BAJO' | 'AGOTADO' | 'INACTIVO';
+type Filtro = 'TODOS' | 'BAJO' | 'AGOTADO' | 'SIN_COSTO' | 'INACTIVO';
+
+/** Cada cuánto se vuelve a pedir el inventario, por si se corta la conexión en vivo. */
+const REFRESCO_MS = 30000;
 
 /** Lo que se muestra mientras la persona escribe la cantidad de un movimiento. */
 interface VistaCalculo {
@@ -45,9 +49,9 @@ interface VistaCalculo {
 /** Inventario: insumos con su stock, entradas, salidas, mermas, ajustes por conteo y alertas de stock bajo. */
 @Component({
   selector: 'app-inventario',
-  imports: [ReactiveFormsModule, RouterLink, PanelCategorias, CostoInsumo],
+  imports: [ReactiveFormsModule, PanelCategorias, CostoInsumo],
   templateUrl: './inventario.html',
-  styleUrls: ['./inventario.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css', './inventario-categorias.css', '../configuracion/catalogo/ventana-doble.css', './insumo-ficha.css'],
+  styleUrls: ['./inventario.css', './tabla-celular.css', '../configuracion/catalogo/con-categorias.css', './inventario-categorias.css', '../configuracion/catalogo/ventana-doble.css', './insumo-ficha.css', './inventario-panel.css'],
 })
 export class Inventario implements OnInit {
   /** true si se abrió como pestaña de Productos: el título y los enlaces de arriba ya están en las pestañas. */
@@ -56,6 +60,9 @@ export class Inventario implements OnInit {
   private readonly api = inject(InventarioApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly enVivo = inject(EnVivo);
+  private readonly destruccion = inject(DestroyRef);
+  private readonly dialogoConteo = viewChild.required<ElementRef<HTMLDialogElement>>('dlgConteo');
   private readonly dialogoInsumo = viewChild.required<ElementRef<HTMLDialogElement>>('dlgInsumo');
   private readonly dialogoMovimiento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgMovimiento');
   private readonly dialogoHistorial = viewChild.required<ElementRef<HTMLDialogElement>>('dlgHistorial');
@@ -261,16 +268,116 @@ export class Inventario implements OnInit {
       todos: lista.filter((i) => i.activo).length,
       bajo: lista.filter((i) => i.estado === 'BAJO').length,
       agotado: lista.filter((i) => i.estado === 'AGOTADO').length,
+      sinCosto: lista.filter((i) => i.activo && !this.costos().has(i.id)).length,
       inactivo: lista.filter((i) => i.estado === 'INACTIVO').length,
     };
   });
+
+  /** Las tarjetas de arriba: de todo el inventario, sin importar la categoría elegida. */
+  protected readonly resumen = computed(() => {
+    const activos = this.insumos().filter((i) => i.activo);
+    const costos = this.costos();
+    return {
+      activos: activos.length,
+      agotados: activos.filter((i) => i.estado === 'AGOTADO').length,
+      bajos: activos.filter((i) => i.estado === 'BAJO').length,
+      sinCosto: activos.filter((i) => !costos.has(i.id)).length,
+      valorizado: activos.reduce((suma, i) => suma + (costos.get(i.id)?.costoUnitario ?? 0) * i.stockActual, 0),
+    };
+  });
+
+  /** Lo que vale lo que hay de ese insumo; null si no tiene costo. */
+  protected valorizado(insumo: Insumo): number | null {
+    const costo = this.costos().get(insumo.id);
+    return costo ? costo.costoUnitario * insumo.stockActual : null;
+  }
+
+  protected verFiltro(filtro: Filtro): void {
+    this.categoria.set('TODAS');
+    this.busqueda.set('');
+    this.filtro.set(filtro);
+  }
+
+  // ------------------------------------------------------------------ conteo físico
+
+  /** Lo que se va escribiendo: id del insumo -> lo contado. */
+  protected readonly contados = signal<ReadonlyMap<number, string>>(new Map());
+  protected readonly errorConteo = signal('');
+
+  protected readonly paraContar = computed(() => this.insumos().filter((i) => i.activo));
+
+  protected abrirConteo(): void {
+    this.contados.set(new Map());
+    this.errorConteo.set('');
+    this.dialogoConteo().nativeElement.showModal();
+  }
+
+  protected escribirContado(id: number, texto: string): void {
+    this.contados.update((mapa) => new Map(mapa).set(id, texto));
+    this.errorConteo.set('');
+  }
+
+  /** Lo contado menos lo del sistema; null si no se escribió o no es un número válido. */
+  protected diferenciaDe(insumo: Insumo): number | null {
+    const texto = (this.contados().get(insumo.id) ?? '').trim();
+    if (texto === '' || !cantidadValida(texto, insumo.unidad)) {
+      return null;
+    }
+    return Math.round((aNumero(texto) - insumo.stockActual) * 1000) / 1000;
+  }
+
+  protected conDiferencia(): number {
+    return this.paraContar().filter((i) => (this.diferenciaDe(i) ?? 0) !== 0).length;
+  }
+
+  protected guardarConteo(): void {
+    if (this.guardando()) {
+      return;
+    }
+    const lineas: { insumoId: number; contado: number }[] = [];
+    for (const i of this.paraContar()) {
+      const texto = (this.contados().get(i.id) ?? '').trim();
+      if (texto === '') {
+        continue;
+      }
+      if (!cantidadValida(texto, i.unidad)) {
+        this.errorConteo.set(
+          `Revisa lo contado de ${i.nombre}: ${i.unidad === 'UNIDAD' ? 'un número entero' : 'un número con hasta 3 decimales'}.`,
+        );
+        return;
+      }
+      lineas.push({ insumoId: i.id, contado: aNumero(texto) });
+    }
+    if (lineas.length === 0) {
+      this.errorConteo.set('Escribe lo que contaste de al menos un insumo.');
+      return;
+    }
+    this.guardando.set(true);
+    this.api.contar(lineas).subscribe({
+      next: (r) => {
+        this.guardando.set(false);
+        this.dialogoConteo().nativeElement.close();
+        this.aviso.set(
+          r.ajustados === 0
+            ? `Conteo de ${r.contados} insumos: todo coincide, no hubo que ajustar nada.`
+            : `Conteo guardado: se ajustaron ${r.ajustados} de ${r.contados} insumos.`,
+        );
+        this.cargar(true);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.guardando.set(false);
+        this.errorConteo.set(e.error?.mensaje ?? 'No se pudo guardar el conteo. Inténtalo de nuevo.');
+      },
+    });
+  }
 
   protected readonly visibles = computed(() => {
     const filtro = this.filtro();
     const texto = normalizar(this.busqueda());
 
     return this.deLaCategoria().filter((i) => {
-      const coincideFiltro = filtro === 'TODOS' ? i.activo : i.estado === filtro;
+      const coincideFiltro =
+        filtro === 'TODOS' ? i.activo : filtro === 'SIN_COSTO' ? i.activo && !this.costos().has(i.id) : i.estado === filtro;
       return coincideFiltro && (texto === '' || normalizar(i.nombre).includes(texto));
     });
   });
@@ -361,6 +468,15 @@ export class Inventario implements OnInit {
   ngOnInit(): void {
     this.planes.cargar();
     this.cargar();
+
+    // En vivo: al cobrar (se descuentan insumos) el stock se actualiza solo. Con una ventana abierta, espera.
+    this.enVivo.alCambiar(['CAJA'], this.destruccion, () => this.cargar(true), () => !hayVentanaAbierta());
+    const reloj = setInterval(() => {
+      if (!hayVentanaAbierta()) {
+        this.cargar(true);
+      }
+    }, REFRESCO_MS);
+    this.destruccion.onDestroy(() => clearInterval(reloj));
   }
 
   /** Con silencioso = true no se vuelve a mostrar "Cargando…" (por ejemplo, después de guardar). */

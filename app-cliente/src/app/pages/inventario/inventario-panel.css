@@ -1,0 +1,343 @@
+/* El panel de Inventario: tarjetas de resumen, tabla con costos y conteo físico (se suma a inventario.css). */
+.tarjetas-inventario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.tarjeta-inv {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 14px;
+  background: var(--noche-superficie, #fff);
+}
+
+.tarjeta-inv-titulo {
+  flex-basis: 100%;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.tarjeta-inv strong {
+  font-size: 1.7rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tarjeta-inv small {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.tarjeta-inv small.lleno {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.tarjeta-inv .enlace {
+  padding: 0;
+  color: inherit;
+  font-size: 0.85rem;
+}
+
+.tarjeta-inv.verde {
+  border-color: var(--noche-hoja-borde, #9bc5ab);
+  background: var(--noche-verde-suave, #eef7f1);
+}
+
+.tarjeta-inv.verde .tarjeta-inv-titulo,
+.tarjeta-inv.verde strong,
+.tarjeta-inv.verde small {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.tarjeta-inv.rojo {
+  border-color: var(--noche-rojo-letra, #e7b1ab);
+  background: var(--noche-rojo-suave, #fdeeec);
+}
+
+.tarjeta-inv.rojo .tarjeta-inv-titulo,
+.tarjeta-inv.rojo strong,
+.tarjeta-inv.rojo .enlace {
+  color: var(--noche-rojo-letra, #a8271c);
+}
+
+.tarjeta-inv.ambar {
+  border-color: var(--noche-ambar-letra, #e6c36a);
+  background: var(--noche-ambar-suave, #fdf6e3);
+}
+
+.tarjeta-inv.ambar .tarjeta-inv-titulo,
+.tarjeta-inv.ambar strong,
+.tarjeta-inv.ambar .enlace {
+  color: var(--noche-ambar-letra, #7a5600);
+}
+
+.cuenta.aviso-costo {
+  background: var(--noche-ambar-suave, #fdf0cc);
+  color: var(--noche-ambar-letra, #7a5600);
+}
+
+.buscador {
+  position: relative;
+}
+
+.buscador .lupa {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--texto-suave);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.buscador .lupa + input {
+  padding-left: 38px;
+}
+
+/* ---------- Tabla ---------- */
+
+.tabla-panel table {
+  min-width: 0;
+}
+
+.tabla-panel small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.tabla-panel .suave {
+  color: var(--texto-suave);
+}
+
+.tabla-panel .celda-stock,
+.tabla-panel .celda-costo,
+.tabla-panel .celda-valor,
+.tabla-panel .celda-estado {
+  white-space: nowrap;
+}
+
+.tabla-panel .celda-valor .cantidad {
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 600;
+}
+
+.tabla-panel .estado {
+  padding: 3px 12px;
+  border: 1px solid var(--noche-hoja-borde, #9bc5ab);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tabla-panel .estado[data-estado='AGOTADO'] {
+  border-color: var(--noche-rojo-letra, #e7b1ab);
+  background: var(--noche-rojo-suave, #fdeeec);
+}
+
+.tabla-panel .estado[data-estado='BAJO'] {
+  border-color: var(--noche-ambar-letra, #e6c36a);
+  background: var(--noche-ambar-suave, #fdf6e3);
+}
+
+.tabla-panel .estado[data-estado='INACTIVO'] {
+  border-color: var(--noche-gris-borde, #c4c9c2);
+}
+
+.poner-costo,
+.boton-editar {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.poner-costo {
+  border: 1px solid var(--noche-ambar-letra, #e6c36a);
+  background: var(--noche-ambar-suave, #fdf6e3);
+  color: var(--noche-ambar-letra, #7a5600);
+}
+
+.boton-editar {
+  margin-left: 4px;
+  border: 1px solid var(--noche-linea-fuerte, #c9d2c8);
+  background: none;
+  color: var(--texto);
+}
+
+.poner-costo:focus-visible,
+.boton-editar:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 1px;
+}
+
+.tabla-panel .acciones .enlace {
+  text-decoration: none;
+}
+
+@media (min-width: 881px) and (max-width: 1500px) {
+  .tabla-panel th,
+  .tabla-panel td {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .tabla-panel th:first-child,
+  .tabla-panel td:first-child {
+    padding-left: 14px;
+  }
+}
+
+/* En una laptop angosta no entra todo: primero se va "Valorizado" (está en las tarjetas y en la ficha). */
+@media (min-width: 881px) and (max-width: 1440px) {
+  .tabla-panel th:nth-child(4):not(:last-child),
+  .tabla-panel .celda-valor {
+    display: none;
+  }
+}
+
+/* En celular, cada insumo en una tarjeta. */
+@media (max-width: 640px) {
+  .tabla-panel thead {
+    display: none;
+  }
+
+  .tabla-panel tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--noche-linea, #edf0ec);
+  }
+
+  .tabla-panel td {
+    padding: 0;
+    border: 0;
+  }
+
+  /* La marca de color va en toda la tarjeta, no encima del nombre. */
+  .tabla-panel tr.fila-bajo td:first-child,
+  .tabla-panel tr.fila-agotado td:first-child {
+    box-shadow: none;
+  }
+
+  .tabla-panel tr.fila-bajo {
+    box-shadow: inset 4px 0 0 #e0a100;
+  }
+
+  .tabla-panel tr.fila-agotado {
+    box-shadow: inset 4px 0 0 var(--error);
+  }
+
+  .tabla-panel .celda-estado {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .tabla-panel .celda-nombre {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .tabla-panel .celda-valor {
+    display: none;
+  }
+
+  .tabla-panel .celda-costo {
+    justify-self: end;
+  }
+
+  .tabla-panel .acciones {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .tabla-panel .acciones .enlace:first-child {
+    padding-left: 0;
+  }
+}
+
+/* ---------- Conteo físico ---------- */
+
+.dialogo-conteo {
+  width: min(640px, 94vw);
+  max-height: 88vh;
+}
+
+.ayuda-conteo {
+  margin: 0 0 14px;
+  color: var(--texto-suave);
+}
+
+.lista-conteo {
+  max-height: 50vh;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lista-conteo li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 28px 74px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--noche-linea, #edf0ec);
+}
+
+.conteo-nombre small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.lista-conteo input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  text-align: right;
+}
+
+.conteo-unidad {
+  color: var(--texto-suave);
+}
+
+.conteo-dif {
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.conteo-dif.falta {
+  color: var(--error);
+}
+
+.conteo-dif.sobra {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.conteo-resumen {
+  margin-right: auto;
+  color: var(--texto-suave);
+}

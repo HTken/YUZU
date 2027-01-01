@@ -1,0 +1,228 @@
+<header class="cabecera">
+  <div>
+    <h1>Hola, {{ auth.sesion()?.nombre }}</h1>
+    <p class="descripcion">
+      {{ auth.sesion()?.restaurante }}
+      @if (turno(); as t) {
+        · Caja abierta desde las {{ hora(t.abiertaEn) }} (base {{ soles(t.montoInicial) }})
+      } @else if (cajaCerrada()) {
+        · Caja cerrada
+      }
+    </p>
+  </div>
+  @if (atiende()) {
+    <div class="acciones">
+      @if (esAdmin()) {
+        <a class="boton" routerLink="/compras/nueva">Registrar compra</a>
+      }
+      <a class="boton" routerLink="/llevar" [queryParams]="{ nuevo: 1 }">+ Para llevar</a>
+      <a class="boton principal" routerLink="/mesas">Abrir mesas</a>
+    </div>
+  }
+</header>
+
+@if (cargando()) {
+  <p class="vacio">Cargando el resumen…</p>
+} @else {
+  <div class="tarjetas">
+    @if (ventas(); as v) {
+      <a class="tarjeta verde" routerLink="/informes">
+        <div class="tarjeta-cabeza">
+          <span>Ventas de hoy</span>
+          @if (v.cambio !== null) {
+            <b class="chip" [class.baja]="v.cambio < 0">{{ v.cambio >= 0 ? '+' : '−' }}{{ v.cambio >= 0 ? v.cambio : -v.cambio }}% vs ayer</b>
+          }
+        </div>
+        <strong>{{ soles(v.total) }}</strong>
+        <small>{{ v.tickets }} {{ v.tickets === 1 ? 'ticket' : 'tickets' }} · Ticket prom. {{ soles(v.promedio) }}</small>
+      </a>
+    }
+    @if (mesas(); as m) {
+      <a class="tarjeta" routerLink="/mesas">
+        <div class="tarjeta-cabeza">
+          <span>Mesas activas</span>
+          @if (m.precuentas > 0) {
+            <b class="chip lila">{{ m.precuentas }} {{ m.precuentas === 1 ? 'precuenta' : 'precuentas' }}</b>
+          }
+        </div>
+        <strong>{{ m.ocupadas }} <em>/ {{ m.total }}</em></strong>
+        <small>{{ soles(m.enCuentas) }} en cuentas abiertas</small>
+      </a>
+    }
+    @if (llevar(); as l) {
+      <a class="tarjeta" routerLink="/llevar">
+        <div class="tarjeta-cabeza">
+          <span>Para llevar y cocina</span>
+          @if (l.listos > 0) {
+            <b class="chip">{{ l.listos }} {{ l.listos === 1 ? 'listo' : 'listos' }}</b>
+          }
+        </div>
+        <strong>{{ l.activos }} <em>en curso</em></strong>
+        <small>
+          {{ l.preparacion }} en preparación
+          @if (minutosCocina() !== null) {
+            · Cocina hoy: {{ minutosCocina() }} min prom.
+          }
+        </small>
+      </a>
+    }
+    @if (veCaja()) {
+      <a class="tarjeta" routerLink="/caja">
+        <div class="tarjeta-cabeza">
+          <span>Caja del turno</span>
+          <b class="chip" [class.gris]="!caja()">{{ caja() ? 'Abierta' : 'Cerrada' }}</b>
+        </div>
+        @if (caja(); as c) {
+          <strong class="dorado">{{ soles(c.total) }}</strong>
+          <small>Efectivo {{ soles(c.efectivo) }} · Yape, Plin y tarjeta {{ soles(c.otros) }}</small>
+        } @else {
+          <strong>—</strong>
+          <small>Ábrela para poder cobrar</small>
+        }
+      </a>
+    }
+    @if (cocina(); as c) {
+      <a class="tarjeta verde" routerLink="/cocina">
+        <div class="tarjeta-cabeza"><span>Por preparar</span></div>
+        <strong>{{ c.porPreparar }} <em>{{ c.porPreparar === 1 ? 'plato' : 'platos' }}</em></strong>
+        <small>En {{ c.tickets }} {{ c.tickets === 1 ? 'comanda' : 'comandas' }}</small>
+      </a>
+      <a class="tarjeta" routerLink="/cocina">
+        <div class="tarjeta-cabeza"><span>Listos sin servir</span></div>
+        <strong>{{ c.listos }}</strong>
+        <small>
+          @if (minutosCocina() !== null) {
+            Hoy cada plato tardó {{ minutosCocina() }} min en promedio
+          } @else {
+            Todavía no salió nada hoy
+          }
+        </small>
+      </a>
+    }
+  </div>
+
+  <div class="columnas" [class.una]="!veInventario()">
+    <div class="columna">
+      @if (atiende()) {
+        <section class="panel" aria-labelledby="t-pendientes">
+          <div class="panel-cabeza">
+            <h2 id="t-pendientes">Por cobrar o entregar ahora</h2>
+            <a routerLink="/mesas">Ver todas las mesas</a>
+          </div>
+          <ul class="pendientes">
+            @for (p of pendientes(); track p.clave) {
+              <li>
+                <span class="etiqueta" [class.listo]="p.etiqueta === 'Listo'">{{ p.etiqueta }}</span>
+                <span class="quien">
+                  <strong>{{ p.titulo }}</strong>
+                  <small>{{ p.detalle }}</small>
+                </span>
+                <b class="monto">{{ soles(p.total) }}</b>
+                <a class="boton chico" [class.verde]="p.cobrar" [routerLink]="p.ruta" [queryParams]="p.cobrar ? { cobrar: 1 } : {}">
+                  {{ p.boton }}<span class="oculto"> {{ p.titulo }}</span>
+                </a>
+              </li>
+            } @empty {
+              <li class="vacio">No hay nada esperando: ni precuentas ni platos listos.</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (esAdmin()) {
+        <div class="dos">
+          <section class="panel" aria-labelledby="t-canales">
+            <div class="panel-cabeza">
+              <h2 id="t-canales">Ventas por canal</h2>
+              <a routerLink="/informes">Informes</a>
+            </div>
+            @if (hayVentas()) {
+              <ul class="canales">
+                @for (c of canales(); track c.canal) {
+                  <li>
+                    <div><span>{{ c.nombre }}</span><b>{{ c.parte }}% · {{ soles(c.total) }}</b></div>
+                    <span class="barra" [attr.data-canal]="c.canal"><i [style.width.%]="c.parte"></i></span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="vacio">Todavía no hay ventas hoy.</p>
+            }
+          </section>
+
+          <section class="panel" aria-labelledby="t-vendidos">
+            <div class="panel-cabeza">
+              <h2 id="t-vendidos">Lo más vendido hoy</h2>
+              <span class="suave">Unidades</span>
+            </div>
+            <ul class="vendidos">
+              @for (p of masVendidos(); track p.productoId) {
+                <li><span>{{ p.nombre }}</span><b>{{ p.cantidad }} u.</b></li>
+              } @empty {
+                <li class="vacio">Todavía no hay ventas hoy.</li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+    </div>
+
+    @if (veInventario()) {
+      <div class="columna">
+        @if (inventarioResumen(); as i) {
+          <section class="panel" aria-labelledby="t-inventario">
+            <div class="panel-cabeza">
+              <h2 id="t-inventario">Estado del inventario</h2>
+              <a routerLink="/inventario">Ir a Inventario</a>
+            </div>
+            <div class="avisos-inventario">
+              <div class="aviso rojo"><span>Insumos agotados</span><b>{{ i.agotados }}</b></div>
+              @if (i.sinCosto !== null) {
+                <div class="aviso ambar"><span>Sin costo asignado</span><b>{{ i.sinCosto }}</b></div>
+              } @else {
+                <div class="aviso ambar"><span>Con stock bajo</span><b>{{ i.bajos }}</b></div>
+              }
+            </div>
+            @if (i.valorizado !== null) {
+              <p class="fila-total"><span>Valorizado actual en stock</span><b>{{ soles(i.valorizado) }}</b></p>
+            }
+          </section>
+        }
+
+        @if (compras(); as c) {
+          <section class="panel" aria-labelledby="t-compras">
+            <div class="panel-cabeza">
+              <h2 id="t-compras">Compras y pagos</h2>
+              <a routerLink="/compras">Ir a Compras</a>
+            </div>
+            <div class="por-pagar">
+              <div>
+                <span>Por pagar en los próximos 7 días</span>
+                <strong>{{ soles(c.estaSemana) }}</strong>
+              </div>
+              @if (c.pendientes > 0) {
+                <b class="chip ambar">{{ c.pendientes }} {{ c.pendientes === 1 ? 'pendiente' : 'pendientes' }}</b>
+              }
+            </div>
+            <ul class="deudas">
+              @for (d of c.lista; track d.id) {
+                <li>
+                  <span class="quien">
+                    <strong>{{ d.proveedor }}</strong>
+                    <small [class.vencida]="(d.diasParaVencer ?? 1) <= 0">{{ vencimiento(d) }} · {{ d.comprobante }}</small>
+                  </span>
+                  <b class="monto">{{ soles(d.saldo) }}</b>
+                </li>
+              } @empty {
+                <li class="vacio">No debes nada a tus proveedores.</li>
+              }
+            </ul>
+            @if (c.enTotal > c.estaSemana) {
+              <p class="vacio">En total debes {{ soles(c.enTotal) }}.</p>
+            }
+          </section>
+        }
+      </div>
+    }
+  </div>
+}

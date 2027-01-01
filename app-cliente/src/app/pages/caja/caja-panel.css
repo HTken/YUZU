@@ -1,0 +1,327 @@
+/* El panel de la caja abierta: tarjetas y pestañas (se suma a caja.css). */
+.cp-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.cp-titulo h1 {
+  margin-bottom: 6px;
+}
+
+.cp-abiertas {
+  padding: 3px 12px;
+  border: 1px solid var(--noche-ambar-letra, #e6c36a);
+  border-radius: 999px;
+  background: var(--noche-ambar-suave, #fdf6e3);
+  color: var(--noche-ambar-letra, #7a5600);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.acciones-cabecera .cp-ingreso {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.acciones-cabecera .cp-egreso {
+  color: var(--noche-rojo-letra, #a8271c);
+}
+
+.cp-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.cp-tarjeta {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 14px;
+  background: var(--noche-superficie, #fff);
+}
+
+.cp-efectivo {
+  border-color: var(--noche-hoja-borde, #9bc5ab);
+  background: var(--noche-verde-suave, #eef7f1);
+}
+
+.cp-efectivo .cp-rotulo,
+.cp-efectivo small {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.cp-rotulo {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.cp-grande {
+  color: var(--noche-ambar-letra, #7a5600);
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-tarjeta small {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.cp-cuatro {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px 18px;
+}
+
+.cp-cuatro > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+
+.cp-cuatro > div:nth-child(n + 3) {
+  padding-top: 12px;
+  border-top: 1px solid var(--noche-linea, #edf0ec);
+}
+
+.cp-cuatro strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-tarjeta .cp-verde {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.cp-tarjeta .cp-rojo {
+  color: var(--noche-rojo-letra, #a8271c);
+}
+
+.cp-metodos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-metodos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--noche-linea, #edf0ec);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.cp-metodos li.cero {
+  color: var(--texto-suave);
+}
+
+.cp-metodos i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.cp-barra {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--noche-relleno, #edf0ec);
+}
+
+i[data-metodo='EFECTIVO'] {
+  background: #16a34a;
+}
+
+i[data-metodo='YAPE'] {
+  background: #8b5cf6;
+}
+
+i[data-metodo='PLIN'] {
+  background: #06b6d4;
+}
+
+i[data-metodo='TARJETA'] {
+  background: #eab308;
+}
+
+/* ---------- Pestañas y tabla ---------- */
+
+.cp-detalle {
+  overflow: hidden;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 14px;
+  background: var(--noche-superficie, #fff);
+}
+
+.cp-barra-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.cp-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cp-pestanas button {
+  padding: 15px 18px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cp-pestanas button[aria-selected='true'] {
+  border-bottom-color: var(--yuzu);
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.cp-pestanas button:focus-visible,
+.cp-abiertas:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: -3px;
+}
+
+.cp-buscar {
+  margin: 8px 0;
+}
+
+.cp-buscar input {
+  width: min(260px, 70vw);
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+}
+
+.cp-detalle .tabla-contenedor {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.cp-vacio {
+  margin: 0;
+  padding: 14px 18px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1250px) {
+  .cp-tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-tarjetas .cp-efectivo {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .cp-tarjetas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-pestanas button {
+    padding: 12px 10px 9px;
+    font-size: 0.9rem;
+  }
+
+  /* En celular, cada cuenta cobrada en una tarjetita: así se ve el total sin deslizar. */
+  .cp-ventas {
+    min-width: 0;
+  }
+
+  .cp-ventas thead {
+    display: none;
+  }
+
+  .cp-ventas tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--noche-linea, #edf0ec);
+  }
+
+  .cp-ventas td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .cp-ventas td:nth-child(1) {
+    grid-area: 1 / 1;
+    font-weight: 700;
+  }
+
+  .cp-ventas td:nth-child(2) {
+    grid-area: 2 / 1;
+    color: var(--texto-suave);
+  }
+
+  .cp-ventas td:nth-child(3) {
+    grid-area: 3 / 1;
+  }
+
+  .cp-ventas td:nth-child(4),
+  .cp-ventas td:nth-child(5) {
+    grid-column: 1 / -1;
+    color: var(--texto-suave);
+    font-size: 0.9rem;
+  }
+
+  .cp-ventas td:nth-child(6) {
+    grid-area: 1 / 2 / span 3;
+    text-align: right;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .cp-ventas td.accion {
+    position: static;
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    box-shadow: none;
+    background: none;
+  }
+
+  .cp-ventas .acciones-fila {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}

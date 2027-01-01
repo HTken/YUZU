@@ -1,5 +1,6 @@
 package com.yuzu.backend.inventario;
 
+import java.util.Comparator;
 import com.yuzu.backend.compra.ProveedorRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -273,6 +274,39 @@ public class InventarioService {
         MovimientoInsumo m = guardarMovimiento(insumo, MovimientoInsumo.SALIDA, cantidad.negate(), nuevo, null, nota);
         m.setCompraId(compraId);
         movimientos.save(m);
+    }
+
+    /** Conteo físico: ajusta de una vez los insumos cuyo stock no coincide con lo contado. */
+    @Transactional
+    public ConteoDto contar(ConteoRequest request) {
+        Long restauranteId = SesionActual.restauranteId();
+        Set<Long> vistos = new HashSet<>();
+        // En orden de id, como al cobrar: así un conteo y una venta no se bloquean entre sí.
+        List<ConteoRequest.Linea> lineas = request.lineas().stream()
+                .sorted(Comparator.comparing(ConteoRequest.Linea::insumoId))
+                .toList();
+        int ajustados = 0;
+        for (ConteoRequest.Linea linea : lineas) {
+            if (!vistos.add(linea.insumoId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hay un insumo repetido en el conteo");
+            }
+            Insumo insumo = insumos.bloquearPorId(linea.insumoId(), restauranteId).orElseThrow(this::noEncontrado);
+            if (!insumo.isActivo()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El insumo " + insumo.getNombre() + " está inactivo. Actívalo para contarlo.");
+            }
+            BigDecimal contado = ReglasStock.cantidad(linea.contado(), insumo.getUnidad(),
+                    "Lo contado de " + insumo.getNombre());
+            if (contado.compareTo(insumo.getStockActual()) == 0) {
+                continue;
+            }
+            BigDecimal cambio = contado.subtract(insumo.getStockActual());
+            insumo.setStockActual(contado);
+            insumos.save(insumo);
+            guardarMovimiento(insumo, MovimientoInsumo.AJUSTE, cambio, contado, null, "Conteo físico");
+            ajustados++;
+        }
+        return new ConteoDto(lineas.size(), ajustados);
     }
 
     @Transactional(readOnly = true)

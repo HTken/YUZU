@@ -4,6 +4,33 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Inicio, Inventario, Clientes y Caja como los ejemplos del dueño (1 ene 2027)**
+
+- **Inicio:** ventas de hoy (y cambio contra ayer), mesas, para llevar y cocina, caja del turno, "Por cobrar o entregar
+  ahora" (precuentas, platos listos y pedidos para llevar terminados), ventas por canal, lo más vendido, inventario y
+  compras por pagar. Por rol: ventas y compras solo el administrador; la caja, administrador y cajero; la cocina ve
+  platos por preparar e inventario. Del ejemplo no se hizo "Turno tarde" (no hay turnos con nombre) ni "Reservas" como
+  canal de venta (los canales son Mesas, Para llevar y Delivery).
+- **Inventario:** tarjetas (activos, valorizado, agotados, sin costo), filtro "Sin costo", columnas Stock/Mín., Costo y
+  Valorizado, y **Conteo físico** (`POST /api/inventario/conteo`, solo administrador: ajusta lo que no coincide). Se
+  actualiza solo (se quitó "Actualizar") y se quitó el botón "Recetas" (la receta está en cada plato;
+  `/inventario/recetas` sigue para los enlaces de Informes). En laptop angosta se oculta la columna "Valorizado".
+- **Clientes:** lista a la izquierda y ficha a la derecha (en celular, primero la lista).
+- **Caja:** efectivo con su fórmula, cifras del turno, cobrado por método con barra, y pestañas (cobradas,
+  ingresos/egresos, anuladas) con buscador. "Cuentas sin cobrar" cuenta mesas y para llevar. La caja cerrada quedó igual.
+- Nuevo: `GET /api/inicio/cocina` (platos de hoy y tiempo promedio; sin montos).
+
+**Verificado de verdad:** `mvn clean test` (362, incluida `ConteoYCocinaTest`), `ng build` de los 2 frontends y
+recorridos en navegador (Playwright) con un día de ventas armado: 1919, 1366 (claro) y celular, los 4 roles, conteo,
+ajuste de puntos, cobrar desde Inicio y cerrar caja. **No probado:** en la PC del dueño.
+
+**Archivos:**
+- `backend/`: `inicio/` (nuevo), `inventario/ConteoRequest` y `ConteoDto` (nuevos), `InventarioController`,
+  `InventarioService`, `pedido/PedidoItemRepository`; `ConteoYCocinaTest`.
+- `app-cliente/`: `pages/inicio/inicio.{ts,html,css}`, `core/inicio.api.ts`, `inventario.{ts,html}` e
+  `inventario-panel.css`, `core/inventario.api.ts`, `clientes.{ts,html}` y `clientes-panel.css`, `caja.{ts,html}` y
+  `caja-panel.css`, `llevar.ts` (abre el pedido nuevo desde Inicio).
+
 **El costo de cada insumo, en su ficha (31 dic 2026)**
 
 El dueño no veía el margen de sus platos porque no había dónde escribir cuánto le cuesta cada insumo. Pidió la ventana

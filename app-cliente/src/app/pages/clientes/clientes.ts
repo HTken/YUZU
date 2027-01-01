@@ -8,22 +8,24 @@ import { cumpleEsteMes, etiquetaMovimiento, montoCanje, textoCumple } from '../.
 import { aNumero, fechaHora, soles, ticketNumero } from '../../core/formato';
 import { ClienteForm } from './cliente-form';
 
+/** La lista que devuelve el servidor tiene como mucho estos clientes. */
+const MAXIMO_LISTA = 50;
+
 /**
- * Clientes frecuentes: buscar por DNI o nombre, registrar y editar, y ver lo que consumió cada uno (visitas, platos
- * favoritos) y sus puntos. Ajustar puntos a mano es solo del administrador (el servidor lo exige).
+ * Clientes frecuentes: la lista a la izquierda y la ficha del elegido a la derecha (consumo, platos favoritos, puntos e
+ * historial). Ajustar puntos a mano es solo del administrador (el servidor lo exige).
  */
 @Component({
   selector: 'app-clientes',
   imports: [RouterLink, ClienteForm],
   templateUrl: './clientes.html',
-  styleUrls: ['../caja/caja.css', './clientes.css'],
+  styleUrls: ['../caja/caja.css', './clientes.css', './clientes-panel.css'],
 })
 export class Clientes implements OnInit {
   private readonly api = inject(ClientesApi);
   private readonly auth = inject(AuthService);
   private readonly destruccion = inject(DestroyRef);
   private readonly dialogoForm = viewChild.required<ElementRef<HTMLDialogElement>>('dlgForm');
-  private readonly dialogoDetalle = viewChild.required<ElementRef<HTMLDialogElement>>('dlgDetalle');
   private readonly formulario = viewChild.required(ClienteForm);
 
   protected readonly soles = soles;
@@ -43,6 +45,14 @@ export class Clientes implements OnInit {
 
   /** El cliente que se edita en el formulario; null si se registra uno nuevo. */
   protected readonly editando = signal<Cliente | null>(null);
+
+  protected readonly maximoLista = MAXIMO_LISTA;
+
+  /** El cliente cuya ficha se ve; null = ninguno. */
+  protected readonly elegido = signal<number | null>(null);
+  /** En celular solo cabe una cosa: true = la ficha, false = la lista. */
+  protected readonly fichaAbierta = signal(false);
+  protected readonly pestana = signal<'visitas' | 'puntos'>('visitas');
 
   protected readonly detalle = signal<ClienteDetalle | null>(null);
   protected readonly cargandoDetalle = signal(false);
@@ -75,6 +85,14 @@ export class Clientes implements OnInit {
       next: (lista) => {
         this.clientes.set(lista);
         this.cargando.set(false);
+        // Siempre hay una ficha a la vista: la del primero, si la elegida ya no está en la lista.
+        const actual = this.elegido();
+        if (lista.length === 0) {
+          this.elegido.set(null);
+          this.detalle.set(null);
+        } else if (actual === null || !lista.some((c) => c.id === actual)) {
+          this.cargarDetalle(lista[0].id);
+        }
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);
@@ -97,7 +115,6 @@ export class Clientes implements OnInit {
   }
 
   protected editar(cliente: Cliente): void {
-    this.dialogoDetalle().nativeElement.close();
     this.abrirFormulario(cliente);
   }
 
@@ -114,6 +131,9 @@ export class Clientes implements OnInit {
     const nuevo = this.editando() === null;
     this.dialogoForm().nativeElement.close();
     this.aviso.set(nuevo ? `Se registró a ${cliente.nombre}.` : `Se guardaron los datos de ${cliente.nombre}.`);
+    // Se muestra la ficha del que se acaba de guardar.
+    this.busqueda.set('');
+    this.cargarDetalle(cliente.id);
     this.cargar();
   }
 
@@ -123,26 +143,55 @@ export class Clientes implements OnInit {
 
   // ---------------------------------------------------------------- detalle
 
+  /** Al tocarlo en la lista. */
   protected ver(cliente: Cliente): void {
-    this.detalle.set(null);
+    this.fichaAbierta.set(true);
+    this.cargarDetalle(cliente.id);
+  }
+
+  protected volverALaLista(): void {
+    this.fichaAbierta.set(false);
+  }
+
+  protected cargarDetalle(id: number): void {
+    const otro = this.elegido() !== id;
+    this.elegido.set(id);
     this.errorDetalle.set('');
-    this.limpiarAjuste();
+    if (otro) {
+      this.detalle.set(null);
+      this.pestana.set('visitas');
+      this.limpiarAjuste();
+    }
     this.cargandoDetalle.set(true);
-    this.dialogoDetalle().nativeElement.showModal();
-    this.api.obtener(cliente.id).subscribe({
+    this.api.obtener(id).subscribe({
       next: (d) => {
-        this.detalle.set(d);
-        this.cargandoDetalle.set(false);
+        // Si mientras tanto se eligió a otro, esta respuesta ya no corresponde.
+        if (this.elegido() === id) {
+          this.detalle.set(d);
+          this.cargandoDetalle.set(false);
+        }
       },
       error: (e: HttpErrorResponse) => {
-        this.cargandoDetalle.set(false);
-        this.errorDetalle.set(this.textoError(e, 'No se pudo cargar el cliente. Inténtalo de nuevo.'));
+        if (this.elegido() === id) {
+          this.cargandoDetalle.set(false);
+          this.errorDetalle.set(this.textoError(e, 'No se pudo cargar el cliente. Inténtalo de nuevo.'));
+        }
       },
     });
   }
 
-  protected cerrarDetalle(): void {
-    this.dialogoDetalle().nativeElement.close();
+  /** "Ken Lisandro Huamanyalli" → "KL". */
+  protected iniciales(nombre: string): string {
+    return nombre
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p.charAt(0).toUpperCase())
+      .join('');
+  }
+
+  protected visitasTexto(n: number): string {
+    return n === 1 ? '1 visita' : `${n} visitas`;
   }
 
   protected escribirAjuste(texto: string): void {

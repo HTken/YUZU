@@ -27,11 +27,15 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 
 ## Estado actual
 
-**Resumen rápido (al 31 dic 2026).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
+**Resumen rápido (al 1 ene 2027).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V41` (la próxima, `V42`). `mvn clean test`: 360 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V41` (la próxima, `V42`). `mvn clean test`: 362 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **1 ene 2027: Inicio, Inventario, Clientes y Caja rediseñados** según los ejemplos del dueño (resumen del día por
+    rol; tarjetas, valorizado y **conteo físico** en Inventario; lista y ficha en Clientes; tarjetas y pestañas en
+    Caja). Ver `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.** Por decidir: si los toppings deben
+    descontar stock (enlazando cada uno a un insumo).
   - **31 dic 2026: costo de cada insumo en su ficha** (Insumos > Editar: "¿Cómo lo compras?", merma, proveedor, valor
     en stock y en qué recetas se usa; columna "Costo" en la lista). De ahí salen el costo y el margen de cada plato. Ver
     `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**

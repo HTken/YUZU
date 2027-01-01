@@ -44,6 +44,12 @@ public class InventarioController {
         return inventario.actualizar(id, request);
     }
 
+    /** Conteo físico (solo el administrador: la regla general de /api/inventario). */
+    @PostMapping("/conteo")
+    public ConteoDto contar(@Valid @RequestBody ConteoRequest request) {
+        return inventario.contar(request);
+    }
+
     @GetMapping("/insumos/{id}/movimientos")
     public List<MovimientoInsumoDto> historial(@PathVariable Long id) {
         return inventario.historial(id);

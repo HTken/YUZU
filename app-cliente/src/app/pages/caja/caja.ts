@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { CajaApi, ResumenTurno, Turno, Venta, etiquetaMetodo } from '../../core/caja.api';
 import { EnVivo, hayVentanaAbierta } from '../../core/en-vivo.service';
-import { PATRON_MONTO, aNumero, centavos, fechaHora, hora, soles, ticketNumero } from '../../core/formato';
+import { PATRON_MONTO, aNumero, centavos, fechaHora, hora, normalizar, soles, ticketNumero } from '../../core/formato';
 import { imprimirTicket } from '../../core/ticket';
 import { AnularVenta, ResultadoAnulacion } from './anular-venta';
 
@@ -17,10 +18,10 @@ type TipoMovimiento = 'INGRESO' | 'EGRESO';
  */
 @Component({
   selector: 'app-caja',
-  imports: [ReactiveFormsModule, AnularVenta],
+  imports: [ReactiveFormsModule, RouterLink, AnularVenta],
   templateUrl: './caja.html',
   // Lo de las anulaciones y el ticket va en archivos aparte para no tocar los ajustes que ya hiciste en caja.css.
-  styleUrls: ['./caja.css', './caja-anulaciones.css', './caja-ticket.css', './caja-propinas.css'],
+  styleUrls: ['./caja.css', './caja-anulaciones.css', './caja-ticket.css', './caja-propinas.css', './caja-panel.css'],
 })
 export class Caja implements OnInit {
   private readonly api = inject(CajaApi);
@@ -40,6 +41,41 @@ export class Caja implements OnInit {
 
   /** Solo el administrador anula ventas (el servidor también lo exige; esto solo esconde el botón). */
   protected readonly esAdmin = computed(() => this.auth.sesion()?.rol === 'ADMIN');
+
+  /** Qué lista se ve abajo, y lo que se busca en las cuentas. */
+  protected readonly pestana = signal<'ventas' | 'movimientos' | 'anuladas'>('ventas');
+  protected readonly busqueda = signal('');
+
+  /** Por número de ticket o por mesa ("Mesa 3", "Delivery N.° 4"). */
+  protected readonly ventasVisibles = computed(() => {
+    const texto = normalizar(this.busqueda());
+    const lista = this.resumen()?.detalleVentas ?? [];
+    return texto === ''
+      ? lista
+      : lista.filter((v) => normalizar(`${ticketNumero(v.ticket)} ${v.mesa}`).includes(texto));
+  });
+
+  /** El efectivo que entró por cobros: ventas y propinas pagadas en efectivo. */
+  protected readonly efectivoCobrado = computed(() => {
+    const r = this.resumen();
+    const en = (lista: { metodo: string; monto: number }[]) => lista.find((m) => m.metodo === 'EFECTIVO')?.monto ?? 0;
+    return r ? en(r.porMetodo) + en(r.propinasPorMetodo) : 0;
+  });
+
+  /** Qué parte de lo cobrado va en cada método, para la barra. */
+  protected readonly partes = computed(() => {
+    const lista = this.resumen()?.porMetodo ?? [];
+    const total = lista.reduce((s, m) => s + m.monto, 0);
+    return total > 0 ? lista.filter((m) => m.monto > 0).map((m) => ({ metodo: m.metodo, parte: (m.monto / total) * 100 })) : [];
+  });
+
+  /** "Yape S/ 5.00 · Efectivo S/ 2.00". */
+  protected propinasTexto(): string {
+    return (this.resumen()?.propinasPorMetodo ?? [])
+      .filter((m) => m.monto > 0)
+      .map((m) => `${etiquetaMetodo(m.metodo)} ${soles(m.monto)}`)
+      .join(' · ');
+  }
 
   /** El turno abierto con todo lo que pasó en él; null si la caja está cerrada. */
   protected readonly resumen = signal<ResumenTurno | null>(null);
