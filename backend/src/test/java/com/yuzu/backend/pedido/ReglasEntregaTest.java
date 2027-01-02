@@ -11,6 +11,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 class ReglasEntregaTest {
 
+    @Test
+    void laUbicacionSoloPuedeSerUnMapaOCoordenadas() {
+        assertThat(ReglasEntrega.ubicacion(DELIVERY, " -12.0908, -77.0226 ")).isEqualTo("-12.0908,-77.0226");
+        for (String bueno : new String[] { "https://maps.app.goo.gl/AbC123", "https://www.google.com/maps/place/x",
+                "https://google.com.pe/maps?q=1,2", "https://maps.google.com/?q=-12,-77", "https://goo.gl/maps/xyz",
+                "https://maps.apple.com/?ll=-12.09,-77.02" }) {
+            assertThat(ReglasEntrega.ubicacion(DELIVERY, bueno)).as(bueno).isEqualTo(bueno);
+        }
+        for (String malo : new String[] { "http://maps.google.com/?q=1", "https://malo.com/maps",
+                "https://www.google.com/search?q=x", "https://maps.google.com.malo.com/", "javascript:alert(1)",
+                "https://maps.google.com@malo.com/", "91.0, 10.0", "Av. Larco 345" }) {
+            falla(() -> ReglasEntrega.ubicacion(DELIVERY, malo));
+        }
+        assertThat(ReglasEntrega.ubicacion(DELIVERY, "  ")).isNull();
+        // Un pedido para llevar no tiene ubicación.
+        assertThat(ReglasEntrega.ubicacion(LLEVAR, "cualquier cosa")).isNull();
+    }
+
+
     private static final String LLEVAR = Pedido.PARA_LLEVAR;
     private static final String DELIVERY = Pedido.DELIVERY;
 

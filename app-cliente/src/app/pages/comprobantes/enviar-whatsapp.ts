@@ -1,28 +1,22 @@
-import { Component, ElementRef, computed, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, signal, viewChild } from '@angular/core';
 
 import { TicketVenta } from '../../core/caja.api';
-import { enlaceWhatsapp, mensajeVenta, numeroWhatsapp } from '../../core/whatsapp';
+import { EnviarComprobante } from './enviar-comprobante';
 
-/** La ventana "Enviar por WhatsApp": a qué número, qué se manda y el botón que abre WhatsApp. */
+/** La ventana "Enviar por WhatsApp" de la lista de boletas y facturas. */
 @Component({
   selector: 'app-enviar-whatsapp',
+  imports: [EnviarComprobante],
   templateUrl: './enviar-whatsapp.html',
   styleUrl: './enviar-whatsapp.css',
 })
 export class EnviarWhatsapp {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
 
-  protected readonly numero = signal('');
-  protected readonly mensaje = signal('');
-  protected readonly enlace = computed(() => {
-    const destino = numeroWhatsapp(this.numero());
-    return destino ? enlaceWhatsapp(destino, this.mensaje()) : null;
-  });
+  protected readonly ticket = signal<TicketVenta | null>(null);
 
-  /** El número sale del pedido (para llevar o delivery) o del cliente frecuente, si se conoce. */
   abrir(ticket: TicketVenta): void {
-    this.numero.set(ticket.telefono ?? ticket.clienteCelular ?? '');
-    this.mensaje.set(mensajeVenta(ticket));
+    this.ticket.set(ticket);
     this.dialogo().nativeElement.showModal();
   }
 

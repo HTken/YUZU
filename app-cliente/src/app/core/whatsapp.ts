@@ -1,6 +1,5 @@
-import { TicketVenta, etiquetaMetodo } from './caja.api';
+import { TicketVenta } from './caja.api';
 import { ticketNumero } from './formato';
-import { fechaTicket, monto } from './ticket';
 
 /** Enviar por WhatsApp: YUZU escribe el mensaje y lo manda quien tiene la sesión, desde su propio WhatsApp. */
 
@@ -18,46 +17,18 @@ export function enlaceWhatsapp(numero: string, mensaje: string): string {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 
-const TITULOS: Record<string, string> = {
-  BOLETA: 'Boleta',
-  FACTURA: 'Factura',
-  NOTA_CREDITO: 'Nota de crédito',
-};
-
-/** Con más platos que esto el mensaje sería demasiado largo para el enlace. */
-const MAXIMO_LINEAS = 30;
-
-/** El documento de una venta escrito como mensaje. */
-export function mensajeVenta(t: TicketVenta): string {
+/** El mensaje que acompaña al PDF: corto, porque los detalles van en el archivo. */
+export function mensajePdf(t: TicketVenta): string {
   const c = t.comprobante ?? null;
-  const lineas = t.lineas
-    .slice(0, MAXIMO_LINEAS)
-    .map((l) => `${l.cantidad} x ${l.nombre}  S/ ${monto(l.importe)}`);
-  if (t.lineas.length > MAXIMO_LINEAS) {
-    lineas.push(`… y ${t.lineas.length - MAXIMO_LINEAS} más`);
-  }
-  const envio = t.costoEnvio ?? 0;
-  const esNota = c?.tipo === 'NOTA_CREDITO';
-  const pagos = t.pagos.map((p) => `${etiquetaMetodo(p.metodo)} S/ ${monto(p.monto)}`).join(', ');
-  const despedida = (t.formato?.mensaje ?? t.negocio.mensajeTicket)?.trim() || '¡Gracias por tu visita!';
-
+  const documento = c
+    ? `${c.tipo === 'FACTURA' ? 'factura' : c.tipo === 'NOTA_CREDITO' ? 'nota de crédito' : 'boleta'} ${c.numero}`
+    : `nota de venta N.° ${ticketNumero(t.ticket)}`;
   return [
-    `*${t.negocio.nombre}*${t.negocio.ruc ? ` (RUC ${t.negocio.ruc})` : ''}`,
-    c ? `${TITULOS[c.tipo]} ${c.numero}` : `Nota de venta · Ticket N.° ${ticketNumero(t.ticket)}`,
-    fechaTicket(t.cobradoEn),
+    `Hola, te envío tu ${documento} de *${t.negocio.nombre}* por S/ ${t.total.toFixed(2)}.`,
     t.anulado ? '*ANULADO*' : null,
-    c?.anula ? `Anula: ${c.anula}` : null,
-    c?.nombre ? `Cliente: ${c.nombre}` : null,
-    '',
-    ...lineas,
-    envio > 0 ? `Envío  S/ ${monto(envio)}` : null,
-    t.descuentos > 0 ? `Descuentos  -S/ ${monto(t.descuentos)}` : null,
-    `*Total: S/ ${monto(t.total)}*`,
-    pagos && !esNota ? `Pago: ${pagos}` : null,
-    '',
     // Igual que lo impreso: no se presenta como comprobante válido.
-    c ? 'Documento sin validez tributaria (no enviado a SUNAT).' : 'No es un comprobante de pago.',
-    esNota ? null : despedida,
+    c ? '(Documento sin validez tributaria: no se envió a SUNAT.)' : null,
+    '¡Gracias por tu visita!',
   ]
     .filter((linea) => linea !== null)
     .join('\n');

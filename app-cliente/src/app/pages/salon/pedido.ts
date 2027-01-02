@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
-import { CajaApi, Comprobante, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
+import { CajaApi, Comprobante, METODOS, MetodoPago, TicketVenta, etiquetaMetodo } from '../../core/caja.api';
 import { MAX_PERSONAS, partesIguales } from '../../core/division';
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
 import { ClienteEnCuenta, ClientesApi, ProgramaPuntos } from '../../core/clientes.api';
@@ -39,7 +39,8 @@ import { ImpresionesCuenta } from './impresiones-cuenta';
 import { DatosEntrega } from '../llevar/datos-entrega';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
 import { ComprobanteCobro } from './comprobante-cobro';
-import { EnviarWhatsapp } from '../comprobantes/enviar-whatsapp';
+import { EnviarComprobante } from '../comprobantes/enviar-comprobante';
+import { enlaceEntrega } from '../../core/mapas';
 import { ElegirCliente } from './elegir-cliente';
 import { EleccionOpciones, ElegirOpciones } from './elegir-opciones';
 import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
@@ -101,7 +102,7 @@ interface Confirmacion {
     MesasCuenta,
     CobroSeparado,
     ComprobanteCobro,
-    EnviarWhatsapp,
+    EnviarComprobante,
     ElegirCliente,
     DatosEntrega,
     ImpresionesCuenta,
@@ -139,7 +140,8 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaMesas = viewChild.required(MesasCuenta);
   private readonly ventanaSeparado = viewChild.required(CobroSeparado);
   private readonly ventanaComprobante = viewChild.required(ComprobanteCobro);
-  private readonly ventanaWhatsapp = viewChild.required(EnviarWhatsapp);
+  /** La venta recién cobrada, para mandarle su PDF por WhatsApp. */
+  protected readonly ventaCobrada = signal<TicketVenta | null>(null);
   private readonly ventanaCliente = viewChild.required(ElegirCliente);
   private readonly ventanaImpresiones = viewChild.required(ImpresionesCuenta);
   private readonly clientesApi = inject(ClientesApi);
@@ -161,6 +163,7 @@ export class PedidoMesa implements OnInit {
   protected readonly soles = soles;
   protected readonly hora = hora;
   protected readonly ticketNumero = ticketNumero;
+  protected readonly enlaceEntrega = enlaceEntrega;
   protected readonly metodos = METODOS;
   protected readonly etiquetaMetodo = etiquetaMetodo;
   protected readonly textoDescuento = textoDescuento;
@@ -1238,7 +1241,12 @@ export class PedidoMesa implements OnInit {
           puntosGanados: cobro.puntosGanados ?? 0,
           saldoPuntos: cobro.saldoPuntos ?? null,
         });
+        this.ventaCobrada.set(null);
         this.dialogoTicket().nativeElement.showModal();
+        this.cajaApi.ticket(cobro.pedidoId).subscribe({
+          next: (datos) => this.ventaCobrada.set(datos),
+          error: () => this.errorImpresion.set('No se pudo preparar el PDF. Lo encuentras en «Boletas y facturas».'),
+        });
       },
       error: (e: HttpErrorResponse) => {
         this.cobrando.set(false);
@@ -1272,20 +1280,6 @@ export class PedidoMesa implements OnInit {
           this.textoError(e, 'No se pudo preparar el ticket. Revisa tu conexión e inténtalo de nuevo.'),
         );
       },
-    });
-  }
-
-  /** "Enviar por WhatsApp" en la ventana de cuenta cobrada. */
-  protected enviarPorWhatsapp(): void {
-    const t = this.ticket();
-    if (!t) {
-      return;
-    }
-    this.errorImpresion.set('');
-    this.cajaApi.ticket(t.pedidoId).subscribe({
-      next: (datos) => this.ventanaWhatsapp().abrir(datos),
-      error: (e: HttpErrorResponse) =>
-        this.errorImpresion.set(this.textoError(e, 'No se pudo preparar el mensaje. Inténtalo de nuevo.')),
     });
   }
 

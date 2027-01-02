@@ -58,6 +58,8 @@ export interface Entrega {
   listoEn: string | null;
   enCaminoEn: string | null;
   entregadoEn: string | null;
+  /** Enlace de Google o Apple Maps, o "lat,lng", que mandó el cliente. */
+  ubicacion?: string | null;
 }
 
 /** Un pedido para llevar o delivery en el tablero. */
@@ -92,6 +94,7 @@ export interface EntregaRequest {
   pagaCon: number | null;
   nota: string | null;
   clienteId?: number | null;
+  ubicacion?: string | null;
 }
 
 /** Una mesa unida a la cuenta, además de la principal. */
@@ -263,6 +266,11 @@ export class PedidosApi {
   }
 
   /** El tablero de para llevar y delivery: lo que falta entregar y lo entregado hoy. */
+  /** La dirección del local (para la ruta del delivery) y la clave del mapa de Google ("" si no hay). */
+  origen(): Observable<{ direccion: string; claveMapa: string }> {
+    return this.http.get<{ direccion: string; claveMapa: string }>(`${API_URL}/api/pedidos/origen`);
+  }
+
   sinMesa(): Observable<PedidoLlevar[]> {
     return this.http.get<PedidoLlevar[]>(`${this.url}/llevar`);
   }

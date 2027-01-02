@@ -1,0 +1,21 @@
+/* "Ver mapa" en la tarjeta de un delivery. */
+.pl-mapa {
+  display: inline-block;
+  margin-top: 2px;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 700;
+}
+
+.pl-direccion .pl-mapa {
+  display: block;
+  width: fit-content;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

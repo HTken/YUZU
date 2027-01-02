@@ -1,5 +1,9 @@
 package com.yuzu.backend.pedido;
 
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+import java.net.URISyntaxException;
+import java.net.URI;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;
@@ -21,12 +25,58 @@ public final class ReglasEntrega {
     static final BigDecimal ENVIO_MAXIMO = new BigDecimal("1000");
     static final BigDecimal PAGA_CON_MAXIMO = new BigDecimal("100000");
 
+    private static final Pattern COORDENADAS =
+            Pattern.compile("^(-?\\d{1,2}(?:\\.\\d+)?)\\s*,\\s*(-?\\d{1,3}(?:\\.\\d+)?)$");
+    private static final Set<String> SERVIDORES_DE_MAPAS =
+            Set.of("maps.app.goo.gl", "maps.google.com", "maps.apple.com", "maps.apple");
+    /** google.com, www.google.com, www.google.com.pe… */
+    private static final Pattern GOOGLE = Pattern.compile("^(www\\.)?google\\.com(\\.pe)?$");
+
     private ReglasEntrega() {
     }
 
     /** Los datos de entrega ya revisados y limpios. */
     record Datos(String nombre, String telefono, String direccion, String referencia, BigDecimal costoEnvio,
                  BigDecimal pagaCon, String nota) {
+    }
+
+    /**
+     * La ubicación de un delivery: las coordenadas ("-12.09,-77.02") o un enlace https de Google Maps o Apple Maps.
+     * Otras direcciones de internet no se aceptan: el repartidor la abre confiando en ella.
+     */
+    static String ubicacion(String tipo, String texto) {
+        String limpio = limpiar(texto);
+        if (limpio == null || !Pedido.DELIVERY.equals(tipo)) {
+            return null;
+        }
+        Matcher coordenadas = COORDENADAS.matcher(limpio);
+        if (coordenadas.matches()) {
+            double lat = Double.parseDouble(coordenadas.group(1));
+            double lng = Double.parseDouble(coordenadas.group(2));
+            if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                return coordenadas.group(1) + "," + coordenadas.group(2);
+            }
+        } else if (esEnlaceDeMapa(limpio)) {
+            return limpio;
+        }
+        throw malo("Pega un enlace de Google Maps o Apple Maps, o las coordenadas (por ejemplo -12.09, -77.02)");
+    }
+
+    private static boolean esEnlaceDeMapa(String texto) {
+        try {
+            URI uri = new URI(texto);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+                return false;
+            }
+            String servidor = uri.getHost().toLowerCase(Locale.ROOT);
+            String ruta = uri.getPath() == null ? "" : uri.getPath();
+            if (SERVIDORES_DE_MAPAS.contains(servidor)) {
+                return true;
+            }
+            return (servidor.equals("goo.gl") || GOOGLE.matcher(servidor).matches()) && ruta.startsWith("/maps");
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     /** PARA_LLEVAR o DELIVERY (en mayúsculas). Un pedido de mesa no se crea por aquí. */

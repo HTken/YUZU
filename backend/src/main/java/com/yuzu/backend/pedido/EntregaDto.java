@@ -19,5 +19,6 @@ public record EntregaDto(
         String nota,
         String listoEn,
         String enCaminoEn,
-        String entregadoEn) {
+        String entregadoEn,
+        String ubicacion) {
 }

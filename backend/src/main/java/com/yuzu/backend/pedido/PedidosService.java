@@ -384,6 +384,7 @@ public class PedidosService {
         String tipo = ReglasEntrega.tipo(request.tipo());
         ReglasEntrega.Datos datos = ReglasEntrega.datos(tipo, request.contactoNombre(), request.contactoTelefono(),
                 request.direccion(), request.referencia(), request.costoEnvio(), request.pagaCon(), request.nota());
+        String ubicacion = ReglasEntrega.ubicacion(tipo, request.ubicacion());
 
         Pedido pedido = new Pedido();
         pedido.setRestauranteId(restauranteId);
@@ -394,6 +395,7 @@ public class PedidosService {
         pedido.setEtapa(Pedido.EN_PREPARACION);
         pedido.setNumeroOrden(contador.siguiente(restauranteId, LocalDate.now(LIMA)));
         aplicarEntrega(pedido, datos);
+        pedido.setUbicacion(ubicacion);
         if (request.clienteId() != null) {
             clientes.findByIdAndRestauranteId(request.clienteId(), sucursales.cuentaClientes(restauranteId))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
@@ -421,6 +423,7 @@ public class PedidosService {
                     "El pedido ya se cobró: el costo de envío ya no se puede cambiar");
         }
         aplicarEntrega(pedido, datos);
+        pedido.setUbicacion(ReglasEntrega.ubicacion(pedido.getTipo(), request.ubicacion()));
         if (ABIERTO.equals(pedido.getEstado())) {
             pedido.quitarPrecuenta();
         }
@@ -520,7 +523,8 @@ public class PedidosService {
         }
         return new EntregaDto(p.getNumeroOrden(), p.getEtapa(), p.getContactoNombre(), p.getContactoTelefono(),
                 p.getDireccion(), p.getReferencia(), p.getCostoEnvio(), p.getPagaCon(), p.getRepartidor(),
-                p.getNotaEntrega(), iso(p.getListoEn()), iso(p.getEnCaminoEn()), iso(p.getEntregadoEn()));
+                p.getNotaEntrega(), iso(p.getListoEn()), iso(p.getEnCaminoEn()), iso(p.getEntregadoEn()),
+                p.getUbicacion());
     }
 
     // ------------------------------------------------------- mover y juntar mesas

@@ -169,6 +169,10 @@ public class Pedido {
     @Column(length = 200)
     private String referencia;
 
+    /** Enlace de Google o Apple Maps, o "lat,lng", que mandó el cliente (V45). */
+    @Column(length = 1000)
+    private String ubicacion;
+
     /** Lo que cobra el delivery por el envío. Suma al total de la cuenta. */
     @Column(name = "costo_envio", nullable = false, precision = 10, scale = 2)
     private BigDecimal costoEnvio = BigDecimal.ZERO;
@@ -214,5 +218,13 @@ public class Pedido {
     /** Es para llevar o delivery (no es de una mesa). */
     public boolean esSinMesa() {
         return !MESA.equals(tipo);
+    }
+
+    public String getUbicacion() {
+        return ubicacion;
+    }
+
+    public void setUbicacion(String ubicacion) {
+        this.ubicacion = ubicacion;
     }
 }

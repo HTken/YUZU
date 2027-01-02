@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 
 import { ClienteEnCuenta, ClientesApi } from '../../core/clientes.api';
-import { PATRON_MONTO, aNumero } from '../../core/formato';
+import { PATRON_MONTO, aNumero, soles } from '../../core/formato';
+import { conPais, coordenadas, destino, enlaceApple, enlaceEntrega, enlaceGoogle, primerEnlace, vistaMapa } from '../../core/mapas';
 import { EntregaRequest, Pedido, PedidosApi, TipoPedido } from '../../core/pedidos.api';
 import { ElegirCliente } from '../salon/elegir-cliente';
 
@@ -15,7 +17,7 @@ import { ElegirCliente } from '../salon/elegir-cliente';
   selector: 'app-datos-entrega',
   imports: [ElegirCliente],
   templateUrl: './datos-entrega.html',
-  styleUrls: ['../salon/pedido.css', './datos-entrega.css'],
+  styleUrls: ['../salon/pedido.css', './datos-entrega.css', './datos-entrega-mapa.css'],
 })
 export class DatosEntrega {
   private readonly api = inject(PedidosApi);
@@ -41,6 +43,54 @@ export class DatosEntrega {
   protected readonly envio = signal('');
   protected readonly pagaCon = signal('');
   protected readonly nota = signal('');
+  /** El enlace o las coordenadas que mandó el cliente. */
+  protected readonly ubicacion = signal('');
+
+  // ---- el mapa (solo delivery)
+  private readonly limpiador = inject(DomSanitizer);
+  /** La dirección del local y la clave del mapa. */
+  private readonly local = signal({ direccion: '', claveMapa: '' });
+  /** Lo que muestra el mapa: cambia al salir del campo o con "Ver en el mapa", no con cada tecla. */
+  protected readonly enMapa = signal<{ direccion: string; ubicacion: string }>({ direccion: '', ubicacion: '' });
+  protected readonly destinoMapa = computed(() => destino(this.enMapa().direccion, this.enMapa().ubicacion));
+  private readonly desde = computed(() => (this.local().direccion ? conPais(this.local().direccion) : null));
+  protected readonly sinLocal = computed(() => !this.local().direccion);
+  protected readonly sinClave = computed(() => !this.local().claveMapa);
+  protected readonly marco = computed(() => {
+    const a = this.destinoMapa();
+    // La dirección del marco siempre es de Google: lo escrito va codificado dentro de la consulta.
+    return a ? this.limpiador.bypassSecurityTrustResourceUrl(vistaMapa(a, this.desde(), this.local().claveMapa)) : null;
+  });
+  protected readonly urlGoogle = computed(() => {
+    const u = this.enMapa().ubicacion;
+    const a = this.destinoMapa();
+    // Un enlace del cliente se abre tal cual (los cortos no traen coordenadas).
+    return u.startsWith('https://') && !coordenadas(u) ? u : a ? enlaceGoogle(a, this.desde()) : null;
+  });
+  protected readonly urlApple = computed(() => {
+    const a = this.destinoMapa();
+    return a ? enlaceApple(a, this.desde()) : null;
+  });
+  /** El mensaje para el repartidor, con el enlace del mapa; se elige el contacto en WhatsApp. */
+  protected readonly paraRepartidor = computed(() => {
+    const enlace = enlaceEntrega(this.enMapa().direccion, this.enMapa().ubicacion);
+    if (!enlace) {
+      return null;
+    }
+    const paga = this.pagaCon().trim();
+    const texto = [
+      '*Delivery*',
+      [this.nombre().trim(), this.telefono().trim()].filter(Boolean).join(' · '),
+      this.direccion().trim(),
+      this.referencia().trim(),
+      paga && !Number.isNaN(aNumero(paga)) ? `Paga con ${soles(aNumero(paga))}` : '',
+      enlace,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return `https://wa.me/?text=${encodeURIComponent(texto)}`;
+  });
+  protected readonly copiado = signal(false);
 
   protected readonly intento = signal(false);
   protected readonly ocupado = signal(false);
@@ -60,6 +110,8 @@ export class DatosEntrega {
     }
     if (this.esDelivery() && this.direccion().trim().length < 5) {
       e['direccion'] = 'Escribe la dirección de entrega';
+    } else if (this.esDelivery() && this.direccion().trim().length > 200) {
+      e['direccion'] = 'La dirección no puede pasar de 200 caracteres';
     }
     if (this.envio().trim() !== '' && !PATRON_MONTO.test(this.envio().trim())) {
       e['envio'] = 'Escribe un monto, por ejemplo 5 o 5.50';
@@ -78,6 +130,7 @@ export class DatosEntrega {
     this.editando.set(null);
     this.cliente.set(null);
     this.llenar('', '', '', '', '', '', '');
+    this.ubicacion.set('');
     this.abrir();
   }
 
@@ -96,6 +149,7 @@ export class DatosEntrega {
       e?.pagaCon ? e.pagaCon.toFixed(2) : '',
       e?.nota ?? '',
     );
+    this.ubicacion.set(e?.ubicacion ?? '');
     this.abrir();
   }
 
@@ -113,7 +167,44 @@ export class DatosEntrega {
     this.intento.set(false);
     this.error.set('');
     this.ocupado.set(false);
+    this.copiado.set(false);
+    this.verMapa();
+    if (this.esDelivery()) {
+      this.api.origen().subscribe({ next: (o) => this.local.set(o), error: () => undefined });
+    }
     this.dialogo().nativeElement.showModal();
+  }
+
+  protected verMapa(): void {
+    this.enMapa.set({ direccion: this.direccion(), ubicacion: this.ubicacion().trim() });
+    this.copiado.set(false);
+  }
+
+  /** En "Dirección" a veces se pega el enlace que mandó el cliente: pasa solo a su casilla. */
+  protected escribirDireccion(texto: string): void {
+    const enlace = primerEnlace(texto);
+    if (!enlace) {
+      this.direccion.set(texto);
+      return;
+    }
+    this.direccion.set(texto.replace(/https?:\/\/\S+/, '').trim());
+    this.ubicacion.set(enlace);
+    this.verMapa();
+  }
+
+  protected escribirUbicacion(texto: string): void {
+    this.ubicacion.set(primerEnlace(texto) ?? texto);
+    this.verMapa();
+  }
+
+  protected copiarEnlace(): void {
+    const enlace = enlaceEntrega(this.enMapa().direccion, this.enMapa().ubicacion);
+    if (enlace) {
+      navigator.clipboard.writeText(enlace).then(
+        () => this.copiado.set(true),
+        () => this.error.set('No se pudo copiar. Usa «Abrir en Google Maps» y copia la dirección de arriba.'),
+      );
+    }
   }
 
   protected escribir(campo: 'nombre' | 'telefono' | 'direccion' | 'referencia' | 'envio' | 'pagaCon' | 'nota', texto: string): void {
@@ -165,6 +256,7 @@ export class DatosEntrega {
       costoEnvio: this.esDelivery() && this.envio().trim() ? aNumero(this.envio()) : 0,
       pagaCon: this.pagaCon().trim() ? aNumero(this.pagaCon()) : null,
       nota: this.nota().trim() || null,
+      ubicacion: this.esDelivery() ? this.ubicacion().trim() || null : null,
     };
     const actual = this.editando();
     const peticion = actual

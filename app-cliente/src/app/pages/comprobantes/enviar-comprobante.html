@@ -1,0 +1,34 @@
+<div class="enviar">
+  <label for="w-numero">Enviar el PDF por WhatsApp</label>
+  <div class="fila">
+    <input
+      id="w-numero"
+      type="tel"
+      autocomplete="off"
+      placeholder="WhatsApp del cliente"
+      [value]="numero()"
+      (input)="numero.set($any($event.target).value)"
+      (keydown.enter)="alPulsarEnter($event)"
+    />
+    @if (enlace(); as url) {
+      <a #chat class="primario" [href]="url" target="_blank" rel="noopener" (click)="alEnviar()">Enviar</a>
+    } @else {
+      <button type="button" class="primario" disabled>{{ archivo() ? 'Enviar' : 'Preparando…' }}</button>
+    }
+  </div>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else if (hecho()) {
+    <p class="pista hecho" role="status">
+      PDF descargado. En el chat, arrástralo desde Descargas o usa el clip y elige <strong>Documento</strong>.
+    </p>
+  } @else {
+    <p class="pista">Descarga el PDF y abre el chat de ese número, para que lo adjuntes.</p>
+  }
+  <div class="otros">
+    @if (puedeCompartir()) {
+      <button type="button" class="enlace" (click)="compartir()">Compartir el PDF (eliges el contacto)</button>
+    }
+    <button type="button" class="enlace" [disabled]="!archivo()" (click)="descargar()">Solo descargar</button>
+  </div>
+</div>

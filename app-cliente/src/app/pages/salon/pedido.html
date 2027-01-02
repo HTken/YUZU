@@ -18,6 +18,9 @@
               @if (e.referencia) {
                 · {{ e.referencia }}
               }
+              @if (enlaceEntrega(e.direccion, e.ubicacion ?? ''); as mapa) {
+                · <a [href]="mapa" target="_blank" rel="noopener noreferrer">Ver mapa</a>
+              }
             </p>
           }
           @if (e.nota) {
@@ -839,13 +842,15 @@
     @if (errorImpresion()) {
       <p class="error" role="alert">{{ errorImpresion() }}</p>
     }
+    @if (ventaCobrada(); as venta) {
+      <app-enviar-comprobante [ticket]="venta" />
+    }
     <div class="botones">
       <button type="button" class="secundario" [disabled]="imprimiendo()" (click)="imprimir()">
         {{ imprimiendo() ? 'Preparando…' : t.comprobante ? (t.comprobante.tipo === 'FACTURA' ? 'Imprimir factura' : 'Imprimir boleta') : 'Imprimir ticket' }}
       </button>
       <button type="button" class="primario" (click)="cerrarTicket()">Listo</button>
     </div>
-    <button type="button" class="enlace enviar-whatsapp" (click)="enviarPorWhatsapp()">Enviar por WhatsApp</button>
   }
 </dialog>
 
@@ -971,7 +976,5 @@
 <app-datos-entrega (guardado)="alGuardarEntrega($event)" />
 
 <app-impresiones-cuenta />
-
-<app-enviar-whatsapp />
 
 <app-elegir-opciones (elegido)="alElegirOpciones($event)" />

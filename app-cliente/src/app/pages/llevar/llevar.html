@@ -58,6 +58,13 @@
                 @if (p.entrega.referencia) {
                   <small>{{ p.entrega.referencia }}</small>
                 }
+                @if (p.tipo === 'DELIVERY') {
+                  @if (enlaceEntrega(p.entrega.direccion, p.entrega.ubicacion ?? ''); as mapa) {
+                    <a class="pl-mapa" [href]="mapa" target="_blank" rel="noopener noreferrer">
+                      Ver mapa<span class="oculto"> del pedido {{ p.entrega.numeroOrden }}</span>
+                    </a>
+                  }
+                }
               </p>
             }
             @if (p.entrega.nota) {

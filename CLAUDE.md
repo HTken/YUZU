@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta, datos
 del negocio, toppings u opciones de los platos y boletas, facturas y notas de crédito **internas** (sin envío a SUNAT).
-Migraciones Flyway: `V2` a `V44` (la última es `V44__correcciones_plataforma.sql`; la próxima será `V45__...`).
+Migraciones Flyway: `V2` a `V45` (la última es `V45__ubicacion_delivery.sql`; la próxima será `V46__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,11 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 1 ene 2027).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V44` (la próxima, `V45`). `mvn clean test`: 375 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V45` (la próxima, `V46`). `mvn clean test`: 376 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **1 ene 2027: el comprobante va en PDF** (número a la vista en "Cuenta cobrada"; WhatsApp no permite adjuntarlo
+    solo) y **Nuevo delivery con mapa** (Google Maps y Apple Maps; ubicación que manda el cliente). Ver
+    `docs/historial-mejoras.md` y `docs/mapas.md`. **Falta que el dueño lo pruebe**, sobre todo si se ve el mapa.
   - **1 ene 2027: consola rediseñada** (lista, "Nuevo restaurante", ver la contraseña), **correcciones** (Pagos:
     corregir o anular el último pago manual; Renovar con otro plan; Editar datos y vencimiento) y **enviar por
     WhatsApp** (abre el WhatsApp de quien está usando el sistema con el mensaje escrito; no es envío automático). Ver
@@ -158,6 +161,7 @@ necesita.
 | `docs/culqi.md` | Culqi: 3D Secure, webhook y cobro automático (lo que su documentación no dice bien y lo que se confirmó con tarjetas de prueba). |
 | `docs/modulos-anteriores.md` | Lo hecho hasta el 27 nov: exportar a CSV, límite de intentos y 2FA, cookie httpOnly, avisos de vencimiento por correo y las primeras pruebas automáticas. |
 | `docs/respaldos.md` | Guía para el servidor: dejar andando los respaldos de la base, revisarlos y volver a un respaldo en una emergencia. |
+| `docs/mapas.md` | Mapas del delivery: qué funciona sin clave y cómo poner la clave de Google. |
 
 **Regla:** al terminar un módulo, su detalle (decisiones del dueño, qué se verificó, qué no y los archivos tocados) va
 arriba de todo en el archivo de `docs/` que le toque (o en uno nuevo, agregado a esta tabla). En `CLAUDE.md` solo se
@@ -186,7 +190,7 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V45__...`). Nunca se edita una migración ya aplicada.
+  (`V46__...`). Nunca se edita una migración ya aplicada.
 - Costos de insumos: solo los ve el administrador (`/api/inventario/costos`); `InsumoDto` no los lleva. El costo que
   vale sale de `CostosInsumoService` (lo más nuevo entre la ficha y la última entrada con precio); recetas y margen usan
   el costo real, con merma.

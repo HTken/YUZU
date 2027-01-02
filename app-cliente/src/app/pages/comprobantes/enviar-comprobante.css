@@ -1,0 +1,92 @@
+.enviar {
+  padding: 12px;
+  border: 1px solid var(--noche-linea, #dfe5de);
+  border-radius: 12px;
+  text-align: left;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.fila {
+  display: flex;
+  gap: 8px;
+}
+
+input[type='tel'] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+}
+
+.primario {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hoja);
+  color: var(--yuzu);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+input:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.pista {
+  margin: 8px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.pista.hecho {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--error);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.otros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+}
+
+.enlace {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

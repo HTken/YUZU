@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EnVivo } from '../../core/en-vivo.service';
 import { centavos, hora, soles, textoTiempo } from '../../core/formato';
 import { CobroHecho, cobroPendiente, lluviaDeBilletes } from '../../core/lluvia-billetes';
+import { enlaceEntrega } from '../../core/mapas';
 import { EtapaEntrega, Pedido, PedidoLlevar, PedidosApi, TipoPedido } from '../../core/pedidos.api';
 import { AnimoYuzito, Yuzito } from '../../core/yuzito';
 import { DatosEntrega } from './datos-entrega';
@@ -26,7 +27,7 @@ const CLAVE_REPARTIDORES = 'yuzu.repartidores';
   selector: 'app-llevar',
   imports: [RouterLink, DatosEntrega, Yuzito],
   templateUrl: './llevar.html',
-  styleUrls: ['../caja/caja.css', './llevar.css', './llevar-yuzitos.css'],
+  styleUrls: ['../caja/caja.css', './llevar.css', './llevar-yuzitos.css', './llevar-mapa.css'],
 })
 export class Llevar implements OnInit {
   private readonly api = inject(PedidosApi);
@@ -41,6 +42,7 @@ export class Llevar implements OnInit {
   private readonly dialogoRepartidor = viewChild.required<ElementRef<HTMLDialogElement>>('dlgRepartidor');
 
   protected readonly soles = soles;
+  protected readonly enlaceEntrega = enlaceEntrega;
   protected readonly hora = hora;
 
   protected readonly pedidos = signal<PedidoLlevar[]>([]);

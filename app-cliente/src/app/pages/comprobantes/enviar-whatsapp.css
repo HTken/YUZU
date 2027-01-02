@@ -16,52 +16,6 @@ h2 {
   font-size: 1.25rem;
 }
 
-label {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 700;
-}
-
-input {
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border: 1.5px solid var(--borde);
-  border-radius: 10px;
-  background: var(--noche-superficie, #fff);
-  color: var(--texto);
-  font: inherit;
-}
-
-input:focus-visible,
-button:focus-visible,
-a:focus-visible,
-summary:focus-visible {
-  outline: 3px solid var(--yuzu);
-  outline-offset: 2px;
-}
-
-details {
-  margin-top: 10px;
-}
-
-summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-pre {
-  max-height: 220px;
-  overflow: auto;
-  margin: 6px 0 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--noche-suave, #f1f5ee);
-  font: inherit;
-  font-size: 0.9rem;
-  white-space: pre-wrap;
-}
-
 .ayuda {
   color: var(--texto-suave);
   font-size: 0.86rem;
@@ -74,35 +28,22 @@ pre {
 .botones {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
 }
 
-.primario,
 .secundario {
-  display: inline-flex;
-  align-items: center;
   min-height: 44px;
   padding: 0 18px;
+  border: 1.5px solid var(--borde);
   border-radius: 10px;
+  background: var(--noche-superficie, #fff);
+  color: var(--noche-hoja-letra, var(--hoja));
   font: inherit;
   font-weight: 700;
-  text-decoration: none;
   cursor: pointer;
 }
 
-.primario {
-  border: 0;
-  background: var(--hoja);
-  color: var(--yuzu);
-}
-
-.secundario {
-  border: 1.5px solid var(--borde);
-  background: var(--noche-superficie, #fff);
-  color: var(--noche-hoja-letra, var(--hoja));
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.secundario:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
 }

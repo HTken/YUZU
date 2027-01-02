@@ -34,5 +34,9 @@ public record EntregaRequest(
         @Size(max = 300, message = "La nota es demasiado larga")
         String nota,
 
-        Long clienteId) {
+        Long clienteId,
+
+        /** Enlace de Google o Apple Maps, o coordenadas, de un delivery. Opcional. */
+        @Size(max = 1000, message = "El enlace del mapa es demasiado largo")
+        String ubicacion) {
 }

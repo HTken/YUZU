@@ -4,6 +4,39 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**PDF por WhatsApp y delivery con mapa (1 ene 2027)**
+
+Pedido del dueño, con 4 capturas (ya había probado el envío por WhatsApp y le llegó como texto): que vaya en **PDF**,
+que en "Cuenta cobrada" el número esté **a la vista**, y que **Nuevo delivery** sea como su ejemplo, con Google Maps o
+Apple Maps.
+
+- **PDF:** se arma en el navegador a partir del mismo documento que se imprime (logo, mensaje, papel de 58 u 80 mm y lo
+  oculto en Configuración), sin librerías nuevas (`core/{pdf,ticket-pdf}.ts`).
+- **Envío:** WhatsApp **no deja que una página adjunte un archivo** a un chat. Dos caminos: **Enviar** (descarga el PDF
+  y abre el chat de ese número; se adjunta a mano) y **Compartir** (solo donde el navegador lo permite: celular, o
+  Windows con la app de WhatsApp; lleva el archivo pero hay que elegir el contacto). Adjuntarlo solo pediría la API de
+  WhatsApp Business (con costo). El recuadro está en "Cuenta cobrada" y en "Boletas y facturas".
+- **Delivery:** dos columnas (datos y mapa) que entran sin deslizar. Casilla para la **ubicación que manda el cliente**
+  (si se pega en Dirección, pasa sola), "Abrir en Google Maps", "Apple Maps", y para el motorizado "Copiar enlace" y
+  "Enviar por WhatsApp". "Ver mapa" en la tarjeta del tablero y en el pedido. Para llevar: ventana angosta, sin mapa.
+- **Mapa dentro de la ventana:** con la clave de Google (opcional, ver `docs/mapas.md`). Sin clave se usa la vista
+  antigua de Google, **que puede no mostrarse**.
+- No entró: distancia y costo de envío calculados por YUZU (API de Google de pago), ni el mapa de Apple incrustado.
+- Base: `V45__ubicacion_delivery.sql` (`pedidos.ubicacion`).
+
+**Verificado de verdad:** `mvn clean test` (376 pruebas, 1 nueva), `ng build` de los 2 frontends, navegador
+(Playwright): PDF descargado, leído y convertido a imagen (80 y 58 mm, con logo y anulado), envío desde los dos lados;
+delivery a 1535 × 693, 1366 × 640 y celular, claro y oscuro, enlaces, guardado y edición. **No probado:** el mapa de
+Google de verdad (aquí no hay acceso), WhatsApp de verdad, "Compartir" en un celular o en Windows, ni en la PC del
+dueño.
+
+**Archivos:** `backend/`: `V45`, `pedido/{Pedido,EntregaRequest,EntregaDto,ReglasEntrega,PedidosService}`,
+`pedido/{OrigenController,OrigenDto}` (nuevos), `ReglasEntregaTest`. `app-cliente/`: `core/{pdf,ticket-pdf,mapas}.ts`
+(nuevos), `pages/comprobantes/enviar-comprobante.*` (nuevo) y `enviar-whatsapp.*`, `pages/llevar/`
+(`datos-entrega.{ts,html}`, `datos-entrega-mapa.css` y `llevar-mapa.css` nuevos, `llevar.{ts,html}`),
+`pages/salon/{pedido.ts,pedido.html,pedido-cobro.css}`, `core/{whatsapp,pedidos.api}.ts`. Raíz: `docker-compose.yml`,
+`.env.example`, `docs/mapas.md`.
+
 **Consola rediseñada, correcciones y envío por WhatsApp (1 ene 2027)**
 
 Pedido del dueño, con 3 capturas: la lista de restaurantes y "Nuevo restaurante" como sus ejemplos, ver la contraseña,
