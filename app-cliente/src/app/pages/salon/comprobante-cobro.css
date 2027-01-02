@@ -1,0 +1,103 @@
+/* "Tipo de comprobante" de la ventana de cobro. */
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 6px;
+}
+
+.rotulo {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sin-sunat {
+  color: var(--noche-ambar-letra, #7a5600);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tipos button {
+  min-height: 40px;
+  padding: 0 6px;
+  border: 1.5px solid var(--noche-linea-fuerte, #cfd8d1);
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tipos button[aria-pressed='true'] {
+  border-color: var(--hoja);
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.datos label {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.datos span {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+/* La factura, en una sola fila: RUC, razón social y dirección. */
+.datos.factura {
+  grid-template-columns: minmax(0, 130px) minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.datos input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--borde);
+  border-radius: 9px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+}
+
+.falta {
+  margin: 8px 0 0;
+  color: var(--error);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .datos,
+  .datos.factura {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

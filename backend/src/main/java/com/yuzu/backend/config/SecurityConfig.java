@@ -123,6 +123,7 @@ public class SecurityConfig {
                 // Anular una venta ya cobrada: solo el administrador (va antes de la regla de la caja).
                 .requestMatchers("/api/caja/ventas/*/anular").hasRole("ADMIN")
                 .requestMatchers("/api/caja/**").hasAnyRole("ADMIN", "CAJERO")
+                .requestMatchers("/api/comprobantes/**").hasAnyRole("ADMIN", "CAJERO")
                 // Inventario: administrador, cajero y cocina lo ven y registran entradas, salidas y mermas
                 // (el ajuste por conteo lo limita el servicio al administrador). Crear o editar insumos: solo el administrador.
                 // Las recetas (qué insumos gasta cada producto) las ve y edita solo el administrador.

@@ -62,6 +62,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/caja/caja').then((m) => m.Caja),
       },
       {
+        // Boletas, facturas y notas de las ventas (se entra desde la franja del plan).
+        path: 'comprobantes',
+        canActivate: [soloRoles('ADMIN', 'CAJERO')],
+        loadComponent: () => import('./pages/comprobantes/comprobantes').then((m) => m.Comprobantes),
+      },
+      {
         path: 'inventario',
         children: [
           {

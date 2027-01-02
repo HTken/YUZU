@@ -1,4 +1,4 @@
-import { TicketVenta, etiquetaMetodo } from './caja.api';
+import { Comprobante, TicketVenta, etiquetaMetodo } from './caja.api';
 import { montoEnLetras } from './en-letras';
 import { Formato, Letra, TipoPedido } from './impresion.api';
 import { OpcionElegida } from './opciones.api';
@@ -279,6 +279,29 @@ function lineas(ticket: TicketVenta, ocultos: readonly string[]): string {
   );
 }
 
+const TITULOS: Record<string, string> = {
+  BOLETA: 'BOLETA DE VENTA',
+  FACTURA: 'FACTURA',
+  NOTA_CREDITO: 'NOTA DE CRÉDITO',
+};
+
+/** Número y datos del cliente de una boleta, factura o nota de crédito. */
+function datosComprobante(c: Comprobante): string {
+  const filas = [`<div class="titulo">${TITULOS[c.tipo]}</div>`, `<div class="centro fuerte">${escaparHtml(c.numero)}</div>`];
+  const fila = (rotulo: string, texto: string | null): void => {
+    if (texto) {
+      filas.push(`<div class="dato">${rotulo}: ${escaparHtml(texto)}</div>`);
+    }
+  };
+  const factura = (c.documento?.length ?? 0) === 11;
+  fila(factura ? 'RUC' : 'DNI', c.documento);
+  fila(factura ? 'Razón social' : 'Cliente', c.nombre ?? (c.documento ? null : 'Varios'));
+  fila('Dirección', c.direccion);
+  fila('Anula', c.anula);
+  fila('Motivo', c.motivo);
+  return filas.join('');
+}
+
 /**
  * El ticket de una venta como un documento HTML completo, listo para imprimir. Los textos que escribió una persona
  * (nombres de platos, notas, dirección) se escapan: nada de lo guardado puede meter HTML en lo que se imprime.
@@ -294,9 +317,18 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   if (rotulo) {
     partes.push(`<div class="prueba">${rotulo}</div>`);
   }
+  const comprobante = ticket.comprobante ?? null;
   partes.push(seccion(formato, 'NOMBRE', [cabecera(ticket.negocio, ocultos, ticket.logo ?? null)]));
   partes.push('<hr class="raya">');
-  if (formato.titulo) {
+  if (ticket.anulado) {
+    partes.push('<div class="prueba">ANULADO</div>');
+  }
+  if (comprobante) {
+    // Se ve como boleta o factura, pero sin engañar a nadie: no llegó a SUNAT.
+    partes.push('<div class="prueba">SIN VALIDEZ TRIBUTARIA<br>No enviado a SUNAT</div>');
+    partes.push(datosComprobante(comprobante));
+    partes.push('<hr class="raya">');
+  } else if (formato.titulo) {
     partes.push(`<div class="titulo">${escaparHtml(formato.titulo)}</div>`);
   }
 
@@ -317,8 +349,9 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   datos.push(
     ...lineasCliente(
       {
-        cliente: ticket.cliente,
-        dni: ticket.clienteDni,
+        // En una boleta o factura, el comprador ya va arriba.
+        cliente: comprobante ? null : ticket.cliente,
+        dni: comprobante ? null : ticket.clienteDni,
         contacto: ticket.contacto,
         telefono: ticket.telefono,
         direccion: ticket.direccion,
@@ -356,18 +389,20 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
   totales.push(...filasIgv(ticket.total, formato.igv));
   totales.push(`<div class="fila total"><span>TOTAL</span><span>S/ ${monto(ticket.total)}</span></div>`);
   totales.push(...filaEnLetras(ticket.total, ocultos));
-  if (ticket.pagos.length > 0) {
+  // Una nota de crédito anula: no repite cómo se pagó, ni la propina ni los puntos.
+  const esNota = comprobante?.tipo === 'NOTA_CREDITO';
+  if (ticket.pagos.length > 0 && !esNota) {
     totales.push('<div class="subtitulo">Forma de pago</div>');
   }
-  for (const pago of ticket.pagos) {
+  for (const pago of esNota ? [] : ticket.pagos) {
     totales.push(`<div class="fila"><span>${escaparHtml(etiquetaMetodo(pago.metodo))}</span><span>S/ ${monto(pago.monto)}</span></div>`);
   }
-  if (ticket.propina > 0) {
+  if (ticket.propina > 0 && !esNota) {
     // La propina va aparte del total: no es parte de lo consumido.
     const metodo = ticket.propinaMetodo ? ` (${escaparHtml(etiquetaMetodo(ticket.propinaMetodo))})` : '';
     totales.push(`<div class="fila"><span>Propina${metodo}</span><span>S/ ${monto(ticket.propina)}</span></div>`);
   }
-  if ((ticket.puntosGanados ?? 0) > 0 && !ocultos.includes('PUNTOS')) {
+  if ((ticket.puntosGanados ?? 0) > 0 && !ocultos.includes('PUNTOS') && !esNota) {
     totales.push(`<div class="fila"><span>Puntos ganados</span><span>${ticket.puntosGanados}</span></div>`);
   }
   if (opciones.vuelto != null && opciones.vuelto > 0) {
@@ -381,10 +416,15 @@ export function construirTicketHtml(ticket: TicketVenta, opciones: OpcionesTicke
     partes.push(`<div class="pie fuerte">${escaparHtml(mensaje)}</div>`);
   }
   // Este aviso no se puede quitar: el ticket no es un comprobante de SUNAT.
-  partes.push('<div class="aviso">Ticket interno · no es comprobante de pago</div>');
+  partes.push(
+    comprobante
+      ? '<div class="aviso">Documento interno · no es comprobante de pago</div>'
+      : '<div class="aviso">Ticket interno · no es comprobante de pago</div>',
+  );
 
   const cuerpo = ocultos.includes('LINEAS') ? `<div class="sin-lineas">${partes.join('')}</div>` : partes.join('');
-  return documentoHtml(`Ticket ${numero}`, anchoPapel(formato.anchoMm), formato.letra, cuerpo, formato.copias);
+  const titulo = comprobante ? comprobante.numero : `Ticket ${numero}`;
+  return documentoHtml(titulo, anchoPapel(formato.anchoMm), formato.letra, cuerpo, formato.copias);
 }
 
 /** El formato que mandó el servidor o, si no vino, el de siempre con los datos del negocio. */

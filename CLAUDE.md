@@ -20,8 +20,8 @@ mesa y juntar mesas, clientes frecuentes con puntos, pedidos para llevar y deliv
 reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (los puntos de venta juntos, con un
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta, datos
-del negocio y toppings u opciones de los platos.
-Migraciones Flyway: `V2` a `V42` (la última es `V42__precios_por_dia.sql`; la próxima será `V43__...`).
+del negocio, toppings u opciones de los platos y boletas, facturas y notas de crédito **internas** (sin envío a SUNAT).
+Migraciones Flyway: `V2` a `V43` (la última es `V43__comprobantes.sql`; la próxima será `V44__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,11 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 1 ene 2027).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V42` (la próxima, `V43`). `mvn clean test`: 365 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V43` (la próxima, `V44`). `mvn clean test`: 371 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **1 ene 2027: cobro en dos columnas** (sin deslizar; Nota de venta, Boleta o Factura) y página **Boletas y
+    facturas** (enlace junto a "Ver mi plan"). **Son registros internos: no se envían a SUNAT.** Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.** Por decidir: conectar con SUNAT y con qué camino.
   - **1 ene 2027: precio según el día** (Productos > Editar: "Todos los días" o "Según el día"; lunes a viernes / sábado
     y domingo, o cada día), **buscador** en Platos y en Toppings y **menú de abajo compacto**. Ver
     `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
@@ -109,7 +112,7 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 - **En pausa por decisión del dueño:**
   - El despliegue en DigitalOcean: crear el Droplet y poner los DNS en Namecheap. Los pasos están en
     "Preparar el despliegue", en `docs/despliegue.md`.
-  - La facturación electrónica SUNAT.
+  - La facturación electrónica SUNAT (el envío). Hay boletas y facturas internas, sin validez tributaria.
 - **Falta probar o hacer a mano (no se pudo hacer aquí):**
   - Lo que dice "No probado" en cada mejora (`docs/historial-mejoras.md`). Lo más importante:
     - escanear con un celular de verdad los QR de la carta (necesita YUZU en internet: en la PC apuntan a `localhost`)
@@ -179,12 +182,14 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V43__...`). Nunca se edita una migración ya aplicada.
+  (`V44__...`). Nunca se edita una migración ya aplicada.
 - Costos de insumos: solo los ve el administrador (`/api/inventario/costos`); `InsumoDto` no los lleva. El costo que
   vale sale de `CostosInsumoService` (lo más nuevo entre la ficha y la última entrada con precio); recetas y margen usan
   el costo real, con merma.
 - Precio según el día: para cobrar o mostrar el precio de un producto se usa `ReglasPrecio.hoy(producto)` (hora de
   Lima), nunca `producto.getPrecio()` a secas. `ProductoDto.precio` ya es el de hoy; los 7 van en `preciosDia`.
+- Comprobantes: boleta, factura y nota de crédito se guardan en `comprobantes` y **no se envían a SUNAT**. Nunca
+  mostrarlos como aceptados ni quitar el aviso "sin validez tributaria" mientras no haya conexión real.
 - Toppings: `pedido_items.precio_unitario` **ya incluye** las opciones elegidas y `pedido_items.opciones` es la copia de
   lo elegido; no se recalcula desde la carta (solo al cambiar opciones de algo sin enviar).
 - Soporte: cada restaurante puede tener una cuenta escondida (`usuarios.soporte`). Toda consulta que **liste o cuente
@@ -219,7 +224,8 @@ actualiza el "Resumen rápido" de "Estado actual".
 - Avanza módulo por módulo, y al final di qué archivos existentes se modificaron.
 - Sé honesto con lo que no se pudo compilar o probar. Si no ejecutaste algo, dilo.
 - Antes de dar un módulo por terminado: `mvn clean compile` (y pruebas), `ng build` o `ng serve` sin errores.
-- El ticket de venta es **interno**: no es un comprobante electrónico de SUNAT.
+- El ticket de venta es **interno**: no es un comprobante electrónico de SUNAT (la boleta y la factura de YUZU, todavía
+  tampoco).
 - Al terminar un cambio, responde siempre en este orden y en lenguaje simple (el dueño no es experto en servidores):
   1. Qué pasaba o qué se hizo, por cada captura o pedido: la causa y el arreglo en pocas líneas.
   2. Cómo probarlo, paso a paso. "Paso 0: actualizar", con los comandos exactos: `git pull`; si cambió el backend,

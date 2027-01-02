@@ -1,0 +1,60 @@
+<div class="cabeza">
+  <span class="rotulo" id="t-tipo-comprobante">Tipo de comprobante</span>
+  @if (tipo() !== 'NOTA_VENTA') {
+    <span class="sin-sunat">No se envía a SUNAT</span>
+  }
+</div>
+<div class="tipos" role="group" aria-labelledby="t-tipo-comprobante">
+  @for (t of tipos; track t.valor) {
+    <button type="button" [attr.aria-pressed]="tipo() === t.valor" (click)="elegir(t.valor)">{{ t.etiqueta }}</button>
+  }
+</div>
+
+@if (faltaRuc()) {
+  <p class="falta" role="alert">Para boleta o factura, primero pon el RUC de tu negocio en Configuración > Datos del negocio.</p>
+}
+
+@if (tipo() !== 'NOTA_VENTA') {
+  <div class="datos" [class.factura]="tipo() === 'FACTURA'">
+    <label>
+      <span>{{ tipo() === 'FACTURA' ? 'RUC' : pideDni() ? 'DNI' : 'DNI (opcional)' }}</span>
+      <input
+        id="p-doc"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="documento()"
+        (input)="escribirDocumento($any($event.target))"
+      />
+    </label>
+    <label class="nombre">
+      <span>{{ tipo() === 'FACTURA' ? 'Razón social' : 'Nombre' }}</span>
+      <input
+        id="p-nombre"
+        type="text"
+        autocomplete="off"
+        maxlength="150"
+        [placeholder]="tipo() === 'BOLETA' && !pideDni() ? 'Clientes varios' : ''"
+        [value]="nombre()"
+        (input)="escribirNombre($any($event.target).value)"
+      />
+    </label>
+    @if (tipo() === 'FACTURA') {
+      <label class="direccion">
+        <span>Dirección (opcional)</span>
+        <input
+          id="p-direccion"
+          type="text"
+          autocomplete="off"
+          maxlength="200"
+          [value]="direccion()"
+          (input)="escribirDireccion($any($event.target).value)"
+        />
+      </label>
+    }
+  </div>
+}
+
+@if (error()) {
+  <p class="falta" role="alert">{{ error() }}</p>
+}

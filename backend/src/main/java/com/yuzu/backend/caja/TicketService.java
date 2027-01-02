@@ -1,5 +1,6 @@
 package com.yuzu.backend.caja;
 
+import com.yuzu.backend.comprobante.ComprobantesService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -45,6 +46,7 @@ public class TicketService {
     private final Sucursales sucursales;
     private final FormatosService formatos;
     private final SalonRepository salones;
+    private final ComprobantesService comprobantes;
 
     public TicketService(PedidoRepository pedidos,
                          PedidoItemRepository items,
@@ -53,7 +55,8 @@ public class TicketService {
                          NegocioService negocio,
                          ClienteRepository clientes, Sucursales sucursales,
                          FormatosService formatos,
-                         SalonRepository salones) {
+                         SalonRepository salones,
+                         ComprobantesService comprobantes) {
         this.pedidos = pedidos;
         this.items = items;
         this.pagos = pagos;
@@ -63,16 +66,34 @@ public class TicketService {
         this.sucursales = sucursales;
         this.formatos = formatos;
         this.salones = salones;
+        this.comprobantes = comprobantes;
     }
 
     @Transactional(readOnly = true)
     public TicketVentaDto ticket(Long pedidoId) {
-        Long restauranteId = SesionActual.restauranteId();
+        Pedido pedido = venta(pedidoId);
+        ReglasTicket.exigirCobrada(pedido.getEstado());
+        return armar(pedido);
+    }
 
-        Pedido pedido = pedidos.findByRestauranteIdAndIdIn(restauranteId, List.of(pedidoId)).stream()
+    /** Como el ticket, pero también de una venta que se cobró y luego se anuló (pantalla de comprobantes). */
+    @Transactional(readOnly = true)
+    public TicketVentaDto documento(Long pedidoId) {
+        Pedido pedido = venta(pedidoId);
+        if (pedido.getNumeroTicket() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada");
+        }
+        return armar(pedido);
+    }
+
+    private Pedido venta(Long pedidoId) {
+        return pedidos.findByRestauranteIdAndIdIn(SesionActual.restauranteId(), List.of(pedidoId)).stream()
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada"));
-        ReglasTicket.exigirCobrada(pedido.getEstado());
+    }
+
+    private TicketVentaDto armar(Pedido pedido) {
+        Long restauranteId = SesionActual.restauranteId();
 
         List<PedidoItem> lista = items.findByRestauranteIdAndPedidoIdOrderByIdAsc(restauranteId, pedido.getId());
         List<LineaTicketDto> lineas = new ArrayList<>();
@@ -113,6 +134,7 @@ public class TicketService {
                 pedido.getPuntosCanjeados(), pedido.getDescuentoPuntos(), pedido.getTipo(), pedido.getCostoEnvio(),
                 pedido.getContactoNombre(), pedido.getContactoTelefono(), pedido.getDireccion(), pedido.getReferencia(),
                 formatos.formato(restauranteId, ReglasImpresion.TICKET), formatos.logo(restauranteId), salon,
-                cliente == null ? null : cliente.getDni());
+                cliente == null ? null : cliente.getDni(),
+                comprobantes.deLaVenta(restauranteId, pedido.getId()), Pedido.ANULADO.equals(pedido.getEstado()));
     }
 }

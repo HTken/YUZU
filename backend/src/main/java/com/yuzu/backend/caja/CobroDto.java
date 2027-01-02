@@ -1,5 +1,6 @@
 package com.yuzu.backend.caja;
 
+import com.yuzu.backend.comprobante.ComprobanteDto;
 import java.math.BigDecimal;
 
 /**
@@ -8,5 +9,6 @@ import java.math.BigDecimal;
  * saldoPuntos son null).
  */
 public record CobroDto(Long pedidoId, int ticket, BigDecimal total, BigDecimal propina, String cobradoEn,
-                       String cliente, int puntosGanados, int puntosCanjeados, Integer saldoPuntos) {
+                       String cliente, int puntosGanados, int puntosCanjeados, Integer saldoPuntos,
+                       ComprobanteDto comprobante) {
 }

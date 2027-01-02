@@ -1,0 +1,141 @@
+<header class="cabecera">
+  <div>
+    <h1>Boletas y facturas</h1>
+    <p class="descripcion">Los documentos de tus ventas: boletas, facturas, notas de crédito y notas de venta.</p>
+  </div>
+  <button type="button" class="secundario" [disabled]="cargando()" (click)="cargar()">Actualizar</button>
+</header>
+
+<p class="aviso-sunat">
+  <strong>YUZU todavía no está conectado con SUNAT.</strong>
+  Estos documentos son registros internos: no tienen validez tributaria y no se podrán enviar después. Para entregar un
+  comprobante válido, sigue emitiéndolo por donde lo haces hoy.
+</p>
+
+<div class="tarjetas">
+  <div class="tarjeta">
+    <span>Boletas</span>
+    <strong>{{ resumen().boletas.cuantos }}</strong>
+    <small>{{ soles(resumen().boletas.total) }}</small>
+  </div>
+  <div class="tarjeta">
+    <span>Facturas</span>
+    <strong>{{ resumen().facturas.cuantos }}</strong>
+    <small>{{ soles(resumen().facturas.total) }}</small>
+  </div>
+  <div class="tarjeta">
+    <span>Notas de venta</span>
+    <strong>{{ resumen().notasVenta.cuantos }}</strong>
+    <small>{{ soles(resumen().notasVenta.total) }}</small>
+  </div>
+  <div class="tarjeta anulados">
+    <span>Anulados</span>
+    <strong>{{ resumen().anulados }}</strong>
+    <small>no suman</small>
+  </div>
+</div>
+
+<div class="pestanas" role="group" aria-label="Tipo de documento">
+  @for (p of pestanas; track p.valor) {
+    <button type="button" [attr.aria-pressed]="pestana() === p.valor" (click)="elegirPestana(p.valor)">{{ p.etiqueta }}</button>
+  }
+</div>
+
+<div class="filtros">
+  <label>
+    <span>Desde</span>
+    <input id="c-desde" type="date" [value]="desde()" (change)="cambiarFecha('desde', $any($event.target).value)" />
+  </label>
+  <label>
+    <span>Hasta</span>
+    <input id="c-hasta" type="date" [value]="hasta()" (change)="cambiarFecha('hasta', $any($event.target).value)" />
+  </label>
+  <label class="buscar">
+    <span>Buscar comprobante o cliente</span>
+    <input
+      id="c-buscar"
+      type="search"
+      autocomplete="off"
+      placeholder="Número, RUC, DNI o nombre…"
+      [value]="busqueda()"
+      (input)="busqueda.set($any($event.target).value)"
+    />
+  </label>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (cargando()) {
+  <p class="vacio" role="status">Cargando…</p>
+} @else if (filtradas().length === 0) {
+  <p class="vacio">No hay documentos con esos filtros.</p>
+} @else {
+  <div class="tabla">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Fecha</th>
+          <th scope="col">Comprobante</th>
+          <th scope="col">Cliente</th>
+          <th scope="col" class="derecha">Total</th>
+          <th scope="col">Estado</th>
+          <th scope="col"><span class="oculto">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of visibles(); track f.tipo + f.numero) {
+          <tr [class.fila-anulada]="f.anulado">
+            <td class="fecha">{{ fecha(f.fecha) }}</td>
+            <td class="doc">
+              <strong>{{ nombres[f.tipo] }}</strong>
+              <span>{{ f.numero }}</span>
+              @if (f.anula) {
+                <small>anula {{ f.anula }}</small>
+              }
+            </td>
+            <td class="cliente">
+              {{ f.nombre ?? 'Clientes varios' }}
+              @if (f.documento) {
+                <small>{{ f.documento.length === 11 ? 'RUC' : 'DNI' }}: {{ f.documento }}</small>
+              }
+            </td>
+            <td class="derecha total">{{ soles(f.total) }}</td>
+            <td class="estado">
+              <span class="insignia" [class.mal]="f.anulado" [class.pendiente]="!f.anulado && f.tipo !== 'NOTA_VENTA'">{{
+                estado(f)
+              }}</span>
+            </td>
+            <td class="acciones">
+              <button type="button" (click)="ver(f)">Ver<span class="oculto"> {{ nombres[f.tipo] }} {{ f.numero }}</span></button>
+              <button type="button" (click)="imprimir(f)">
+                Imprimir<span class="oculto"> {{ nombres[f.tipo] }} {{ f.numero }}</span>
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (filtradas().length > visibles().length) {
+    <button type="button" class="secundario ver-mas" (click)="verMas()">
+      Ver más ({{ filtradas().length - visibles().length }})
+    </button>
+  }
+}
+
+<dialog #dlgDocumento aria-labelledby="titulo-documento">
+  <h2 id="titulo-documento">{{ titulo() }}</h2>
+  @if (errorDocumento()) {
+    <p class="error" role="alert">{{ errorDocumento() }}</p>
+  } @else if (!abierto()) {
+    <p class="vacio" role="status">Cargando…</p>
+  }
+  <iframe #vista title="Vista del documento" sandbox="" [hidden]="!abierto()"></iframe>
+  <p class="ayuda">Con «Imprimir» también puedes guardarlo como PDF.</p>
+  <div class="botones">
+    <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
+    <button type="button" class="primario" [disabled]="!abierto()" (click)="imprimirAbierto()">Imprimir</button>
+  </div>
+</dialog>

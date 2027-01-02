@@ -1,5 +1,7 @@
 package com.yuzu.backend.caja;
 
+import com.yuzu.backend.comprobante.ReglasComprobante;
+import com.yuzu.backend.comprobante.ComprobantesService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -48,6 +50,7 @@ public class CobroService {
     private final ConsumoService consumo;
     private final MesaUnidaRepository mesasUnidas;
     private final PuntosService puntos;
+    private final ComprobantesService comprobantes;
 
     public CobroService(TurnoRepository turnos,
                         PedidoRepository pedidos,
@@ -56,7 +59,8 @@ public class CobroService {
                         UsuarioRepository usuarios,
                         ConsumoService consumo,
                         MesaUnidaRepository mesasUnidas,
-                        PuntosService puntos) {
+                        PuntosService puntos,
+                        ComprobantesService comprobantes) {
         this.turnos = turnos;
         this.pedidos = pedidos;
         this.items = items;
@@ -65,6 +69,7 @@ public class CobroService {
         this.consumo = consumo;
         this.mesasUnidas = mesasUnidas;
         this.puntos = puntos;
+        this.comprobantes = comprobantes;
     }
 
     @Transactional
@@ -95,8 +100,11 @@ public class CobroService {
         ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
                 totales.subtotal());
 
+        ReglasComprobante.Datos comprobante = comprobantes.revisar(request.comprobante(), deLaVenta.aPagar(totales),
+                restauranteId);
+
         // 4) Se cobra. Las mesas que la cuenta tenía unidas quedan libres.
-        CobroDto cobro = registrar(pedido, turno, totales, deLaVenta, propina, porMetodo, restauranteId);
+        CobroDto cobro = registrar(pedido, turno, totales, deLaVenta, propina, porMetodo, restauranteId, comprobante);
         mesasUnidas.liberarDeLaCuenta(restauranteId, pedido.getId());
 
         // 5) Se descuentan del inventario los insumos de lo vendido (lo anulado no cuenta).
@@ -150,6 +158,9 @@ public class CobroService {
         ReglasPropina.Propina propina = ReglasPropina.validar(request.propina(), request.metodoPropina(),
                 totales.subtotal());
 
+        ReglasComprobante.Datos comprobante = comprobantes.revisar(request.comprobante(), deLaVenta.aPagar(totales),
+                restauranteId);
+
         // La venta nueva nace ya cobrada (así no ocupa la mesa, que sigue con la cuenta abierta).
         Pedido venta = new Pedido();
         venta.setRestauranteId(restauranteId);
@@ -162,7 +173,7 @@ public class CobroService {
         venta.setDescuentoValor(cuenta.getDescuentoValor());
         venta.setDescuentoMotivo(cuenta.getDescuentoMotivo());
         venta.setDescuentoPor(cuenta.getDescuentoPor());
-        CobroDto cobro = registrar(venta, turno, totales, deLaVenta, propina, porMetodo, restauranteId);
+        CobroDto cobro = registrar(venta, turno, totales, deLaVenta, propina, porMetodo, restauranteId, comprobante);
 
         for (PedidoItem plato : parte) {
             plato.setPedidoId(venta.getId());
@@ -249,7 +260,8 @@ public class CobroService {
      * mueve los puntos del cliente.
      */
     private CobroDto registrar(Pedido pedido, Turno turno, CalculosPedido.Totales totales, PuntosDeLaVenta deLaVenta,
-                               ReglasPropina.Propina propina, Map<String, BigDecimal> porMetodo, Long restauranteId) {
+                               ReglasPropina.Propina propina, Map<String, BigDecimal> porMetodo, Long restauranteId,
+                               ReglasComprobante.Datos comprobante) {
         int ticket = pedidos.ultimoTicket(restauranteId) + 1;
         var ahora = Tiempo.ahora();
         BigDecimal aPagar = deLaVenta.aPagar(totales);
@@ -293,7 +305,7 @@ public class CobroService {
         pagos.saveAll(filas);
         return new CobroDto(pedido.getId(), ticket, aPagar, propina.monto(), Tiempo.iso(ahora),
                 cliente == null ? null : cliente.getNombre(), ganados, deLaVenta.canjeados(),
-                cliente == null ? null : cliente.getPuntos());
+                cliente == null ? null : cliente.getPuntos(), comprobantes.emitir(pedido, comprobante));
     }
 
     /**

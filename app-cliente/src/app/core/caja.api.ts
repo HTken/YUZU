@@ -39,6 +39,29 @@ export interface Turno {
   notaCierre: string | null;
 }
 
+export type TipoComprobante = 'NOTA_VENTA' | 'BOLETA' | 'FACTURA';
+
+/** Lo que se pide al cobrar. La nota de venta es el ticket de siempre. */
+export interface DatosComprobante {
+  tipo: TipoComprobante;
+  documento: string | null;
+  nombre: string | null;
+  direccion: string | null;
+}
+
+/** La boleta, factura o nota de crédito de una venta (interna: todavía no se envía a SUNAT). */
+export interface Comprobante {
+  tipo: TipoComprobante | 'NOTA_CREDITO';
+  /** "B001-00000012". */
+  numero: string;
+  documento: string | null;
+  nombre: string | null;
+  direccion: string | null;
+  /** En una nota de crédito: lo que anula, y por qué. */
+  anula: string | null;
+  motivo: string | null;
+}
+
 export interface Pago {
   metodo: MetodoPago;
   monto: number;
@@ -128,6 +151,9 @@ export interface TicketVenta {
   /** El salón de la mesa y el DNI del cliente frecuente. */
   salon?: string | null;
   clienteDni?: string | null;
+  /** Boleta, factura o nota de crédito (sin nada = nota de venta), y si la venta se anuló. */
+  comprobante?: Comprobante | null;
+  anulado?: boolean;
 }
 
 export interface Movimiento {
@@ -187,6 +213,8 @@ export interface Cobro {
   puntosCanjeados: number;
   /** Saldo de puntos del cliente después del cobro (null si no hay cliente). */
   saldoPuntos: number | null;
+  /** La boleta o factura que salió (null = nota de venta). */
+  comprobante?: Comprobante | null;
 }
 
 /** Lo opcional de un cobro: propina, cliente frecuente y canje de puntos. */
@@ -197,6 +225,8 @@ export interface ExtrasCobro {
   clienteId?: number | null;
   /** Puntos del cliente que se canjean como descuento. */
   puntosCanjear?: number;
+  /** Boleta o factura; sin nada, nota de venta. */
+  comprobante?: DatosComprobante | null;
 }
 
 function cuerpoExtras(extras: ExtrasCobro): Record<string, unknown> {
@@ -206,6 +236,7 @@ function cuerpoExtras(extras: ExtrasCobro): Record<string, unknown> {
     metodoPropina: propina > 0 ? (extras.metodoPropina ?? null) : null,
     clienteId: extras.clienteId ?? null,
     puntosCanjear: extras.puntosCanjear && extras.puntosCanjear > 0 ? extras.puntosCanjear : null,
+    comprobante: extras.comprobante && extras.comprobante.tipo !== 'NOTA_VENTA' ? extras.comprobante : null,
   };
 }
 

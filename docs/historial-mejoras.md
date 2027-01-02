@@ -4,6 +4,41 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Cobro en dos columnas y "Boletas y facturas" (1 ene 2027)**
+
+Pedido del dueño, con 4 capturas: un apartado junto a "Ver mi plan" para ver boletas, facturas y notas de crédito (como
+su ejemplo de facturación SUNAT), y que la ventana de cobrar no obligue a deslizar (como su ejemplo de pago).
+
+- **SUNAT sigue en pausa: YUZU no envía nada.** No se inventan estados "Aceptado", XML ni CDR. La pantalla, la ventana
+  de cobro y lo impreso dicen "No se envía a SUNAT / sin validez tributaria", y que **lo registrado ahora no se podrá
+  enviar después** (SUNAT solo recibe en los días siguientes a emitir). Para conectar hace falta que el dueño decida el
+  camino (proveedor OSE/PSE o envío propio con certificado digital) y el RUC emisor de cada restaurante.
+- **Cobrar:** dos columnas (a la izquierda los platos y el total; a la derecha comprobante, cliente y puntos, forma de
+  pago, propina y efectivo). Formas de pago en botones: tocar cambia; si se bajó un monto, tocar otra completa la
+  diferencia. En celular va en una columna, con Confirmar siempre visible.
+- **Comprobante:** Nota de venta (por defecto, el ticket de siempre), Boleta (DNI opcional; con más de S/ 700 piden DNI
+  y nombre) o Factura (RUC con dígito verificador y razón social). Boleta y factura piden que el negocio tenga RUC.
+  Los datos usados antes con un DNI o RUC vuelven solos.
+- **Numeración** por restaurante: B001 y F001; al anular una venta con boleta o factura queda su nota de crédito (BC01 o
+  FC01). El número nunca se reutiliza.
+- **Boletas y facturas** (enlace en la franja del plan; administrador y cajero): tarjetas, pestañas por tipo, fechas,
+  buscador, Ver e Imprimir (también guarda PDF). Las ventas de antes salen como notas de venta.
+- **Menú en pantallas bajas:** en la PC del dueño (1535 × 693 con el zoom de Windows) la tarjeta de sesión quedaba
+  cortada. "En vivo" pasó junto al logo y "Cambiar de sucursal" es un cuarto botón, "Sucursal".
+- No entró: envío a SUNAT, XML/CDR, correo al cliente, resumen diario, bajas, ni "Izipay / POS" como forma de pago
+  aparte (hoy es "Tarjeta").
+
+**Verificado de verdad:** `mvn clean test` (371 pruebas, 6 nuevas: reglas y recorrido contra MySQL con numeración,
+nota de crédito, permisos y otro restaurante), `ng build` de los 2 frontends y navegador (Playwright) a 1535 × 693: sin
+deslizar en nota, boleta, factura, puntos, propina y división; combinar pagos; cobro por separado; lista, filtros, vista
+y nota de crédito; celular; menú con dos sucursales. **No probado:** en la PC del dueño ni en una impresora térmica.
+
+**Archivos:** `backend/`: `V43__comprobantes.sql`, paquete `comprobante/` (nuevo), `caja/{CobroService,CobrarRequest,
+CobrarParteRequest,CobroDto,AnulacionVentaService,TicketService,TicketVentaDto}`, `pedido/PedidoRepository`,
+`config/SecurityConfig`, pruebas en `comprobante/`. `app-cliente/`: `pages/comprobantes/` (nuevo), `pages/salon/`
+(`comprobante-cobro.{ts,html,css}` y `pedido-cobro.css` nuevos, `pedido.{ts,html}`), `core/comprobantes.api.ts` (nuevo),
+`core/{caja.api,ticket}.ts`, `app.routes.ts`, `pages/shell/{shell.html,shell-pie.css,shell-plan-cobro.css}`.
+
 **Precio según el día, buscadores y menú compacto (1 ene 2027)**
 
 Pedido del dueño, con capturas de ejemplo: buscador en Platos y Toppings (como en Insumos), achicar la parte de abajo

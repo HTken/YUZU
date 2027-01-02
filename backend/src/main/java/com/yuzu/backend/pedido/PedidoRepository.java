@@ -34,6 +34,12 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findByRestauranteIdAndTurnoIdAndEstadoOrderByNumeroTicketAsc(
             Long restauranteId, Long turnoId, String estado);
 
+    /** Las ventas cobradas (aunque luego se anularan) en un periodo, para la pantalla de comprobantes. */
+    @Query("select p from Pedido p where p.restauranteId = :restauranteId and p.numeroTicket is not null "
+            + "and p.cerradoEn >= :desde and p.cerradoEn < :hasta")
+    List<Pedido> ventasDelPeriodo(@Param("restauranteId") Long restauranteId, @Param("desde") LocalDateTime desde,
+                                  @Param("hasta") LocalDateTime hasta);
+
     /** Último número de ticket usado por el restaurante (0 si todavía no hay ninguno). */
     @Query("select coalesce(max(p.numeroTicket), 0) from Pedido p where p.restauranteId = :restauranteId")
     int ultimoTicket(@Param("restauranteId") Long restauranteId);

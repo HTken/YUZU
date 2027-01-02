@@ -1,0 +1,551 @@
+/* La ventana de cobro: dos columnas que entran en la pantalla sin deslizar; en celular, una debajo de otra. */
+dialog.cobro {
+  width: min(1060px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.cobro form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+}
+
+.cobro-cabeza {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.cobro-cabeza svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--noche-ambar-letra, #8a6800);
+  stroke-width: 1.8;
+}
+
+.cobro-cabeza h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.donde {
+  padding: 2px 12px;
+  border: 1px solid var(--noche-linea-fuerte, #cfd8d1);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.cerrar-cobro {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cobro-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 0;
+}
+
+.cobro-izq {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 20px;
+  overflow-y: auto;
+  border-right: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.cobro-der {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 18px;
+  overflow-y: auto;
+}
+
+.lineas-cabeza {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* La lista de platos es lo único que crece: si hay muchos, se desliza solo ella. */
+.cobro-lineas {
+  flex: 1 1 60px;
+  min-height: 60px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.cobro-lineas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--noche-linea, #dfe5de);
+  font-size: 0.95rem;
+}
+
+.cobro-lineas strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.cobro-lineas .opcion,
+.cobro-lineas .nota {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.cobro-lineas .opcion {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.cobro-lineas .nota {
+  color: var(--texto-suave);
+}
+
+.importe {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.resumen-cobro {
+  margin: 8px 0;
+  font-size: 0.92rem;
+}
+
+.resumen-cobro div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.resumen-cobro dt {
+  color: var(--texto-suave);
+}
+
+.resumen-cobro dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.gran-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--noche-hoja-borde, var(--hoja));
+  border-radius: 12px;
+  background: var(--hoja-suave);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.gran-total strong {
+  color: var(--noche-ambar-letra, var(--hoja));
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.con-propina {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+}
+
+.dividir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+
+.dividir > .secundario {
+  width: 100%;
+  height: 40px;
+}
+
+.cobro-der .cliente-cobro {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+.cobro-der .cc-linea {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+.cobro-der .cc-linea > span:first-child {
+  min-width: 0;
+}
+
+.cobro-der .cc-acciones {
+  flex: none;
+}
+
+.cobro-der .cliente-cobro .enlace {
+  padding: 4px 6px;
+}
+
+.fila-puntos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.cobro-der .opcion-puntos {
+  margin: 0;
+}
+
+.cobro .fila-puntos input[type='text'] {
+  width: 90px;
+  height: 32px;
+}
+
+.rotulo small {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rotulo {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cabeza-pago {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 6px;
+}
+
+.cuadre {
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.cuadre.mal {
+  color: var(--error);
+}
+
+.metodos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.metodo {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--noche-linea-fuerte, #cfd8d1);
+  border-radius: 10px;
+}
+
+.metodo.elegido {
+  border-color: var(--noche-hoja-borde, var(--hoja));
+  background: var(--hoja-suave);
+}
+
+.metodo button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 10px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.metodo svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.metodo label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 8px 8px 10px;
+  font-size: 0.9rem;
+}
+
+.metodo input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sin-monto {
+  padding: 2px 10px 8px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  line-height: 32px;
+}
+
+.pagos-personas {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.pago-persona {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 120px);
+  align-items: center;
+  gap: 8px;
+}
+
+.pago-persona label {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.cobro .pago-persona select,
+.cobro .pago-persona input[type='text'] {
+  height: 38px;
+}
+
+.abajo {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.cobro .abajo .propina {
+  min-width: 0;
+  margin: 0;
+  padding: 2px 10px 8px;
+}
+
+.cobro .abajo .propina legend {
+  font-size: 0.85rem;
+}
+
+.cobro .abajo .chips-propina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+}
+
+.cobro .abajo .chip {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 0.86rem;
+}
+
+.cobro .abajo .propina-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+
+.cobro .abajo .propina-datos label {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.cobro .abajo .propina-datos input[type='text'] {
+  width: 80px;
+  height: 34px;
+  padding: 0 8px;
+}
+
+.cobro .abajo .propina-datos select {
+  flex: 1;
+  width: auto;
+  min-width: 90px;
+  height: 34px;
+}
+
+.recibido {
+  padding: 7px 10px 8px;
+  border: 1px solid var(--noche-linea-fuerte, #cfd8d1);
+  border-radius: 10px;
+}
+
+.recibido-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.recibido-cabeza label {
+  margin: 0;
+}
+
+.vuelto-dar {
+  color: var(--noche-hoja-letra, var(--hoja));
+}
+
+.no-alcanza {
+  color: var(--error);
+}
+
+.cobro .recibido input[type='text'] {
+  height: 38px;
+}
+
+.cobro-pie {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--noche-linea, #dfe5de);
+}
+
+.cobro-pie p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.cobro-pie .nota-pie {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.cobro-pie .botones {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 0 auto;
+}
+
+.cerrar-cobro:focus-visible,
+.metodo button:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+.comprobante-cobrado small {
+  display: block;
+  color: var(--noche-ambar-letra, #7a5600);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  dialog.cobro {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .cobro form {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .cobro-cuerpo {
+    display: block;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .cobro-izq,
+  .cobro-der {
+    overflow: visible;
+    padding: 12px 14px;
+    border-right: 0;
+  }
+
+  .cobro-lineas {
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .metodos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .abajo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .donde {
+    display: none;
+  }
+
+  .cobro-pie {
+    padding: 8px 14px;
+  }
+
+  .cobro-pie .nota-pie {
+    display: none;
+  }
+
+  .cobro-pie .botones {
+    flex: 1;
+    margin: 0;
+  }
+
+  .cobro-pie .botones button {
+    flex: 1;
+  }
+}

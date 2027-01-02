@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
-import { CajaApi, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
+import { CajaApi, Comprobante, METODOS, MetodoPago, etiquetaMetodo } from '../../core/caja.api';
 import { MAX_PERSONAS, partesIguales } from '../../core/division';
 import { CatalogoApi, Categoria, Producto } from '../../core/catalogo.api';
 import { ClienteEnCuenta, ClientesApi, ProgramaPuntos } from '../../core/clientes.api';
@@ -38,6 +38,7 @@ import { imprimirNotaEntrega, imprimirTicket } from '../../core/ticket';
 import { ImpresionesCuenta } from './impresiones-cuenta';
 import { DatosEntrega } from '../llevar/datos-entrega';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
+import { ComprobanteCobro } from './comprobante-cobro';
 import { ElegirCliente } from './elegir-cliente';
 import { EleccionOpciones, ElegirOpciones } from './elegir-opciones';
 import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
@@ -59,6 +60,8 @@ interface TicketCobrado {
   /** Va aparte del total. */
   propina: number;
   metodoPropina: MetodoPago | null;
+  /** La boleta o factura que salió (null = nota de venta). */
+  comprobante: Comprobante | null;
   /** Se cobró solo una parte (cobro por separado): el resto sigue en la mesa. */
   parte: boolean;
   /** El cliente frecuente de la venta, con los puntos que ganó y su saldo (null si no hubo cliente). */
@@ -96,6 +99,7 @@ interface Confirmacion {
     RouterLink,
     MesasCuenta,
     CobroSeparado,
+    ComprobanteCobro,
     ElegirCliente,
     DatosEntrega,
     ImpresionesCuenta,
@@ -107,6 +111,7 @@ interface Confirmacion {
     './pedido-descuentos.css',
     './pedido-division.css',
     './pedido-clientes.css',
+    './pedido-cobro.css',
     './pedido-reservas.css',
     './pedido-impresion.css',
     './pedido-acciones.css',
@@ -131,6 +136,7 @@ export class PedidoMesa implements OnInit {
   private readonly dialogoDescuento = viewChild.required<ElementRef<HTMLDialogElement>>('dlgDescuento');
   private readonly ventanaMesas = viewChild.required(MesasCuenta);
   private readonly ventanaSeparado = viewChild.required(CobroSeparado);
+  private readonly ventanaComprobante = viewChild.required(ComprobanteCobro);
   private readonly ventanaCliente = viewChild.required(ElegirCliente);
   private readonly ventanaImpresiones = viewChild.required(ImpresionesCuenta);
   private readonly clientesApi = inject(ClientesApi);
@@ -350,6 +356,26 @@ export class PedidoMesa implements OnInit {
         )
       : 0,
   );
+
+  /** Las líneas que se ven en la ventana de cobro: toda la cuenta, o la parte elegida. */
+  protected readonly lineasCobro = computed(() => {
+    const items = this.pedido()?.items ?? [];
+    const parte = this.parte();
+    const elegidos = parte
+      ? parte.items.flatMap((p) => {
+          const item = items.find((i) => i.id === p.itemId);
+          return item ? [{ item, cantidad: p.cantidad }] : [];
+        })
+      : items.filter((i) => i.estado !== 'ANULADO').map((item) => ({ item, cantidad: item.cantidad }));
+    return elegidos.map(({ item, cantidad }) => ({
+      id: item.id,
+      cantidad,
+      nombre: item.nombre,
+      opciones: item.opciones ?? [],
+      nota: item.nota,
+      importe: (centavos(item.precioUnitario) * cantidad) / 100,
+    }));
+  });
 
   /** Partes iguales: entre cuántas personas se divide (0 = no se divide). Cada persona es un pago. */
   protected readonly personas = signal(0);
@@ -1082,6 +1108,7 @@ export class PedidoMesa implements OnInit {
     this.porcentajePropina.set(0);
     this.propinaTexto.set('');
     this.metodoPropina.set('EFECTIVO');
+    this.ventanaComprobante().abrir();
     this.dialogoCobro().nativeElement.showModal();
   }
 
@@ -1118,19 +1145,33 @@ export class PedidoMesa implements OnInit {
     this.lineasPago.update((lineas) => lineas.map((l, i) => (i === indice ? { ...l, monto: texto } : l)));
   }
 
-  /** Agrega otra forma de pago con lo que todavía falta, para repartir la cuenta (por ejemplo, Yape + efectivo). */
-  protected agregarMetodo(): void {
-    const usados = new Set(this.lineasPago().map((l) => l.metodo));
-    const metodo = METODOS.find((m) => !usados.has(m.valor))?.valor;
-    if (!metodo) {
+  /** El pago hecho con ese método: su posición y su monto, o null si no se usa. */
+  protected pagoCon(metodo: MetodoPago): { indice: number; monto: string } | null {
+    const indice = this.lineasPago().findIndex((l) => l.metodo === metodo);
+    return indice < 0 ? null : { indice, monto: this.lineasPago()[indice].monto };
+  }
+
+  /**
+   * Tocar una forma de pago. Si la cuenta ya está completa, se paga todo con esa; si falta algo (se bajó un monto),
+   * esa completa la diferencia. Tocar una ya elegida, cuando hay varias, la quita.
+   */
+  protected tocarMetodo(metodo: MetodoPago): void {
+    const lineas = this.lineasPago();
+    const todo = this.totalCobro().toFixed(2);
+    if (lineas.some((l) => l.metodo === metodo)) {
+      const quedan = lineas.filter((l) => l.metodo !== metodo);
+      if (quedan.length === 1) {
+        this.lineasPago.set([{ metodo: quedan[0].metodo, monto: todo }]);
+      } else if (quedan.length > 1) {
+        this.lineasPago.set(quedan);
+      }
       return;
     }
     const falta = this.faltante();
-    this.lineasPago.update((lineas) => [...lineas, { metodo, monto: falta > 0 ? falta.toFixed(2) : '' }]);
-  }
-
-  protected quitarMetodo(indice: number): void {
-    this.lineasPago.update((lineas) => lineas.filter((_, i) => i !== indice));
+    const conMonto = lineas.filter((l) => aNumero(l.monto) > 0);
+    this.lineasPago.set(
+      falta > 0 && conMonto.length > 0 ? [...conMonto, { metodo, monto: falta.toFixed(2) }] : [{ metodo, monto: todo }],
+    );
   }
 
   protected escribirRecibido(texto: string): void {
@@ -1152,6 +1193,11 @@ export class PedidoMesa implements OnInit {
       return;
     }
 
+    // Si es boleta o factura y falta un dato, el mensaje sale junto al campo.
+    const comprobante = this.ventanaComprobante().paraEnviar();
+    if (!comprobante) {
+      return;
+    }
     const pagos = this.lineasPago().map((l) => ({ metodo: l.metodo, monto: aNumero(l.monto) }));
     const vuelto = this.vuelto();
     const propina = this.propina();
@@ -1162,6 +1208,7 @@ export class PedidoMesa implements OnInit {
       metodoPropina,
       clienteId: this.clienteCobro()?.id ?? null,
       puntosCanjear: this.puntosCanje() || 0,
+      comprobante,
     };
     this.errorCobro.set('');
     this.cobrando.set(true);
@@ -1183,6 +1230,7 @@ export class PedidoMesa implements OnInit {
           propina: cobro.propina,
           metodoPropina,
           parte: parte !== null,
+          comprobante: cobro.comprobante ?? null,
           cliente: cobro.cliente ?? null,
           puntosGanados: cobro.puntosGanados ?? 0,
           saldoPuntos: cobro.saldoPuntos ?? null,

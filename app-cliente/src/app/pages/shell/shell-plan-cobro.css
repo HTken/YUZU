@@ -4,3 +4,24 @@
   color: var(--noche-ambar-letra, #8a5a00);
   font-weight: 700;
 }
+
+/* Los enlaces de la derecha de la franja: "Boletas y facturas" y "Ver mi plan". */
+.franja-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-left: auto;
+}
+
+.franja-plan .franja-enlaces a {
+  margin-left: 0;
+}
+
+.franja-comprobantes {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1.5px solid var(--noche-hoja-borde, var(--hoja));
+  border-radius: 8px;
+  text-decoration: none;
+}

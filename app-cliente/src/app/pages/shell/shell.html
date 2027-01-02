@@ -26,6 +26,15 @@
   <aside class="menu" id="menu">
     <div class="menu-cabecera">
       <span class="logo">yuzu</span>
+      <p
+        class="en-vivo"
+        [class.conectado]="enVivo.estado() === 'en-vivo'"
+        [class.cortado]="enVivo.estado() === 'sin-conexion'"
+        [attr.title]="enVivo.estado() === 'en-vivo' ? 'Las pantallas se actualizan solas al instante' : 'Las pantallas se siguen actualizando solas cada pocos segundos'"
+      >
+        <span class="en-vivo-punto" aria-hidden="true"></span>
+        {{ textoEnVivo() }}
+      </p>
     </div>
 
     <nav aria-label="Principal">
@@ -194,15 +203,6 @@
     </nav>
 
     <div class="menu-pie">
-      <p
-        class="en-vivo"
-        [class.conectado]="enVivo.estado() === 'en-vivo'"
-        [class.cortado]="enVivo.estado() === 'sin-conexion'"
-        [attr.title]="enVivo.estado() === 'en-vivo' ? 'Las pantallas se actualizan solas al instante' : 'Las pantallas se siguen actualizando solas cada pocos segundos'"
-      >
-        <span class="en-vivo-punto" aria-hidden="true"></span>
-        {{ textoEnVivo() }}
-      </p>
       <div class="atajos">
         @if (puede('ADMIN', 'CAJERO', 'MOZO')) {
           <button
@@ -250,12 +250,15 @@
           </svg>
           Oscuro
         </button>
+        @if (auth.variasSucursales()) {
+          <button type="button" aria-label="Cambiar de sucursal" title="Cambiar de sucursal" (click)="sucursales.abrir(); cerrarMenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M7 7h13l-3-3M17 17H4l3 3" />
+            </svg>
+            Sucursal
+          </button>
+        }
       </div>
-      @if (auth.variasSucursales()) {
-        <button type="button" class="cambiar-sucursal" (click)="sucursales.abrir(); cerrarMenu()">
-          Cambiar de sucursal
-        </button>
-      }
       <div class="sesion">
         <span class="iniciales" aria-hidden="true">{{ iniciales(auth.sesion()?.restaurante) }}</span>
         <p class="quien">
@@ -296,7 +299,12 @@
             de nuevo tu cobro automático
           </span>
         }
-        <a routerLink="/configuracion/plan">Ver mi plan</a>
+        <span class="franja-enlaces">
+          @if (puede('ADMIN', 'CAJERO')) {
+            <a class="franja-comprobantes" routerLink="/comprobantes">Boletas y facturas</a>
+          }
+          <a routerLink="/configuracion/plan">Ver mi plan</a>
+        </span>
       </div>
     }
     <router-outlet />

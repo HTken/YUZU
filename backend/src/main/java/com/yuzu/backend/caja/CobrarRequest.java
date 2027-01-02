@@ -1,5 +1,6 @@
 package com.yuzu.backend.caja;
 
+import com.yuzu.backend.comprobante.ComprobanteRequest;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -39,5 +40,9 @@ public record CobrarRequest(
 
         /** Puntos del cliente que se canjean como descuento. Opcional. */
         @Min(value = 0, message = "Los puntos a canjear no pueden ser negativos")
-        Integer puntosCanjear) {
+        Integer puntosCanjear,
+
+        /** Boleta o factura. Sin nada sale la nota de venta (el ticket de siempre). */
+        @Valid
+        ComprobanteRequest comprobante) {
 }

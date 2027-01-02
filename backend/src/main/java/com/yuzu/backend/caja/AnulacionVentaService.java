@@ -1,5 +1,6 @@
 package com.yuzu.backend.caja;
 
+import com.yuzu.backend.comprobante.ComprobantesService;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -35,6 +36,7 @@ public class AnulacionVentaService {
     private final ConsumoService consumo;
     private final CajaService caja;
     private final PuntosService puntos;
+    private final ComprobantesService comprobantes;
 
     public AnulacionVentaService(TurnoRepository turnos,
                                  PedidoRepository pedidos,
@@ -42,7 +44,8 @@ public class AnulacionVentaService {
                                  UsuarioRepository usuarios,
                                  ConsumoService consumo,
                                  CajaService caja,
-                                 PuntosService puntos) {
+                                 PuntosService puntos,
+                                 ComprobantesService comprobantes) {
         this.turnos = turnos;
         this.pedidos = pedidos;
         this.pagos = pagos;
@@ -50,6 +53,7 @@ public class AnulacionVentaService {
         this.consumo = consumo;
         this.caja = caja;
         this.puntos = puntos;
+        this.comprobantes = comprobantes;
     }
 
     @Transactional
@@ -80,6 +84,8 @@ public class AnulacionVentaService {
         pedido.setAnuladoCobroEn(Tiempo.ahora());
         pedido.setMotivoAnulacion(motivo);
         pedidos.save(pedido);
+        // Si tenía boleta o factura, queda su nota de crédito.
+        comprobantes.anular(pedido);
 
         // 5) Si la venta tenía cliente: se le quitan los puntos que ganó y se le devuelven los que canjeó.
         puntos.revertirVenta(pedido.getClienteId(), restauranteId, pedido.getId(), pedido.getNumeroTicket(),
