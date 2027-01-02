@@ -154,6 +154,8 @@ export interface TicketVenta {
   /** Boleta, factura o nota de crédito (sin nada = nota de venta), y si la venta se anuló. */
   comprobante?: Comprobante | null;
   anulado?: boolean;
+  /** El celular del cliente frecuente, para enviarle el documento por WhatsApp. */
+  clienteCelular?: string | null;
 }
 
 export interface Movimiento {

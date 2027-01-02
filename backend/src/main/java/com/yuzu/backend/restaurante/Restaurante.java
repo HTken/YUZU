@@ -42,6 +42,18 @@ public class Restaurante {
     @Column(name = "sucursal_de")
     private Long sucursalDe;
 
+    /** El WhatsApp del dueño, con código de país y solo cifras (V44). Para enviarle la constancia de pago. */
+    @Column(length = 15)
+    private String whatsapp;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
+
+    public String getWhatsapp() {
+        return whatsapp;
+    }
+
+    public void setWhatsapp(String whatsapp) {
+        this.whatsapp = whatsapp;
+    }
 }

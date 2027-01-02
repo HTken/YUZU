@@ -1,0 +1,39 @@
+.whatsapp {
+  padding: 12px;
+  border: 1px solid var(--noche-linea, #e3e8e2);
+  border-radius: 12px;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fila input[type='tel'] {
+  flex: 1 1 160px;
+  width: auto;
+}
+
+details {
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--noche-suave, #f1f5ee);
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.ayuda a {
+  color: var(--noche-hoja-letra, var(--hoja));
+}

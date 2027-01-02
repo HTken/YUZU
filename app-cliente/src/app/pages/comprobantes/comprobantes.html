@@ -112,6 +112,9 @@
               <button type="button" (click)="imprimir(f)">
                 Imprimir<span class="oculto"> {{ nombres[f.tipo] }} {{ f.numero }}</span>
               </button>
+              <button type="button" (click)="enviar(f)">
+                WhatsApp<span class="oculto"> {{ nombres[f.tipo] }} {{ f.numero }}</span>
+              </button>
             </td>
           </tr>
         }
@@ -139,3 +142,5 @@
     <button type="button" class="primario" [disabled]="!abierto()" (click)="imprimirAbierto()">Imprimir</button>
   </div>
 </dialog>
+
+<app-enviar-whatsapp />

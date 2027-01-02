@@ -47,12 +47,15 @@ public record TicketVentaDto(
         String clienteDni,
         /** La boleta, factura o nota de crédito (null = nota de venta) y si la venta se anuló. */
         ComprobanteDto comprobante,
-        boolean anulado) {
+        boolean anulado,
+        /** El celular del cliente frecuente (para enviarle el documento por WhatsApp), o null. */
+        String clienteCelular) {
 
     /** El mismo documento, mostrado como la nota de crédito que lo anula. */
     public TicketVentaDto conNota(ComprobanteDto nota) {
         return new TicketVentaDto(negocio, ticket, mesa, mozo, cobradoPor, cobradoEn, lineas, subtotal, descuentos,
                 total, pagos, propina, propinaMetodo, cliente, puntosGanados, puntosCanjeados, descuentoPuntos, tipo,
-                costoEnvio, contacto, telefono, direccion, referencia, formato, logo, salon, clienteDni, nota, false);
+                costoEnvio, contacto, telefono, direccion, referencia, formato, logo, salon, clienteDni, nota, false,
+                clienteCelular);
     }
 }

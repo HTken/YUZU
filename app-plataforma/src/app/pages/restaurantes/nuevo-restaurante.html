@@ -1,0 +1,183 @@
+<dialog #dlg class="ancha" aria-labelledby="titulo-nuevo">
+  <form class="caja" [formGroup]="form" (ngSubmit)="confirmar()" novalidate>
+    <header class="cabeza">
+      <span class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6" /></svg>
+      </span>
+      <div>
+        <h2 id="titulo-nuevo">{{ form.controls.sucursalDe.value > 0 ? 'Nueva sucursal' : 'Nuevo restaurante' }}</h2>
+        <p>Su acceso, su plan y su administrador en una sola vista.</p>
+      </div>
+      <button type="button" class="cerrar" aria-label="Cerrar" (click)="cerrar()">×</button>
+    </header>
+
+    <div class="cuerpo columnas">
+      <div class="columna">
+        <h3>1. Datos del restaurante</h3>
+        <div class="campo">
+          <label for="n-sucursal-de">¿Es sucursal de otro restaurante?</label>
+          <select id="n-sucursal-de" formControlName="sucursalDe">
+            <option [ngValue]="0">No, es un restaurante independiente</option>
+            @for (p of principales(); track p.id) {
+              <option [ngValue]="p.id">Sí, sucursal de {{ p.nombre }}</option>
+            }
+          </select>
+          @if (form.controls.sucursalDe.value > 0) {
+            <small class="ayuda">
+              Paga su propio plan. Los administradores de {{ nombreDe(form.controls.sucursalDe.value) }} entran con su
+              misma cuenta.
+            </small>
+          }
+        </div>
+        @if (form.controls.sucursalDe.value > 0) {
+          <label class="casilla">
+            <input type="checkbox" formControlName="copiarCarta" />
+            Copiar la carta de {{ nombreDe(form.controls.sucursalDe.value) }} (sin el stock)
+          </label>
+        }
+
+        <div class="campo">
+          <label for="n-nombre">Nombre del restaurante</label>
+          <input id="n-nombre" type="text" formControlName="nombre" placeholder="Ej. Pollería El Dorado" autocomplete="off" />
+          @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+            <small class="aviso">Escribe el nombre del restaurante</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="n-subdominio">Subdominio</label>
+          <div class="con-sufijo">
+            <input
+              id="n-subdominio"
+              type="text"
+              formControlName="subdominio"
+              placeholder="eldorado"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <span class="sufijo">{{ sufijo }}</span>
+          </div>
+          @if (form.controls.subdominio.touched && form.controls.subdominio.invalid) {
+            <small class="aviso">Usa letras, números y guiones, sin espacios</small>
+          } @else {
+            <small class="ayuda">Con él entran al sistema. No se repite ni se cambia después.</small>
+          }
+        </div>
+
+        <div class="dos">
+          <div class="campo">
+            <label for="n-ruc">RUC <span class="opcional">(opcional)</span></label>
+            <input id="n-ruc" type="text" inputmode="numeric" maxlength="11" placeholder="20XXXXXXXXX" formControlName="ruc" autocomplete="off" />
+            @if (form.controls.ruc.touched && form.controls.ruc.invalid) {
+              <small class="aviso">El RUC tiene 11 números</small>
+            }
+          </div>
+          <div class="campo">
+            <label for="n-whatsapp">WhatsApp <span class="opcional">(opcional)</span></label>
+            <input id="n-whatsapp" type="tel" formControlName="whatsapp" placeholder="987 654 321" autocomplete="off" />
+          </div>
+        </div>
+      </div>
+
+      <div class="columna">
+        <h3>2. Plan y primer vencimiento</h3>
+        <div class="dos angosto-derecha">
+          <div class="campo">
+            <label for="n-plan">Plan</label>
+            <select id="n-plan" formControlName="planId">
+              @for (p of planes(); track p.id) {
+                @if (p.activo) {
+                  <option [ngValue]="p.id">{{ p.nombre }} ({{ p.maxUsuarios }} usuarios, {{ p.maxProductos }} prod.)</option>
+                }
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="n-dias">Días de prueba</label>
+            <input id="n-dias" type="number" min="0" max="365" formControlName="diasDePrueba" />
+          </div>
+        </div>
+        @if (resumen()) {
+          <small class="ayuda">{{ resumen() }}</small>
+        }
+
+        <h3 class="segundo">
+          @if (form.controls.sucursalDe.value > 0) {
+            3. Administrador de la sucursal <span class="opcional">(opcional)</span>
+          } @else {
+            3. Administrador del restaurante
+          }
+        </h3>
+        <div class="campo">
+          <label for="n-admin-nombre">Nombre completo</label>
+          <input id="n-admin-nombre" type="text" formControlName="adminNombre" placeholder="Ej. Carlos Mendoza" autocomplete="off" />
+        </div>
+        <div class="dos">
+          <div class="campo">
+            <label for="n-admin-usuario">Usuario</label>
+            <input
+              id="n-admin-usuario"
+              type="text"
+              formControlName="adminUsuario"
+              placeholder="cmendoza"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            @if (form.controls.adminUsuario.touched && form.controls.adminUsuario.invalid) {
+              <small class="aviso">Letras, números, punto, guion o guion bajo</small>
+            }
+          </div>
+          <div class="campo">
+            <label for="n-admin-clave">Contraseña</label>
+            <div class="con-ojo">
+              <input
+                id="n-admin-clave"
+                [type]="verClave() ? 'text' : 'password'"
+                formControlName="adminClave"
+                autocomplete="new-password"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="ojo"
+                [attr.aria-pressed]="verClave()"
+                [attr.aria-label]="verClave() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+                [title]="verClave() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+                (click)="verClave.set(!verClave())"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                  @if (verClave()) {
+                    <path d="M3 3l18 18" />
+                  }
+                </svg>
+              </button>
+            </div>
+            @if (form.controls.adminClave.touched && form.controls.adminClave.invalid) {
+              <small class="aviso">Entre 8 y 64 caracteres</small>
+            } @else {
+              <small class="ayuda">8 caracteres o más. Anótala: después no se puede ver.</small>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="pie">
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      } @else {
+        <p>Quedará activo de inmediato, con su primer vencimiento programado.</p>
+      }
+      <div class="botones">
+        <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+        <button type="submit" class="primario" [disabled]="guardando()">
+          {{ guardando() ? 'Creando…' : form.controls.sucursalDe.value > 0 ? 'Crear sucursal' : 'Crear restaurante' }}
+        </button>
+      </div>
+    </footer>
+  </form>
+</dialog>

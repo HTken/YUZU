@@ -6,6 +6,7 @@ import { ComprobantesApi, FilaComprobante, TipoDocumento } from '../../core/comp
 import { normalizar, soles } from '../../core/formato';
 import { hoyLima } from '../../core/periodo';
 import { construirTicketHtml, fechaTicket, imprimirTicket } from '../../core/ticket';
+import { EnviarWhatsapp } from './enviar-whatsapp';
 
 type Pestana = 'TODOS' | TipoDocumento;
 
@@ -29,6 +30,7 @@ const DE_UNA_VEZ = 50;
 /** "Boletas y facturas": los documentos de las ventas, para verlos e imprimirlos. */
 @Component({
   selector: 'app-comprobantes',
+  imports: [EnviarWhatsapp],
   templateUrl: './comprobantes.html',
   styleUrl: './comprobantes.css',
 })
@@ -36,6 +38,7 @@ export class Comprobantes implements OnInit {
   private readonly api = inject(ComprobantesApi);
   private readonly ventana = viewChild.required<ElementRef<HTMLDialogElement>>('dlgDocumento');
   private readonly vista = viewChild.required<ElementRef<HTMLIFrameElement>>('vista');
+  private readonly whatsapp = viewChild.required(EnviarWhatsapp);
 
   protected readonly pestanas = PESTANAS;
   protected readonly nombres = NOMBRES;
@@ -161,6 +164,14 @@ export class Comprobantes implements OnInit {
     this.api.documento(f).subscribe({
       next: (datos) => imprimirTicket(datos, { copia: true }),
       error: (e: HttpErrorResponse) => this.error.set(e.error?.mensaje ?? 'No se pudo preparar la impresión.'),
+    });
+  }
+
+  protected enviar(f: FilaComprobante): void {
+    this.error.set('');
+    this.api.documento(f).subscribe({
+      next: (datos) => this.whatsapp().abrir(datos),
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.mensaje ?? 'No se pudo preparar el mensaje.'),
     });
   }
 

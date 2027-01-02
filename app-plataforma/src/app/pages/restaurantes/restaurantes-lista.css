@@ -1,0 +1,182 @@
+/* La lista como el ejemplo del dueño (se suma a restaurantes.css). */
+.resumen .verde {
+  color: var(--noche-hoja-letra, var(--hoja));
+  font-weight: 700;
+}
+
+.resumen .ambar {
+  color: var(--noche-ambar-letra, #7a5600);
+  font-weight: 700;
+}
+
+.insignia-numero {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--noche-ambar-letra, #b7860b);
+  border-radius: 999px;
+  color: var(--noche-ambar-letra, #7a5600);
+  font-size: 0.82rem;
+  line-height: 20px;
+  text-align: center;
+}
+
+table.lista td {
+  padding: 12px 16px;
+  border-top: 1px solid var(--noche-linea, #e3e8e2);
+  vertical-align: middle;
+}
+
+.quien .nombre {
+  display: block;
+  font-weight: 700;
+}
+
+.quien small {
+  display: block;
+}
+
+.plan strong,
+.plan small {
+  display: block;
+  white-space: nowrap;
+}
+
+.plan small {
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.usuarios,
+.vencimiento,
+.situacion {
+  white-space: nowrap;
+}
+
+.vencimiento small {
+  display: block;
+  width: fit-content;
+}
+
+.vencimiento small.aviso,
+.vencimiento small.critico {
+  margin-top: 2px;
+  padding: 1px 10px;
+  border: 1px solid var(--noche-ambar-letra, #b7860b);
+  border-radius: 999px;
+  background: var(--noche-ambar-suave, #fff6d6);
+  color: var(--noche-ambar-letra, #7a5600);
+  font-weight: 700;
+}
+
+.vencimiento small.critico {
+  border-color: var(--error);
+  background: var(--noche-rojo-suave, #fdecea);
+  color: var(--error);
+}
+
+th.derecha {
+  text-align: right;
+}
+
+.botones-fila,
+.enlaces-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.enlaces-fila {
+  gap: 0 4px;
+  margin-top: 4px;
+}
+
+.enlaces-fila .enlace {
+  padding: 4px 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.accion {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.accion:hover {
+  background: var(--hoja-suave);
+}
+
+.accion.urge {
+  border-color: var(--hoja);
+  background: var(--hoja);
+  color: var(--yuzu);
+  font-weight: 700;
+}
+
+.accion:focus-visible {
+  outline: 3px solid var(--yuzu);
+  outline-offset: 2px;
+}
+
+/* En pantallas angostas cada restaurante es una tarjeta. */
+@media (max-width: 1000px) {
+  .tabla-contenedor {
+    overflow: visible;
+    background: none;
+  }
+
+  table.lista {
+    display: block;
+    min-width: 0;
+  }
+
+  .lista thead {
+    display: none;
+  }
+
+  .lista tbody {
+    display: block;
+  }
+
+  .lista tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--noche-superficie, #fff);
+  }
+
+  table.lista td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  table.lista td.quien,
+  table.lista td.acciones {
+    grid-column: 1 / -1;
+  }
+
+  .lista tr.fila-sucursal {
+    margin-left: 16px;
+  }
+
+  .botones-fila,
+  .enlaces-fila {
+    justify-content: flex-start;
+  }
+}

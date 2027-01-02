@@ -39,6 +39,7 @@ import { ImpresionesCuenta } from './impresiones-cuenta';
 import { DatosEntrega } from '../llevar/datos-entrega';
 import { CobroSeparado, SeleccionParte } from './cobro-separado';
 import { ComprobanteCobro } from './comprobante-cobro';
+import { EnviarWhatsapp } from '../comprobantes/enviar-whatsapp';
 import { ElegirCliente } from './elegir-cliente';
 import { EleccionOpciones, ElegirOpciones } from './elegir-opciones';
 import { CambioDeMesa, MesasCuenta } from './mesas-cuenta';
@@ -100,6 +101,7 @@ interface Confirmacion {
     MesasCuenta,
     CobroSeparado,
     ComprobanteCobro,
+    EnviarWhatsapp,
     ElegirCliente,
     DatosEntrega,
     ImpresionesCuenta,
@@ -137,6 +139,7 @@ export class PedidoMesa implements OnInit {
   private readonly ventanaMesas = viewChild.required(MesasCuenta);
   private readonly ventanaSeparado = viewChild.required(CobroSeparado);
   private readonly ventanaComprobante = viewChild.required(ComprobanteCobro);
+  private readonly ventanaWhatsapp = viewChild.required(EnviarWhatsapp);
   private readonly ventanaCliente = viewChild.required(ElegirCliente);
   private readonly ventanaImpresiones = viewChild.required(ImpresionesCuenta);
   private readonly clientesApi = inject(ClientesApi);
@@ -1269,6 +1272,20 @@ export class PedidoMesa implements OnInit {
           this.textoError(e, 'No se pudo preparar el ticket. Revisa tu conexión e inténtalo de nuevo.'),
         );
       },
+    });
+  }
+
+  /** "Enviar por WhatsApp" en la ventana de cuenta cobrada. */
+  protected enviarPorWhatsapp(): void {
+    const t = this.ticket();
+    if (!t) {
+      return;
+    }
+    this.errorImpresion.set('');
+    this.cajaApi.ticket(t.pedidoId).subscribe({
+      next: (datos) => this.ventanaWhatsapp().abrir(datos),
+      error: (e: HttpErrorResponse) =>
+        this.errorImpresion.set(this.textoError(e, 'No se pudo preparar el mensaje. Inténtalo de nuevo.')),
     });
   }
 

@@ -1,0 +1,56 @@
+<dialog #dlg aria-labelledby="titulo-editar">
+  @if (restaurante(); as r) {
+    <form class="caja" (submit)="guardar($event)" novalidate>
+      <header class="cabeza">
+        <span class="icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+        </span>
+        <div>
+          <h2 id="titulo-editar">Corregir datos</h2>
+          <p>{{ r.nombre }} · el subdominio no se cambia (rompería sus enlaces y sus QR).</p>
+        </div>
+        <button type="button" class="cerrar" aria-label="Cerrar" (click)="cerrar()">×</button>
+      </header>
+
+      <div class="cuerpo">
+        <div class="campo">
+          <label for="e-nombre">Nombre del restaurante</label>
+          <input id="e-nombre" type="text" maxlength="150" autocomplete="off" [value]="nombre()" (input)="nombre.set($any($event.target).value)" />
+        </div>
+        <div class="dos">
+          <div class="campo">
+            <label for="e-ruc">RUC</label>
+            <input id="e-ruc" type="text" inputmode="numeric" maxlength="11" autocomplete="off" [value]="ruc()" (input)="ruc.set($any($event.target).value)" />
+          </div>
+          <div class="campo">
+            <label for="e-whatsapp">WhatsApp del dueño</label>
+            <input id="e-whatsapp" type="tel" autocomplete="off" placeholder="987 654 321" [value]="whatsapp()" (input)="whatsapp.set($any($event.target).value)" />
+          </div>
+        </div>
+
+        <h3 class="segundo">Fecha de vencimiento</h3>
+        <div class="campo">
+          <label for="e-fecha">Vence el</label>
+          <input id="e-fecha" type="date" [value]="fecha()" (change)="fecha.set($any($event.target).value)" />
+          <small class="ayuda">Para arreglar un error. Si te pagaron, usa «Renovar»: así queda como ingreso.</small>
+        </div>
+        @if (fecha() !== r.venceEn) {
+          <div class="campo">
+            <label for="e-motivo">¿Por qué la cambias?</label>
+            <input id="e-motivo" type="text" maxlength="200" autocomplete="off" [value]="motivo()" (input)="motivo.set($any($event.target).value)" />
+          </div>
+        }
+      </div>
+
+      <footer class="pie">
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <div class="botones">
+          <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+          <button type="submit" class="primario" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      </footer>
+    </form>
+  }
+</dialog>

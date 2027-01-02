@@ -61,7 +61,14 @@ public class PlataformaController {
 
     @PostMapping("/restaurantes/{id}/renovar")
     public RestauranteResumenDto renovar(@PathVariable Long id, @Valid @RequestBody RenovarRequest request) {
-        return servicio.renovar(id, request.meses(), request.metodo(), request.referencia());
+        RestauranteResumenDto antes = request.planId() == null ? null
+                : servicio.listarRestaurantes().stream().filter(r -> r.id().equals(id)).findFirst().orElse(null);
+        RestauranteResumenDto resumen = servicio.renovar(id, request.meses(), request.metodo(), request.referencia(),
+                request.planId(), request.monto());
+        if (antes != null && !antes.planId().equals(resumen.planId())) {
+            planes.alCambiarDePlan(id);
+        }
+        return resumen;
     }
 
     @PostMapping("/vencimientos/procesar")

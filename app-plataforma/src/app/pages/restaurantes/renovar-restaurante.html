@@ -1,0 +1,48 @@
+<dialog #dlg aria-labelledby="titulo-renovar">
+  @if (restaurante(); as r) {
+    <form class="caja" (submit)="confirmar($event)" novalidate>
+      <header class="cabeza">
+        <span class="icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg>
+        </span>
+        <div>
+          <h2 id="titulo-renovar">{{ hecho() ? 'Pago registrado' : 'Registrar pago y renovar' }}</h2>
+          <p>{{ r.nombre }} · {{ hecho() ? '' : 'vence el ' + formatearFecha(r.venceEn) }}</p>
+        </div>
+        <button type="button" class="cerrar" aria-label="Cerrar" (click)="cerrar()">×</button>
+      </header>
+
+      <div class="cuerpo">
+        @if (hecho(); as p) {
+          <p class="listo">
+            <strong>{{ soles(p.monto) }}</strong> · plan {{ p.plan }} · ahora vence el
+            <strong>{{ formatearFecha(p.venceDespues) }}</strong>.
+          </p>
+          <app-enviar-whatsapp [numero]="r.whatsapp" [mensaje]="mensaje()" />
+          <small class="ayuda">¿Te equivocaste? En «Pagos» puedes corregirlo o anularlo.</small>
+        } @else {
+          @if (inicial(); as v) {
+            <app-formulario-pago [planes]="planes()" [inicial]="v" />
+          }
+          <p class="vencera">Vencerá el <strong>{{ vencera() }}</strong></p>
+        }
+      </div>
+
+      <footer class="pie">
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <div class="botones">
+          @if (hecho()) {
+            <button type="button" class="secundario" (click)="cerrar()">Listo</button>
+          } @else {
+            <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
+            <button type="submit" class="primario" [disabled]="guardando()">
+              {{ guardando() ? 'Registrando…' : 'Registrar pago' }}
+            </button>
+          }
+        </div>
+      </footer>
+    </form>
+  }
+</dialog>

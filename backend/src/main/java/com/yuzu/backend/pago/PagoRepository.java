@@ -9,4 +9,6 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     boolean existsByMetodoAndReferencia(String metodo, String referencia);
 
     List<Pago> findByRestauranteIdOrderByCreadoEnDesc(Long restauranteId);
+
+    List<Pago> findByRestauranteIdOrderByIdDesc(Long restauranteId);
 }

@@ -24,6 +24,54 @@ export interface RestauranteResumen {
   /** De sus "Datos del negocio"; pueden faltar. */
   ruc: string | null;
   razonSocial: string | null;
+  /** El precio al mes de su plan. */
+  precioMensual: number;
+  /** El WhatsApp del dueño ("51987654321"), o null. */
+  whatsapp: string | null;
+}
+
+/** Un pago de suscripción. Las fechas de vencimiento como "2027-01-10"; las horas en UTC. */
+export interface PagoConsola {
+  id: number;
+  creadoEn: string;
+  planId: number;
+  plan: string;
+  meses: number;
+  monto: number;
+  metodo: string;
+  referencia: string | null;
+  registradoPor: string;
+  venceAntes: string;
+  venceDespues: string;
+  /** Lo registró alguien de YUZU a mano (no salió de Culqi). */
+  manual: boolean;
+  /** Es el último pago válido y es manual. */
+  corregible: boolean;
+  anuladoEn: string | null;
+  anuladoPor: string | null;
+  motivoAnulacion: string | null;
+  corregidoEn: string | null;
+  corregidoPor: string | null;
+}
+
+export interface CambioConsola {
+  creadoEn: string;
+  hechoPor: string;
+  detalle: string;
+}
+
+export interface HistorialPagos {
+  pagos: PagoConsola[];
+  cambios: CambioConsola[];
+}
+
+/** Cómo debió registrarse un pago manual. */
+export interface DatosPago {
+  planId: number;
+  meses: number;
+  metodo: string;
+  referencia: string | null;
+  monto: number;
 }
 
 /** Lo que se copió de la carta de la principal al crear una sucursal; aviso: lo que no se copió, o null. */
@@ -119,6 +167,8 @@ export interface RestauranteCrear {
   copiarCarta: boolean;
   /** Opcional: sirve para buscarlo en la consola. */
   ruc: string | null;
+  /** Opcional: el WhatsApp del dueño. */
+  whatsapp: string | null;
 }
 
 /** Con esto se abre la página del cliente con una sesión de soporte (el código sirve una sola vez). */
@@ -284,17 +334,29 @@ export class PlataformaApi {
     return this.http.post<RestauranteResumen>(`${this.url}/restaurantes/${id}/reactivar`, {});
   }
 
-  renovar(
-    id: number,
-    meses: number,
-    metodo: string,
-    referencia: string | null,
-  ): Observable<RestauranteResumen> {
-    return this.http.post<RestauranteResumen>(`${this.url}/restaurantes/${id}/renovar`, {
-      meses,
-      metodo,
-      referencia,
-    });
+  /** Registra un pago hecho fuera del sistema; si paga otro plan, se le cambia en el mismo paso. */
+  renovar(id: number, datos: DatosPago): Observable<RestauranteResumen> {
+    return this.http.post<RestauranteResumen>(`${this.url}/restaurantes/${id}/renovar`, datos);
+  }
+
+  pagos(restauranteId: number): Observable<HistorialPagos> {
+    return this.http.get<HistorialPagos>(`${this.url}/restaurantes/${restauranteId}/pagos`);
+  }
+
+  corregirPago(pagoId: number, datos: DatosPago): Observable<void> {
+    return this.http.put<void>(`${this.url}/pagos/${pagoId}`, datos);
+  }
+
+  anularPago(pagoId: number, motivo: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/pagos/${pagoId}/anular`, { motivo });
+  }
+
+  editarRestaurante(id: number, datos: { nombre: string; ruc: string | null; whatsapp: string | null }): Observable<void> {
+    return this.http.put<void>(`${this.url}/restaurantes/${id}`, datos);
+  }
+
+  ajustarVencimiento(id: number, fecha: string, motivo: string): Observable<void> {
+    return this.http.put<void>(`${this.url}/restaurantes/${id}/vencimiento`, { fecha, motivo });
   }
 
   crearPlan(datos: PlanDatos): Observable<PlanInfo> {

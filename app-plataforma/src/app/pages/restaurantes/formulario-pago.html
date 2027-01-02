@@ -1,0 +1,42 @@
+<div class="campo">
+  <label for="f-plan">Plan que pagó</label>
+  <select id="f-plan" [value]="planId()" (change)="elegirPlan($any($event.target).value)">
+    @for (p of opciones(); track p.id) {
+      <option [value]="p.id" [selected]="p.id === planId()">{{ p.nombre }} · {{ soles(p.precioMensual) }} al mes</option>
+    }
+  </select>
+  @if (cambiaPlan()) {
+    <small class="cambio">Se le cambiará de plan.</small>
+  }
+</div>
+
+<div class="campo">
+  <span class="rotulo" id="t-meses">Meses</span>
+  <div class="meses" role="group" aria-labelledby="t-meses">
+    @for (n of opcionesMeses(); track n) {
+      <button type="button" [attr.aria-pressed]="cantidad() === n" (click)="elegirMeses(n)">{{ textoMeses(n) }}</button>
+    }
+  </div>
+</div>
+
+<div class="tres">
+  <div class="campo">
+    <label for="f-monto">Cuánto pagó (S/)</label>
+    <input id="f-monto" type="text" inputmode="decimal" autocomplete="off" [value]="monto()" (input)="escribirMonto($any($event.target).value)" />
+  </div>
+  <div class="campo">
+    <label for="f-metodo">Cómo pagó</label>
+    <select id="f-metodo" [value]="metodo()" (change)="elegirMetodo($any($event.target).value)">
+      @for (m of metodos; track m.valor) {
+        <option [value]="m.valor" [selected]="m.valor === metodo()">{{ m.etiqueta }}</option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="f-referencia">N.º de operación</label>
+    <input id="f-referencia" type="text" autocomplete="off" placeholder="Opcional" maxlength="100" [value]="referencia()" (input)="escribirReferencia($any($event.target).value)" />
+  </div>
+</div>
+@if (otroPrecio() !== null) {
+  <small class="cambio">El precio normal sería {{ soles(otroPrecio()!) }}.</small>
+}

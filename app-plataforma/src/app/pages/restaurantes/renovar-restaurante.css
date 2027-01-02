@@ -1,0 +1,11 @@
+.vencera,
+.listo {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--hoja-suave);
+}
+
+.listo {
+  margin-top: 0;
+}

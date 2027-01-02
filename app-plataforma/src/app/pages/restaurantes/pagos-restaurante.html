@@ -1,0 +1,106 @@
+<dialog #dlg class="ancha" aria-labelledby="titulo-pagos">
+  <div class="caja">
+    <header class="cabeza">
+      <span class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /></svg>
+      </span>
+      <div>
+        <h2 id="titulo-pagos">Pagos</h2>
+        <p>{{ restaurante()?.nombre }} · solo se corrige o anula el último pago hecho a mano.</p>
+      </div>
+      <button type="button" class="cerrar" aria-label="Cerrar" (click)="cerrar()">×</button>
+    </header>
+
+    <div class="cuerpo">
+      @if (error()) {
+        <p class="error arriba" role="alert">{{ error() }}</p>
+      }
+      @if (!historial()) {
+        <p class="vacio" role="status">Cargando…</p>
+      } @else {
+        @if (historial()!.pagos.length === 0) {
+          <p class="vacio">Todavía no registra pagos.</p>
+        }
+        @for (p of historial()!.pagos; track p.id) {
+          <article class="pago" [class.anulado]="p.anuladoEn">
+            <div class="linea">
+              <div>
+                <strong>{{ soles(p.monto) }}</strong> · {{ p.plan }} · {{ textoMeses(p.meses) }} · {{ metodo(p.metodo) }}
+                @if (p.referencia) {
+                  <span class="referencia">op. {{ p.referencia }}</span>
+                }
+                <small>
+                  {{ momento(p.creadoEn) }} · {{ p.manual ? 'lo registró ' + p.registradoPor : 'cobrado por Culqi' }} ·
+                  vence {{ fecha(p.venceAntes) }} → {{ fecha(p.venceDespues) }}
+                </small>
+                @if (p.anuladoEn) {
+                  <small class="nota-anulado">Anulado por {{ p.anuladoPor }}: {{ p.motivoAnulacion }}</small>
+                } @else if (p.corregidoEn) {
+                  <small class="nota-corregido">Corregido por {{ p.corregidoPor }} el {{ momento(p.corregidoEn) }}</small>
+                }
+              </div>
+              @if (!p.anuladoEn) {
+                <div class="acciones">
+                  <button type="button" class="chico" [attr.aria-expanded]="es(p, 'enviar')" (click)="alternar(p, 'enviar')">
+                    WhatsApp
+                  </button>
+                  @if (p.corregible) {
+                    <button type="button" class="chico" [attr.aria-expanded]="es(p, 'corregir')" (click)="alternar(p, 'corregir')">
+                      Corregir
+                    </button>
+                    <button type="button" class="chico rojo" [attr.aria-expanded]="es(p, 'anular')" (click)="alternar(p, 'anular')">
+                      Anular
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (es(p, 'enviar')) {
+              <div class="detalle">
+                <app-enviar-whatsapp [numero]="restaurante()!.whatsapp" [mensaje]="mensajeDe(p)" />
+              </div>
+            }
+            @if (es(p, 'corregir')) {
+              <div class="detalle">
+                <app-formulario-pago [planes]="planes()" [inicial]="inicial()!" />
+                <div class="botones">
+                  <button type="button" class="secundario" (click)="alternar(p, 'corregir')">Cancelar</button>
+                  <button type="button" class="primario" [disabled]="guardando()" (click)="corregir(p)">Guardar corrección</button>
+                </div>
+              </div>
+            }
+            @if (es(p, 'anular')) {
+              <div class="detalle">
+                <label for="a-motivo">¿Por qué se anula?</label>
+                <input
+                  id="a-motivo"
+                  type="text"
+                  maxlength="200"
+                  autocomplete="off"
+                  placeholder="Ej. Se registró en el restaurante equivocado"
+                  [value]="motivo()"
+                  (input)="motivo.set($any($event.target).value)"
+                />
+                <small class="ayuda">El vencimiento vuelve al {{ fecha(p.venceAntes) }}. El pago queda anotado como anulado.</small>
+                <div class="botones">
+                  <button type="button" class="secundario" (click)="alternar(p, 'anular')">No anular</button>
+                  <button type="button" class="peligro" [disabled]="guardando()" (click)="anular(p)">Anular pago</button>
+                </div>
+              </div>
+            }
+          </article>
+        }
+
+        @if (historial()!.cambios.length > 0) {
+          <h3>Cambios hechos a mano</h3>
+          <ul class="cambios">
+            @for (c of historial()!.cambios; track $index) {
+              <li><small>{{ momento(c.creadoEn) }} · {{ c.hechoPor }}</small> {{ c.detalle }}</li>
+            }
+          </ul>
+        }
+      }
+    </div>
+  </div>
+</dialog>

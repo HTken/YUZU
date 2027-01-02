@@ -1,5 +1,7 @@
 package com.yuzu.backend.plataforma;
 
+import java.math.RoundingMode;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -58,6 +60,7 @@ public class PlataformaService {
     private final HistorialRestaurantes historial;
     private final CopiaCartaService copiaCarta;
     private final DatosNegocioRepository datosNegocio;
+    private final CambioConsolaRepository cambios;
 
     public PlataformaService(RestauranteRepository restaurantes,
                              PlanRepository planes,
@@ -69,7 +72,8 @@ public class PlataformaService {
                              SuscripcionService suscripcion,
                              HistorialRestaurantes historial,
                              CopiaCartaService copiaCarta,
-                             DatosNegocioRepository datosNegocio) {
+                             DatosNegocioRepository datosNegocio,
+                             CambioConsolaRepository cambios) {
         this.restaurantes = restaurantes;
         this.planes = planes;
         this.usuarios = usuarios;
@@ -81,6 +85,7 @@ public class PlataformaService {
         this.historial = historial;
         this.copiaCarta = copiaCarta;
         this.datosNegocio = datosNegocio;
+        this.cambios = cambios;
     }
 
     @Transactional(readOnly = true)
@@ -143,6 +148,7 @@ public class PlataformaService {
 
         // Se revisa antes de crear nada: un RUC mal escrito no debe dejar un restaurante a medias.
         String ruc = ReglasNegocio.ruc(request.ruc());
+        String whatsapp = ReglasCorrecciones.whatsapp(request.whatsapp());
 
         Restaurante restaurante = new Restaurante();
         restaurante.setNombre(request.nombre().trim());
@@ -150,6 +156,7 @@ public class PlataformaService {
         restaurante.setPlanId(plan.getId());
         restaurante.setVenceEn(LocalDate.now(LIMA).plusDays(request.diasDePrueba()));
         restaurante.setSucursalDe(principal == null ? null : principal.getId());
+        restaurante.setWhatsapp(whatsapp);
         restaurante = restaurantes.save(restaurante);
 
         if (ruc != null) {
@@ -240,6 +247,10 @@ public class PlataformaService {
                             + ". Debe desactivar insumos antes de bajar de plan.");
         }
 
+        if (!nuevo.getId().equals(restaurante.getPlanId())) {
+            cambios.save(new CambioConsola(id, "Cambió el plan " + plan(restaurante.getPlanId()).getNombre() + " → "
+                    + nuevo.getNombre(), SesionActual.usuario(), Tiempo.ahora()));
+        }
         restaurante.setPlanId(nuevo.getId());
         restaurantes.save(restaurante);
         return resumen(restaurante, nuevo);
@@ -269,8 +280,13 @@ public class PlataformaService {
 
     /** Registra un pago hecho fuera del sistema (efectivo, transferencia, Yape...) y renueva. */
     @Transactional
-    public RestauranteResumenDto renovar(Long id, int meses, String metodo, String referencia) {
-        suscripcion.registrarPago(id, meses, metodo, referencia, SesionActual.usuario());
+    public RestauranteResumenDto renovar(Long id, int meses, String metodo, String referencia, Long planId,
+                                         BigDecimal monto) {
+        if (planId != null && !planId.equals(restaurante(id).getPlanId())) {
+            cambiarPlan(id, planId);
+        }
+        suscripcion.registrarPago(id, meses, metodo, referencia, SesionActual.usuario(),
+                monto == null ? null : monto.setScale(2, RoundingMode.HALF_UP));
 
         Restaurante restaurante = restaurante(id);
         return resumen(restaurante, plan(restaurante.getPlanId()));
@@ -310,7 +326,9 @@ public class PlataformaService {
                 principal == null ? null : principal.getNombre(),
                 sucursales.getOrDefault(r.getId(), 0L).intValue(),
                 negocio == null ? null : negocio.getRuc(),
-                negocio == null ? null : negocio.getRazonSocial());
+                negocio == null ? null : negocio.getRazonSocial(),
+                p.getPrecioMensual(),
+                r.getWhatsapp());
     }
 
     private Restaurante restaurante(Long id) {

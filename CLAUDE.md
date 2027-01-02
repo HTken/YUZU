@@ -21,7 +21,7 @@ reservas de mesas, carta digital con QR, proveedores y compras, menú "Ventas" (
 resumen), preparar el código para desplegar en un VPS propio con Docker (ver `docs/despliegue.md`), usuarios, productos, mesas,
 pedidos, caja, cocina, inventario, recetas, informes, anulación de ventas cobradas, ticket de venta, datos
 del negocio, toppings u opciones de los platos y boletas, facturas y notas de crédito **internas** (sin envío a SUNAT).
-Migraciones Flyway: `V2` a `V43` (la última es `V43__comprobantes.sql`; la próxima será `V44__...`).
+Migraciones Flyway: `V2` a `V44` (la última es `V44__correcciones_plataforma.sql`; la próxima será `V45__...`).
 Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backend, `yuzusato.com` y
 `*.yuzusato.com` = app-cliente por restaurante, `plataforma.yuzusato.com` = app-plataforma).
 
@@ -30,8 +30,12 @@ Dominio real comprado en Namecheap: **yuzusato.com** (`api.yuzusato.com` = backe
 **Resumen rápido (al 1 ene 2027).** El detalle de cada cosa está en `docs/` (ver "Detalle en `docs/`" abajo).
 
 - **Dónde está el código:** todo está subido a GitHub en la rama `claude/elegant-wozniak-5ybgi6`. Migraciones `V2` a
-  `V43` (la próxima, `V44`). `mvn clean test`: 371 pruebas en verde. `ng build` de los 2 frontends sin errores.
+  `V44` (la próxima, `V45`). `mvn clean test`: 375 pruebas en verde. `ng build` de los 2 frontends sin errores.
 - **Hecho:**
+  - **1 ene 2027: consola rediseñada** (lista, "Nuevo restaurante", ver la contraseña), **correcciones** (Pagos:
+    corregir o anular el último pago manual; Renovar con otro plan; Editar datos y vencimiento) y **enviar por
+    WhatsApp** (abre el WhatsApp de quien está usando el sistema con el mensaje escrito; no es envío automático). Ver
+    `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.**
   - **1 ene 2027: cobro en dos columnas** (sin deslizar; Nota de venta, Boleta o Factura) y página **Boletas y
     facturas** (enlace junto a "Ver mi plan"). **Son registros internos: no se envían a SUNAT.** Ver
     `docs/historial-mejoras.md`. **Falta que el dueño lo pruebe.** Por decidir: conectar con SUNAT y con qué camino.
@@ -182,7 +186,7 @@ actualiza el "Resumen rápido" de "Estado actual".
   `usuarios.findByIdAndRestauranteId(SesionActual.usuarioId(), SesionActual.usuarioRestauranteId())` (el dueño puede
   estar en otra sucursal). Todo lo demás (caja, mesas, carta, inventario…) sigue siendo de cada sucursal.
 - `spring.jpa.hibernate.ddl-auto=none`: cualquier cambio de base de datos va en una **migración Flyway nueva**
-  (`V44__...`). Nunca se edita una migración ya aplicada.
+  (`V45__...`). Nunca se edita una migración ya aplicada.
 - Costos de insumos: solo los ve el administrador (`/api/inventario/costos`); `InsumoDto` no los lleva. El costo que
   vale sale de `CostosInsumoService` (lo más nuevo entre la ficha y la última entrada con precio); recetas y margen usan
   el costo real, con merma.
@@ -190,6 +194,9 @@ actualiza el "Resumen rápido" de "Estado actual".
   Lima), nunca `producto.getPrecio()` a secas. `ProductoDto.precio` ya es el de hoy; los 7 van en `preciosDia`.
 - Comprobantes: boleta, factura y nota de crédito se guardan en `comprobantes` y **no se envían a SUNAT**. Nunca
   mostrarlos como aceptados ni quitar el aviso "sin validez tributaria" mientras no haya conexión real.
+- Pagos de suscripción: **nunca se borran**. Los anulados (`pagos.anulado_en`) no cuentan como ingreso ni como haber
+  pagado. Solo se corrige o anula el último pago registrado a mano; los de Culqi no. Todo cambio a mano desde la consola
+  se anota en `cambios_consola`.
 - Toppings: `pedido_items.precio_unitario` **ya incluye** las opciones elegidas y `pedido_items.opciones` es la copia de
   lo elegido; no se recalcula desde la carta (solo al cambiar opciones de algo sin enviar).
 - Soporte: cada restaurante puede tener una cuenta escondida (`usuarios.soporte`). Toda consulta que **liste o cuente

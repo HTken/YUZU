@@ -1,0 +1,19 @@
+<div class="whatsapp">
+  <label for="w-numero">WhatsApp de destino</label>
+  <div class="fila">
+    <input id="w-numero" type="tel" placeholder="987 654 321" autocomplete="off" [value]="texto()" (input)="texto.set($any($event.target).value)" />
+    @if (enlace(); as url) {
+      <a class="primario" [href]="url" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    } @else {
+      <button type="button" class="primario" disabled>Abrir WhatsApp</button>
+    }
+  </div>
+  <details>
+    <summary>Ver el mensaje</summary>
+    <pre>{{ mensaje() }}</pre>
+  </details>
+  <small class="ayuda">
+    Se abre tu WhatsApp con el mensaje escrito; tú lo envías. La primera vez, vincula tu celular en
+    <a href="https://web.whatsapp.com" target="_blank" rel="noopener">WhatsApp Web</a>.
+  </small>
+</div>

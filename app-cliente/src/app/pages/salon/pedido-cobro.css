@@ -549,3 +549,8 @@ dialog.cobro {
     flex: 1;
   }
 }
+
+.enviar-whatsapp {
+  display: block;
+  margin: 10px auto 0;
+}

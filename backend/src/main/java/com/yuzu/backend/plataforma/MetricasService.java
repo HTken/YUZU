@@ -64,7 +64,8 @@ public class MetricasService {
         List<Restaurante> todos = restaurantes.findAll();
         Map<Long, Restaurante> porId = todos.stream().collect(Collectors.toMap(Restaurante::getId, Function.identity()));
         Map<Long, Plan> planesPorId = planes.findAll().stream().collect(Collectors.toMap(Plan::getId, Function.identity()));
-        List<Pago> todosLosPagos = pagos.findAll();
+        // Un pago anulado desde la consola no es ingreso ni cuenta como haber pagado.
+        List<Pago> todosLosPagos = pagos.findAll().stream().filter(p -> p.getAnuladoEn() == null).toList();
         Set<Long> quePagaron = todosLosPagos.stream().map(Pago::getRestauranteId).collect(Collectors.toSet());
         List<EventoRestaurante> todosLosEventos = eventos.findAll();
         Set<Long> conCobroAutomatico = cobros.findAll().stream().filter(CulqiSuscripcion::isActiva)

@@ -1,0 +1,102 @@
+.pago {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--noche-linea, #e3e8e2);
+  border-radius: 12px;
+}
+
+.pago.anulado .linea strong {
+  text-decoration: line-through;
+}
+
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.linea > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.linea small {
+  display: block;
+  color: var(--texto-suave);
+}
+
+.referencia {
+  margin-left: 6px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.linea .nota-anulado {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.linea .nota-corregido {
+  color: var(--noche-ambar-letra, #7a5600);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chico {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: none;
+  color: var(--noche-hoja-letra, var(--hoja));
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chico[aria-expanded='true'] {
+  background: var(--hoja-suave);
+}
+
+.chico.rojo {
+  color: var(--error);
+}
+
+.detalle {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--noche-linea, #e3e8e2);
+}
+
+.detalle .botones {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.error.arriba {
+  margin: 0 0 10px;
+}
+
+.vacio {
+  color: var(--texto-suave);
+}
+
+h3 {
+  margin-top: 14px;
+}
+
+.cambios {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.92rem;
+}
+
+.cambios small {
+  color: var(--texto-suave);
+}

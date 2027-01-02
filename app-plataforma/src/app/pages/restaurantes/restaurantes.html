@@ -2,17 +2,23 @@
   <div>
     <h1>Restaurantes</h1>
     <p class="resumen">
-      {{ resumen().total }} en total · {{ resumen().activos }} activos ·
+      {{ resumen().total }} en total ·
+      <span class="verde">{{ resumen().activos }} {{ resumen().activos === 1 ? 'activo' : 'activos' }}</span> ·
       {{ resumen().enGracia }} en gracia · {{ resumen().suspendidos }} suspendidos ·
-      {{ resumen().porVencer }} vencen en 7 días
+      <span [class.ambar]="resumen().porVencer > 0">
+        {{ resumen().porVencer }} {{ resumen().porVencer === 1 ? 'vence' : 'vencen' }} en ≤10 días
+      </span>
     </p>
   </div>
   <div class="acciones-cabecera">
     <button type="button" class="secundario" (click)="historialSoporte.abrir()">Historial de soporte</button>
     <button type="button" class="secundario" [disabled]="revisando()" (click)="revisar()">
       {{ revisando() ? 'Revisando…' : 'Revisar vencimientos' }}
+      @if (resumen().porVencer > 0) {
+        <span class="insignia-numero" [title]="resumen().porVencer + ' por vencer'">{{ resumen().porVencer }}</span>
+      }
     </button>
-    <button type="button" class="primario" (click)="abrir('nuevo')">Nuevo restaurante</button>
+    <button type="button" class="primario" (click)="nuevo.abrir()">Nuevo restaurante</button>
   </div>
 </header>
 
@@ -61,7 +67,7 @@
   </p>
 } @else {
   <div class="tabla-contenedor">
-    <table>
+    <table class="lista">
       <thead>
         <tr>
           <th scope="col">Restaurante</th>
@@ -69,13 +75,13 @@
           <th scope="col">Usuarios</th>
           <th scope="col">Vencimiento</th>
           <th scope="col">Estado</th>
-          <th scope="col"><span class="oculto">Acciones</span></th>
+          <th scope="col" class="derecha">Acciones</th>
         </tr>
       </thead>
       <tbody>
         @for (r of filtrados(); track r.id) {
           <tr [class.fila-sucursal]="r.sucursalDe !== null">
-            <td>
+            <td class="quien">
               <span class="nombre">{{ r.nombre }}</span>
               <a class="direccion" [href]="direccion(r.subdominio)" target="_blank" rel="noopener">{{ direccionVisible(r) }}</a>
               @if (r.ruc) {
@@ -87,15 +93,18 @@
                 <small class="grupo">Principal · {{ r.sucursales === 1 ? '1 sucursal' : r.sucursales + ' sucursales' }}</small>
               }
             </td>
-            <td>{{ r.plan }}</td>
-            <td [class.critico]="r.usuariosActivos > r.maxUsuarios">
+            <td class="plan">
+              <strong>{{ r.plan }}</strong>
+              <small>{{ precio(r.precioMensual) }}/mes</small>
+            </td>
+            <td class="usuarios" [class.critico]="r.usuariosActivos > r.maxUsuarios">
               {{ r.usuariosActivos }} de {{ r.maxUsuarios }}
             </td>
-            <td>
+            <td class="vencimiento">
               {{ formatearFecha(r.venceEn) }}
               <small class="vence" [class]="claseVencimiento(r)">{{ textoVencimiento(r.diasRestantes) }}</small>
             </td>
-            <td>
+            <td class="situacion">
               <span
                 class="estado"
                 [class.gracia]="r.estado === 'EN_GRACIA'"
@@ -105,16 +114,24 @@
               </span>
             </td>
             <td class="acciones">
-              <button type="button" class="enlace soporte" (click)="entrarComoSoporte(r)">Entrar como soporte</button>
-              <button type="button" class="enlace" (click)="abrir('renovar', r)">Renovar</button>
-              <button type="button" class="enlace" (click)="abrir('plan', r)">Plan</button>
-              <button type="button" class="enlace" (click)="administradores.abrir(r)">Administradores</button>
-              <button type="button" class="enlace" (click)="abrir('nuevo', r)">Agregar sucursal</button>
-              @if (r.estado === 'SUSPENDIDO') {
-                <button type="button" class="enlace" (click)="abrir('reactivar', r)">Reactivar</button>
-              } @else {
-                <button type="button" class="enlace peligro" (click)="abrir('suspender', r)">Suspender</button>
-              }
+              <div class="botones-fila">
+                <button type="button" class="accion" [class.urge]="claseVencimiento(r) !== ''" (click)="renovar.abrir(r)">
+                  Renovar
+                </button>
+                <button type="button" class="accion soporte" (click)="entrarComoSoporte(r)">Entrar como soporte</button>
+                <button type="button" class="accion" (click)="administradores.abrir(r)">Administradores</button>
+              </div>
+              <div class="enlaces-fila">
+                <button type="button" class="enlace" (click)="pagos.abrir(r)">Pagos</button>
+                <button type="button" class="enlace" (click)="editar.abrir(r)">Editar</button>
+                <button type="button" class="enlace" (click)="abrir('plan', r)">Plan</button>
+                <button type="button" class="enlace" (click)="nuevo.abrir(r)">Agregar sucursal</button>
+                @if (r.estado === 'SUSPENDIDO') {
+                  <button type="button" class="enlace" (click)="abrir('reactivar', r)">Reactivar</button>
+                } @else {
+                  <button type="button" class="enlace peligro" (click)="abrir('suspender', r)">Suspender</button>
+                }
+              </div>
             </td>
           </tr>
         }
@@ -125,187 +142,6 @@
 
 <dialog #dialogo aria-labelledby="titulo-dialogo" (close)="modo.set(null)">
   @switch (modo()) {
-    @case ('nuevo') {
-      <form [formGroup]="formNuevo" (ngSubmit)="confirmar()" novalidate>
-        <h2 id="titulo-dialogo">
-          {{ formNuevo.controls.sucursalDe.value > 0 ? 'Nueva sucursal' : 'Nuevo restaurante' }}
-        </h2>
-
-        <div class="campo">
-          <label for="n-sucursal-de">¿Es sucursal de otro restaurante?</label>
-          <select id="n-sucursal-de" formControlName="sucursalDe">
-            <option [ngValue]="0">No, es un restaurante independiente</option>
-            @for (p of principales(); track p.id) {
-              <option [ngValue]="p.id">Sí, sucursal de {{ p.nombre }}</option>
-            }
-          </select>
-          @if (formNuevo.controls.sucursalDe.value > 0) {
-            <small class="ayuda">
-              Paga su propio plan y tiene su propia caja, mesas, carta e inventario. Los administradores de
-              {{ nombreDe(formNuevo.controls.sucursalDe.value) }} entran con su misma cuenta, y los clientes frecuentes
-              y sus puntos son los mismos.
-            </small>
-          }
-        </div>
-
-        @if (formNuevo.controls.sucursalDe.value > 0) {
-          <label class="casilla-copiar">
-            <input type="checkbox" formControlName="copiarCarta" />
-            Copiar la carta de {{ nombreDe(formNuevo.controls.sucursalDe.value) }} (categorías, productos con su foto,
-            insumos sin stock y recetas)
-          </label>
-        }
-
-        <div class="campo">
-          <label for="n-nombre">Nombre del restaurante</label>
-          <input id="n-nombre" type="text" formControlName="nombre" autocomplete="off" />
-          @if (formNuevo.controls.nombre.touched && formNuevo.controls.nombre.invalid) {
-            <small class="aviso">Escribe el nombre del restaurante</small>
-          }
-        </div>
-
-        <div class="campo">
-          <label for="n-subdominio">Subdominio</label>
-          <input
-            id="n-subdominio"
-            type="text"
-            formControlName="subdominio"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-          />
-          @if (formNuevo.controls.subdominio.touched && formNuevo.controls.subdominio.invalid) {
-            <small class="aviso">Usa letras, números y guiones, sin espacios</small>
-          } @else {
-            <small class="ayuda">Con él entrarán al sistema. No se puede repetir.</small>
-          }
-        </div>
-
-        <div class="campo">
-          <label for="n-ruc">RUC <span class="opcional">(opcional)</span></label>
-          <input id="n-ruc" type="text" inputmode="numeric" maxlength="11" formControlName="ruc" autocomplete="off" />
-          @if (formNuevo.controls.ruc.touched && formNuevo.controls.ruc.invalid) {
-            <small class="aviso">El RUC tiene 11 números</small>
-          } @else {
-            <small class="ayuda">Sirve para buscarlo aquí. El restaurante lo puede cambiar en sus Datos del negocio.</small>
-          }
-        </div>
-
-        <div class="fila-doble">
-          <div class="campo">
-            <label for="n-plan">Plan</label>
-            <select id="n-plan" formControlName="planId">
-              @for (p of planesActivos(); track p.id) {
-                <option [ngValue]="p.id">{{ p.nombre }} ({{ p.maxUsuarios }} usuarios, {{ p.maxProductos }} productos, {{ p.maxMesas }} mesas, {{ p.maxInsumos }} insumos)</option>
-              }
-            </select>
-          </div>
-          <div class="campo">
-            <label for="n-dias">Días hasta el primer vencimiento</label>
-            <input id="n-dias" type="number" min="0" max="365" formControlName="diasDePrueba" />
-          </div>
-        </div>
-
-        <h3>
-          @if (formNuevo.controls.sucursalDe.value > 0) {
-            Administrador de la sucursal <span class="opcional">(opcional)</span>
-          } @else {
-            Administrador del restaurante
-          }
-        </h3>
-
-        <div class="campo">
-          <label for="n-admin-nombre">Nombre completo</label>
-          <input id="n-admin-nombre" type="text" formControlName="adminNombre" autocomplete="off" />
-          @if (formNuevo.controls.adminNombre.touched && formNuevo.controls.adminNombre.invalid) {
-            <small class="aviso">Escribe el nombre de la persona</small>
-          }
-        </div>
-
-        <div class="fila-doble">
-          <div class="campo">
-            <label for="n-admin-usuario">Usuario</label>
-            <input
-              id="n-admin-usuario"
-              type="text"
-              formControlName="adminUsuario"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
-            @if (formNuevo.controls.adminUsuario.touched && formNuevo.controls.adminUsuario.invalid) {
-              <small class="aviso">Letras, números, punto, guion o guion bajo</small>
-            }
-          </div>
-          <div class="campo">
-            <label for="n-admin-clave">Contraseña</label>
-            <input id="n-admin-clave" type="password" formControlName="adminClave" autocomplete="new-password" />
-            @if (formNuevo.controls.adminClave.touched && formNuevo.controls.adminClave.invalid) {
-              <small class="aviso">Entre 8 y 64 caracteres</small>
-            }
-          </div>
-        </div>
-
-        @if (errorForm()) {
-          <p class="error" role="alert">{{ errorForm() }}</p>
-        }
-
-        <div class="botones">
-          <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
-          <button type="submit" class="primario" [disabled]="guardando()">
-            {{ guardando() ? 'Creando…' : formNuevo.controls.sucursalDe.value > 0 ? 'Crear sucursal' : 'Crear restaurante' }}
-          </button>
-        </div>
-      </form>
-    }
-
-    @case ('renovar') {
-      <form [formGroup]="formRenovar" (ngSubmit)="confirmar()" novalidate>
-        <h2 id="titulo-dialogo">Registrar pago y renovar</h2>
-        <p class="texto">
-          <strong>{{ seleccionado()?.nombre }}</strong> vence el
-          {{ seleccionado() ? formatearFecha(seleccionado()!.venceEn) : '' }}. Al registrar el pago queda activo.
-          Si ya había vencido, los meses se cuentan desde hoy.
-        </p>
-
-        <div class="campo">
-          <label for="r-meses">Meses a renovar</label>
-          <select id="r-meses" formControlName="meses">
-            @for (m of opcionesMeses; track m) {
-              <option [ngValue]="m">{{ m }} {{ m === 1 ? 'mes' : 'meses' }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="fila-doble">
-          <div class="campo">
-            <label for="r-metodo">Método de pago</label>
-            <select id="r-metodo" formControlName="metodo">
-              @for (m of opcionesMetodo; track m.valor) {
-                <option [ngValue]="m.valor">{{ m.etiqueta }}</option>
-              }
-            </select>
-          </div>
-          <div class="campo">
-            <label for="r-referencia">N.º de operación (opcional)</label>
-            <input id="r-referencia" type="text" formControlName="referencia" autocomplete="off" />
-          </div>
-        </div>
-        <p class="ayuda">Si escribes el número de operación, el sistema evita registrar dos veces el mismo pago.</p>
-
-        @if (errorForm()) {
-          <p class="error" role="alert">{{ errorForm() }}</p>
-        }
-
-        <div class="botones">
-          <button type="button" class="secundario" (click)="cerrar()">Cancelar</button>
-          <button type="submit" class="primario" [disabled]="guardando()">
-            {{ guardando() ? 'Registrando…' : 'Registrar pago' }}
-          </button>
-        </div>
-      </form>
-    }
-
     @case ('plan') {
       <form [formGroup]="formPlan" (ngSubmit)="confirmar()" novalidate>
         <h2 id="titulo-dialogo">Cambiar de plan</h2>
@@ -386,6 +222,11 @@
     }
   }
 </dialog>
+
+<app-nuevo-restaurante #nuevo [lista]="lista()" [planes]="planes()" (creado)="alCrear($event)" />
+<app-renovar-restaurante #renovar [planes]="planes()" (cambiado)="cargar(true)" />
+<app-pagos-restaurante #pagos [planes]="planes()" (cambiado)="cargar(true)" />
+<app-editar-restaurante #editar (cambiado)="cargar(true)" />
 
 <app-administradores #administradores />
 

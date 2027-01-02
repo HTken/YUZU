@@ -135,6 +135,7 @@ public class TicketService {
                 pedido.getContactoNombre(), pedido.getContactoTelefono(), pedido.getDireccion(), pedido.getReferencia(),
                 formatos.formato(restauranteId, ReglasImpresion.TICKET), formatos.logo(restauranteId), salon,
                 cliente == null ? null : cliente.getDni(),
-                comprobantes.deLaVenta(restauranteId, pedido.getId()), Pedido.ANULADO.equals(pedido.getEstado()));
+                comprobantes.deLaVenta(restauranteId, pedido.getId()), Pedido.ANULADO.equals(pedido.getEstado()),
+                cliente == null ? null : cliente.getCelular());
     }
 }

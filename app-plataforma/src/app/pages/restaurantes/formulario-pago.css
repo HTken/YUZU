@@ -1,0 +1,51 @@
+.rotulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.meses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.meses button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  background: var(--noche-superficie, #fff);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.meses button[aria-pressed='true'] {
+  border-color: var(--hoja);
+  background: var(--hoja);
+  color: var(--yuzu);
+}
+
+.tres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cambio {
+  display: block;
+  margin-top: 4px;
+  color: var(--noche-ambar-letra, #7a5600);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .tres {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

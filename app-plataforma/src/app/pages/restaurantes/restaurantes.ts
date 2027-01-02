@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { direccionRestaurante } from '../../core/config';
 import { etiquetaEstado, formatearFecha, textoVencimiento } from '../../core/formato';
@@ -13,15 +13,27 @@ import {
   ResultadoVencimientos,
 } from '../../core/plataforma.api';
 import { Administradores } from './administradores';
+import { EditarRestaurante } from './editar-restaurante';
+import { NuevoRestaurante } from './nuevo-restaurante';
+import { PagosRestaurante } from './pagos-restaurante';
+import { RenovarRestaurante } from './renovar-restaurante';
 import { SoporteHistorial } from './soporte-historial';
 
-type Modo = 'nuevo' | 'renovar' | 'plan' | 'suspender' | 'reactivar';
+type Modo = 'plan' | 'suspender' | 'reactivar';
 
 @Component({
   selector: 'app-restaurantes',
-  imports: [ReactiveFormsModule, Administradores, SoporteHistorial],
+  imports: [
+    ReactiveFormsModule,
+    Administradores,
+    SoporteHistorial,
+    NuevoRestaurante,
+    RenovarRestaurante,
+    PagosRestaurante,
+    EditarRestaurante,
+  ],
   templateUrl: './restaurantes.html',
-  styleUrls: ['./restaurantes.css', './restaurantes-celular.css', './restaurantes-sucursales.css', './restaurantes-soporte.css'],
+  styleUrls: ['./restaurantes.css', './restaurantes-celular.css', './restaurantes-sucursales.css', './restaurantes-soporte.css', './restaurantes-lista.css'],
 })
 export class Restaurantes implements OnInit {
   private readonly api = inject(PlataformaApi);
@@ -65,13 +77,6 @@ export class Restaurantes implements OnInit {
       );
   });
 
-  /** Los restaurantes que pueden tener sucursales (los que no son sucursal de otro). */
-  protected readonly principales = computed(() =>
-    this.lista()
-      .filter((r) => r.sucursalDe === null)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-  );
-
   /** Lo que pasó al crear el último restaurante o sucursal. */
   protected readonly resultadoCreacion = signal('');
 
@@ -83,7 +88,7 @@ export class Restaurantes implements OnInit {
       enGracia: todos.filter((r) => r.estado === 'EN_GRACIA').length,
       suspendidos: todos.filter((r) => r.estado === 'SUSPENDIDO').length,
       porVencer: todos.filter(
-        (r) => r.estado !== 'SUSPENDIDO' && r.diasRestantes >= 0 && r.diasRestantes <= 7,
+        (r) => r.estado !== 'SUSPENDIDO' && r.diasRestantes >= 0 && r.diasRestantes <= 10,
       ).length,
     };
   });
@@ -93,48 +98,9 @@ export class Restaurantes implements OnInit {
   protected readonly guardando = signal(false);
   protected readonly errorForm = signal('');
 
-  protected readonly formNuevo = this.fb.group({
-    nombre: ['', [Validators.required, Validators.maxLength(150)]],
-    subdominio: [
-      '',
-      [Validators.required, Validators.maxLength(63), Validators.pattern(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i)],
-    ],
-    planId: [0, [Validators.required, Validators.min(1)]],
-    diasDePrueba: [14, [Validators.required, Validators.min(0), Validators.max(365)]],
-    // El administrador es obligatorio en un restaurante nuevo y opcional en una sucursal (se revisa al confirmar).
-    adminUsuario: ['', [Validators.maxLength(60), Validators.pattern(/^[A-Za-z0-9._-]+$/)]],
-    adminNombre: ['', [Validators.maxLength(150)]],
-    adminClave: ['', [Validators.minLength(8), Validators.maxLength(64)]],
-    ruc: ['', Validators.pattern(/^\s*(\d{11})?\s*$/)],
-    /** Mejora 12: 0 = restaurante independiente; si no, de cuál es sucursal. */
-    sucursalDe: [0],
-    copiarCarta: [true],
-  });
-
-  /** El nombre de la principal elegida en el formulario (o '' si es un restaurante independiente). */
-  protected nombreDe(id: number): string {
-    return this.lista().find((r) => r.id === id)?.nombre ?? '';
-  }
-
-  protected readonly formRenovar = this.fb.group({
-    meses: [1, [Validators.required, Validators.min(1), Validators.max(12)]],
-    metodo: ['EFECTIVO', Validators.required],
-    referencia: ['', Validators.maxLength(100)],
-  });
-
   protected readonly formPlan = this.fb.group({
     planId: [0, [Validators.required, Validators.min(1)]],
   });
-
-  protected readonly opcionesMeses = [1, 2, 3, 6, 12];
-
-  protected readonly opcionesMetodo = [
-    { valor: 'EFECTIVO', etiqueta: 'Efectivo' },
-    { valor: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
-    { valor: 'YAPE', etiqueta: 'Yape' },
-    { valor: 'PLIN', etiqueta: 'Plin' },
-    { valor: 'OTRO', etiqueta: 'Otro' },
-  ];
 
   /** La dirección de su sistema y la misma sin "http://", para mostrarla. */
   protected readonly direccion = direccionRestaurante;
@@ -171,8 +137,11 @@ export class Restaurantes implements OnInit {
     this.cargar();
   }
 
-  protected cargar(): void {
-    this.cargando.set(true);
+  /** Con silencioso = true no se vuelve a mostrar "Cargando…" (después de un cambio). */
+  protected cargar(silencioso = false): void {
+    if (!silencioso) {
+      this.cargando.set(true);
+    }
     this.errorLista.set('');
 
     this.api.restaurantes().subscribe({
@@ -261,11 +230,21 @@ export class Restaurantes implements OnInit {
     return texto;
   }
 
+  protected alCrear(c: RestauranteCreado): void {
+    this.resultadoCreacion.set(this.mensajeCreacion(c));
+    this.cargar(true);
+  }
+
+  /** "S/ 180", o "S/ 99.90" si tiene céntimos. */
+  protected precio(monto: number): string {
+    return `S/ ${Number.isInteger(monto) ? monto : monto.toFixed(2)}`;
+  }
+
   protected claseVencimiento(r: RestauranteResumen): string {
     if (r.estado === 'SUSPENDIDO' || r.diasRestantes < 0) {
       return 'critico';
     }
-    return r.diasRestantes <= 7 ? 'aviso' : '';
+    return r.diasRestantes <= 10 ? 'aviso' : '';
   }
 
   protected abrir(modo: Modo, restaurante: RestauranteResumen | null = null): void {
@@ -273,22 +252,7 @@ export class Restaurantes implements OnInit {
     this.seleccionado.set(restaurante);
     this.errorForm.set('');
 
-    if (modo === 'nuevo') {
-      this.formNuevo.reset({
-        nombre: '',
-        subdominio: '',
-        planId: this.planesActivos()[0]?.id ?? 0,
-        diasDePrueba: 14,
-        adminUsuario: '',
-        adminNombre: '',
-        adminClave: '',
-        ruc: '',
-        sucursalDe: restaurante ? (restaurante.sucursalDe ?? restaurante.id) : 0,
-        copiarCarta: true,
-      });
-    } else if (modo === 'renovar') {
-      this.formRenovar.reset({ meses: 1, metodo: 'EFECTIVO', referencia: '' });
-    } else if (modo === 'plan' && restaurante) {
+    if (modo === 'plan' && restaurante) {
       this.formPlan.reset({ planId: restaurante.planId });
     }
 
@@ -309,51 +273,6 @@ export class Restaurantes implements OnInit {
     let peticion: Observable<unknown> | null = null;
 
     switch (modo) {
-      case 'nuevo': {
-        if (this.formNuevo.invalid) {
-          this.formNuevo.markAllAsTouched();
-          return;
-        }
-        const v = this.formNuevo.getRawValue();
-        const esSucursal = v.sucursalDe > 0;
-        const usuario = v.adminUsuario.trim();
-        const nombre = v.adminNombre.trim();
-        const algo = usuario !== '' || nombre !== '' || v.adminClave !== '';
-        if ((!esSucursal || algo) && (usuario === '' || nombre === '' || v.adminClave.length < 8)) {
-          this.formNuevo.markAllAsTouched();
-          this.errorForm.set(
-            esSucursal
-              ? 'Completa el nombre, el usuario y la contraseña del administrador de la sucursal, o deja los tres vacíos.'
-              : 'Completa el nombre, el usuario y la contraseña (8 caracteres o más) del administrador.',
-          );
-          return;
-        }
-        peticion = this.api
-          .crear({
-            nombre: v.nombre.trim(),
-            subdominio: v.subdominio.trim().toLowerCase(),
-            planId: v.planId,
-            diasDePrueba: v.diasDePrueba,
-            adminUsuario: algo ? usuario : null,
-            adminNombre: algo ? nombre : null,
-            adminClave: algo ? v.adminClave : null,
-            sucursalDe: esSucursal ? v.sucursalDe : null,
-            copiarCarta: esSucursal && v.copiarCarta,
-            ruc: v.ruc.trim() || null,
-          })
-          .pipe(tap((c) => this.resultadoCreacion.set(this.mensajeCreacion(c))));
-        break;
-      }
-      case 'renovar':
-        if (r) {
-          if (this.formRenovar.invalid) {
-            this.formRenovar.markAllAsTouched();
-            return;
-          }
-          const v = this.formRenovar.getRawValue();
-          peticion = this.api.renovar(r.id, v.meses, v.metodo, v.referencia.trim() || null);
-        }
-        break;
       case 'plan':
         if (r) {
           if (this.formPlan.invalid) {

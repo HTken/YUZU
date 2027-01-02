@@ -4,6 +4,46 @@
 > "arriba", "abajo", "más abajo" o "el resumen", se refiere a cómo estaba en `CLAUDE.md`.
 > De lo más nuevo a lo más viejo. El "Resumen rápido" de `CLAUDE.md` dice en qué estado está cada cosa.
 
+**Consola rediseñada, correcciones y envío por WhatsApp (1 ene 2027)**
+
+Pedido del dueño, con 3 capturas: la lista de restaurantes y "Nuevo restaurante" como sus ejemplos, ver la contraseña,
+poder corregir un plan mal puesto en pagos hechos por fuera de Culqi, optimizar todo eso y enviar comprobantes por
+WhatsApp vinculando el suyo.
+
+- **Lista:** precio del plan, aviso amarillo si vence en 10 días o menos (y contador en "Revisar vencimientos"), botones
+  Renovar / Entrar como soporte / Administradores y enlaces Pagos, Editar, Plan, Agregar sucursal, Suspender. En
+  angosto, una tarjeta por restaurante.
+- **Nuevo restaurante:** dos columnas en tres pasos, sufijo del dominio, fecha del primer vencimiento a la vista,
+  WhatsApp opcional y ojo para ver la contraseña.
+- **Renovar:** se puede elegir otro plan (se le cambia en el mismo paso, con la revisión de límites), meses, cuánto pagó
+  de verdad, método y operación; muestra la nueva fecha y al final la constancia para enviar.
+- **Pagos:** historial; el **último pago hecho a mano** se puede **corregir** (plan, meses, monto, método, operación) o
+  **anular** con motivo. El vencimiento se recalcula; si alguien lo cambió a mano después, no se toca. Nada se borra:
+  lo anulado queda tachado, no cuenta en las métricas y su número de operación queda libre. Los de Culqi no se tocan.
+- **Editar:** nombre, RUC, WhatsApp y fecha de vencimiento (con motivo). El subdominio no (rompería enlaces y QR).
+- **Cambios hechos a mano:** quedan anotados con quién y cuándo (también el cambio de plan).
+- **WhatsApp:** abre `wa.me` con el mensaje ya escrito y **la persona lo envía** desde su WhatsApp (se vincula en
+  WhatsApp Web). En la consola, la constancia de pago; en el restaurante, boletas, facturas y notas desde "Boletas y
+  facturas" y desde "Cuenta cobrada". El número sale del pedido, del cliente frecuente o del dueño.
+- No entró: envío automático sin tocar nada (pide la API de WhatsApp Business de Meta: verificación, plantillas y costo
+  por mensaje) ni adjuntar PDF. Las librerías no oficiales no se usaron: Meta puede bloquear el número.
+- Base: `V44__correcciones_plataforma.sql` (`restaurantes.whatsapp`, columnas de anulación y corrección en `pagos`,
+  tabla `cambios_consola`).
+
+**Verificado de verdad:** `mvn clean test` (375 pruebas, 4 nuevas), `ng build` de los 2 frontends y navegador
+(Playwright): alta, renovar con otro plan, corregir, anular, editar, suspender y reactivar, 1535 × 693, 1200 y celular,
+claro y oscuro; el enlace de WhatsApp y su mensaje en los dos lados. **No probado:** abrir WhatsApp de verdad (aquí no
+hay acceso) ni en la PC del dueño.
+
+**Archivos:** `backend/`: `V44`, `plataforma/` (`Correcciones{Service,Controller}`, `ReglasCorrecciones`,
+`CambioConsola*`, DTOs nuevos; `PlataformaService`, `PlataformaController`, `MetricasService`, `RenovarRequest`,
+`RestauranteCrearRequest`, `RestauranteResumenDto`), `pago/{Pago,PagoRepository}`, `restaurante/Restaurante`,
+`caja/{TicketService,TicketVentaDto}`, 2 pruebas. `app-plataforma/`: `pages/restaurantes/` (`nuevo-restaurante`,
+`renovar-restaurante`, `pagos-restaurante`, `editar-restaurante`, `formulario-pago`, `enviar-whatsapp`, `ventana.css`,
+`restaurantes-lista.css` nuevos; `restaurantes.{ts,html}`), `core/{pagos,whatsapp}.ts` (nuevos),
+`core/plataforma.api.ts`. `app-cliente/`: `core/whatsapp.ts` y `pages/comprobantes/enviar-whatsapp.*` (nuevos),
+`comprobantes.{ts,html}`, `pedido.{ts,html}`, `pedido-cobro.css`, `core/caja.api.ts`.
+
 **Cobro en dos columnas y "Boletas y facturas" (1 ene 2027)**
 
 Pedido del dueño, con 4 capturas: un apartado junto a "Ver mi plan" para ver boletas, facturas y notas de crédito (como
